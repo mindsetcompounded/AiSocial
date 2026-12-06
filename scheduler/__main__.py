@@ -1,0 +1,107 @@
+"""CLI:  python -m scheduler run [--dry-run]   |   status   |   approve FILE   |   auth"""
+from __future__ import annotations
+
+import argparse
+import json
+import logging
+import os
+import sys
+
+from .config import Config, ConfigError, credentials_from_env
+from .queue import load_queue
+
+
+def _load_dotenv(path: str = ".env") -> None:
+    """Tiny .env loader so no extra dependency is needed. Real env vars win."""
+    if not os.path.exists(path):
+        return
+    for line in open(path):
+        line = line.strip()
+        if line and not line.startswith("#") and "=" in line:
+            k, v = line.split("=", 1)
+            os.environ.setdefault(k.strip(), v.strip().strip('"').strip("'"))
+
+
+def cmd_run(args) -> int:
+    from .runner import run_once
+
+    cfg = Config.load(args.config, args.queue)
+    if args.dry_run:
+        yt = None
+    else:
+        from .youtube import YouTubeClient
+
+        yt = YouTubeClient(**{k.lower().removeprefix("youtube_"): v for k, v in credentials_from_env().items()})
+    rows = run_once(cfg, yt, dry_run=args.dry_run)
+    for r in rows:
+        print(json.dumps(r))
+    if not rows:
+        print("Nothing approved to upload.")
+    return 1 if any(r["result"] == "failed" for r in rows) else 0
+
+
+def cmd_status(args) -> int:
+    cfg = Config.load(args.config, args.queue)
+    for it in load_queue(cfg.queue_dir):
+        d = it.data
+        print(f"{it.status:9} {d.get('topic', '?'):8} {d.get('publish_at') or '-':21} {d.get('title', '')}")
+    return 0
+
+
+def cmd_approve(args) -> int:
+    cfg = Config.load(args.config, args.queue)
+    for it in load_queue(cfg.queue_dir):
+        if it.path.name in args.files or str(it.path) in args.files:
+            it.data["status"] = "approved"
+            it.data.pop("error", None)
+            it.save()
+            print(f"approved {it.path}")
+    return 0
+
+
+def cmd_auth(args) -> int:
+    """One-time: open a browser, sign in to the channel, print a refresh token."""
+    from google_auth_oauthlib.flow import InstalledAppFlow
+
+    from .youtube import SCOPES, TOKEN_URI
+
+    cid, secret = os.environ.get("YOUTUBE_CLIENT_ID"), os.environ.get("YOUTUBE_CLIENT_SECRET")
+    if not cid or not secret:
+        raise ConfigError("Set YOUTUBE_CLIENT_ID and YOUTUBE_CLIENT_SECRET first.")
+    flow = InstalledAppFlow.from_client_config(
+        {"installed": {"client_id": cid, "client_secret": secret, "token_uri": TOKEN_URI,
+                       "auth_uri": "https://accounts.google.com/o/oauth2/auth",
+                       "redirect_uris": ["http://localhost"]}},
+        scopes=SCOPES,
+    )
+    creds = flow.run_local_server(port=0, prompt="consent", access_type="offline")
+    print("\nAdd this to your environment (not to git):\nYOUTUBE_REFRESH_TOKEN=" + creds.refresh_token)
+    return 0
+
+
+def main(argv=None) -> int:
+    _load_dotenv()
+    p = argparse.ArgumentParser(prog="python -m scheduler")
+    p.add_argument("--config", help="path to schedule.json")
+    p.add_argument("--queue", help="queue folder")
+    p.add_argument("-v", "--verbose", action="store_true")
+    sub = p.add_subparsers(dest="cmd", required=True)
+    r = sub.add_parser("run", help="upload approved videos")
+    r.add_argument("--dry-run", action="store_true", help="show what would happen, call nothing")
+    r.set_defaults(func=cmd_run)
+    sub.add_parser("status", help="list the queue").set_defaults(func=cmd_status)
+    a = sub.add_parser("approve", help="mark sidecar JSON files approved after review")
+    a.add_argument("files", nargs="+")
+    a.set_defaults(func=cmd_approve)
+    sub.add_parser("auth", help="get a refresh token once").set_defaults(func=cmd_auth)
+    args = p.parse_args(argv)
+    logging.basicConfig(level=logging.DEBUG if args.verbose else logging.INFO, format="%(levelname)s %(message)s")
+    try:
+        return args.func(args)
+    except ConfigError as e:
+        print(f"Config error: {e}", file=sys.stderr)
+        return 2
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -11,6 +11,14 @@ from . import captions, footage, motion, script, video, voice
 from .topics import Pick, pick_next
 
 
+def drop_repeated_sentences(text: str, already: str) -> str:
+    """Remove sentences of `text` that also appear in `already` (case/spacing ignored)."""
+    norm = lambda x: re.sub(r"\W+", " ", x).strip().lower()  # noqa: E731
+    seen = {norm(x) for x in re.split(r"(?<=[.!?])\s+", already) if norm(x)}
+    kept = [x for x in re.split(r"(?<=[.!?])\s+", text.strip()) if norm(x) not in seen]
+    return " ".join(kept)
+
+
 def slugify(text: str) -> str:
     return re.sub(r"[^a-z0-9]+", "-", text.lower()).strip("-")[:50] or "video"
 
@@ -85,8 +93,8 @@ def make_video(cfg: dict[str, Any], offline: bool = False, topic: str | None = N
     video.finish(joined, audio, ass, final, work)
 
     description = vs.description
-    if disclaimer:
-        description += f"\n\n{disclaimer}"
+    if disclaimer:  # the script often says part of it already; don't repeat it
+        description = drop_repeated_sentences(description, disclaimer) + f"\n\n{disclaimer}"
     if credits:
         description += "\n\nFootage: Pexels (" + ", ".join(sorted({c["author"] for c in credits})) + ")"
     meta = {

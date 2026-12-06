@@ -47,3 +47,9 @@ def test_pick_respects_topic(tmp_path):
     p = pick_next(cfg, rng=random.Random(1), topic="health")
     assert p.topic == "health"
     assert p.playlist in {pl["name"] for pl in cfg["playlists"]["health"]}
+
+
+def test_drop_repeated_sentences():
+    from aisocial.pipeline import drop_repeated_sentences
+    assert drop_repeated_sentences("It caps upside. Educational only, not financial advice.",
+                                   "Educational only, not financial advice. Trading involves risk.") == "It caps upside."

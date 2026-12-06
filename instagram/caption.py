@@ -12,6 +12,15 @@ def _tag(t: str) -> str:
 
 
 def build_caption(item: dict, cfg: dict) -> str:
+    if item.get("instagram_caption"):  # written for Instagram already (hook, short lines, hashtags)
+        body = item["instagram_caption"].strip()
+        footer = (cfg.get("caption_footer") or "").strip()
+        if footer and not re.search(r"\b(advice|educational)\b", body, re.I):
+            body += "\n\n" + footer
+        for t in cfg.get("extra_hashtags", []):
+            if _tag(t) not in body.lower():
+                body += " " + _tag(t)
+        return body[:MAX_CAPTION]
     title = (item.get("title") or "").strip()
     desc = (item.get("description") or "").strip()
     # YouTube descriptions sometimes carry their own hashtag lines; keep the prose only.

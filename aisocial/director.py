@@ -1,0 +1,196 @@
+"""The options-channel director: plan the run (code enforces the rules), ask Claude for the
+14-section video package, check it, and retry once with the problems listed."""
+from __future__ import annotations
+
+import datetime as dt
+import json
+import logging
+import random
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Any
+
+import yaml
+
+from . import rules
+from .config import ROOT
+from .director_settings import load_settings
+from .package import VideoPackage
+
+log = logging.getLogger("director")
+PROMPT = ROOT / "prompts" / "director.md"
+EVENTS = ROOT / "config" / "market-events.yaml"
+STATE = ROOT / "state" / "director-state.json"
+CENTRAL = rules.CENTRAL
+
+
+@dataclass
+class Plan:
+    today: dt.date
+    now: dt.datetime
+    run: str                 # morning | evening
+    pillar: str
+    playlist: str
+    minutes: int
+    log: list[dict]
+    look: dict[str, str]
+    formats: list[str]
+    hooks: list[str]
+    tickers: list[dict]
+    has_live_data: bool
+    market: dict[str, Any] = field(default_factory=dict)
+    backtest: dict | None = None
+    earnings: dict | None = None
+    analytics: dict | None = None
+    idea: str | None = None
+    notes: list[str] = field(default_factory=list)   # for the reviewer (data gaps etc.)
+
+
+def load_state() -> dict:
+    try:
+        return json.loads(STATE.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return {}
+
+
+def save_state(state: dict) -> None:
+    STATE.parent.mkdir(parents=True, exist_ok=True)
+    STATE.write_text(json.dumps(state, indent=2) + "\n", encoding="utf-8")
+
+
+def macro_events(today: dt.date, days: int = 14) -> list[str]:
+    try:
+        ev = yaml.safe_load(EVENTS.read_text(encoding="utf-8")) or {}
+    except OSError:
+        return []
+    names = {"fomc": "Fed decision (2 PM ET)", "cpi": "CPI report (8:30 AM ET)", "jobs": "Jobs report (8:30 AM ET)"}
+    out = []
+    for key, dates in ev.items():
+        for d in dates or []:
+            d = d if isinstance(d, dt.date) else dt.date.fromisoformat(str(d))
+            if today <= d <= today + dt.timedelta(days=days):
+                out.append(f"{d} {names.get(key, key)}")
+    return sorted(out)
+
+
+def make_plan(settings: dict | None = None, when: dt.datetime | None = None, run: str = "morning",
+              pillar: str | None = None, offline: bool = False, idea: str | None = None,
+              rng: random.Random | None = None) -> Plan:
+    settings = settings or load_settings()
+    now = when or dt.datetime.now(CENTRAL)
+    today = now.date()
+    pillar = pillar or rules.slot_for(settings, now, run)
+    vlog = rules.load_log()
+    look = rules.pick_look(vlog, settings, rng)
+    minutes = settings.get("lengths", {}).get(pillar, settings.get("lengths", {}).get("default", 8))
+    plan = Plan(today=today, now=now, run=run, pillar=pillar, playlist=rules.PILLAR_PLAYLIST[pillar],
+                minutes=int(minutes), log=vlog, look=look, formats=rules.allowed_formats(pillar, vlog, settings),
+                hooks=rules.allowed_hooks(vlog), tickers=[], has_live_data=False, idea=idea)
+    plan.market = {**rules.market_week(today), "macro_events": macro_events(today)}
+    if rules.universe(settings) and not offline:
+        from . import marketdata
+        infos, live = marketdata.gather_tickers(rules.universe(settings), today)
+        plan.has_live_data = live
+        allowed = rules.allowed_tickers(pillar, infos, vlog, settings, today)
+        if pillar in ("csp", "covered_calls", "wheel", "leaps"):
+            marketdata.add_chains(infos, [r["ticker"] for r in allowed[:6]], pillar, today)
+            allowed = rules.allowed_tickers(pillar, infos, vlog, settings, today)
+        plan.tickers = allowed
+        if not live:
+            plan.notes.append("No live prices were available: the video uses historical or example numbers.")
+        if pillar == "market_conditions":
+            plan.market["snapshot"] = marketdata.market_snapshot(today)
+        if pillar in ("earnings_week_ahead", "earnings_recap"):
+            state = load_state()
+            plan.earnings = marketdata.earnings_week(pillar, today, set(settings.get("universe", {}).get("members", [])), state)
+            save_state(state)
+            plan.notes += plan.earnings.get("source_notes", [])
+        if pillar == "backtest":
+            from . import backtest
+            tid = backtest.next_test(vlog)
+            try:
+                plan.backtest = backtest.run_test(tid, marketdata.Yahoo().history, today)
+            except Exception as e:  # network or data gap: the director makes a non-backtest angle
+                plan.notes.append(f"Backtest data failed ({e}); video falls back to a simplified illustration.")
+        from . import analytics
+        plan.analytics = analytics.recent(vlog, today)
+    elif offline:
+        plan.tickers = [{"ticker": t} for t in rules.universe(settings)
+                        if rules.rotation_ok(t, vlog, settings)
+                        and rules.earnings_rule(pillar, rules.TickerInfo(t), today, settings)[0]]
+    if pillar in ("csp", "covered_calls", "wheel", "leaps") and not plan.tickers:
+        plan.notes.append("No ticker passed the earnings and rotation rules: the video must use a "
+                          "historical case study instead of a current example.")
+    return plan
+
+
+def system_prompt(settings: dict) -> str:
+    return (PROMPT.read_text(encoding="utf-8")
+            .replace("{internal_rules}", settings.get("internal_rules", "").strip())
+            .replace("{style_reference}", settings.get("style_reference", "").strip()))
+
+
+def user_message(plan: Plan) -> str:
+    def slim(e):
+        keep = ("date", "pillar", "format", "ticker", "theme", "palette", "music", "hook_type",
+                "title", "title_skeleton", "opening_line", "outro_line", "analytics_change")
+        return {k: e.get(k) for k in keep}
+    data = {
+        "run": {"now": plan.now.strftime("%A %Y-%m-%d %H:%M CT"), "slot": plan.pillar, "playlist": plan.playlist,
+                "target_minutes": plan.minutes, "target_words": plan.minutes * 150},
+        "log": [slim(e) for e in plan.log[-10:]],
+        "look": plan.look,
+        "allowed": {"formats": plan.formats, "hook_types": plan.hooks, "tickers": plan.tickers},
+        "market": plan.market,
+    }
+    if plan.backtest:
+        data["backtest"] = plan.backtest
+    if plan.earnings:
+        data["earnings"] = plan.earnings
+    if plan.analytics:
+        data["analytics"] = plan.analytics
+    if plan.idea:
+        data["idea"] = plan.idea
+    if plan.notes:
+        data["data_gaps"] = plan.notes
+    return ("Make today's video package from these inputs.\n\n```json\n"
+            + json.dumps(data, indent=1, default=str) + "\n```")
+
+
+def _call(client, model, effort, system, messages) -> VideoPackage:
+    # Long output (a 6-12 minute script): stream so the request never hits the HTTP timeout.
+    # Server-side fallback re-runs a declined request on another model instead of failing.
+    with client.beta.messages.stream(
+        model=model, max_tokens=64000, system=system, messages=messages,
+        output_format=VideoPackage, output_config={"effort": effort},
+        betas=["server-side-fallback-2026-07-01"], fallbacks="default",
+    ) as stream:
+        response = stream.get_final_message()
+    if response.stop_reason == "refusal":
+        raise RuntimeError(f"Package request was declined: {getattr(response, 'stop_details', '')}")
+    if response.parsed_output is None:
+        raise RuntimeError(f"No package returned (stop_reason={response.stop_reason})")
+    return response.parsed_output
+
+
+def write_package(plan: Plan, cfg: dict, settings: dict | None = None, logf=print) -> tuple[VideoPackage, list[str]]:
+    """Returns (package, warnings for the reviewer). Raises if the rules still fail after a retry."""
+    import anthropic
+
+    settings = settings or load_settings()
+    client = anthropic.Anthropic()
+    llm = cfg.get("director", {}).get("llm", cfg["llm"])
+    model, effort = llm.get("model", "claude-opus-5-5"), llm.get("effort", "high")
+    system = system_prompt(settings)
+    messages = [{"role": "user", "content": user_message(plan)}]
+    pkg = None
+    for attempt in range(2):
+        pkg = _call(client, model, effort, system, messages)
+        problems, warnings = rules.check_package(pkg, plan)
+        if not problems:
+            return pkg, warnings
+        logf(f"   Package check found {len(problems)} problem(s); asking for a fix: {problems}")
+        messages += [{"role": "assistant", "content": pkg.model_dump_json()},
+                     {"role": "user", "content": "Fix these problems and return the whole package again:\n- "
+                                                 + "\n- ".join(problems)}]
+    raise RuntimeError(f"Package still breaks the rules after a retry: {problems}")

@@ -25,6 +25,18 @@ def playlist_title(item: QueueItem, cfg: Config) -> str:
     return item.data.get("playlist") or topic_of(item, cfg).playlist_title
 
 
+def link_parent(item: QueueItem, items: list[QueueItem]) -> None:
+    """Shorts cut from a long video carry {full_video_url} in their description: fill in the
+    long video's link once it has been uploaded (it uploads first: its folder sorts first)."""
+    desc = item.data.get("description", "")
+    if "{full_video_url}" not in desc:
+        return
+    parent = next((p for p in items if p.name == item.data.get("parent")), None)
+    vid = parent.data.get("video_id") if parent else None
+    url = f"https://youtu.be/{vid}" if vid else "on the channel"
+    item.data["description"] = desc.replace("{full_video_url}", url)
+
+
 def build_video_body(item: QueueItem, cfg: Config, publish_at: str | None) -> dict:
     d = item.data
     topic = topic_of(item, cfg)
@@ -121,6 +133,7 @@ def run_once(cfg: Config, yt, *, dry_run: bool = False, now: datetime | None = N
                 summary.append({"item": name, "result": "skipped", "detail": "no free slot in horizon"})
                 continue
         publish_at = to_rfc3339(publish_dt) if publish_dt else None
+        link_parent(it, items)
         body = build_video_body(it, cfg, publish_at)
 
         if dry_run:

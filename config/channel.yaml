@@ -61,6 +61,15 @@ playlists:
         - "How good leaders make decisions under uncertainty"
         - "Emotional intelligence: the skill that outlasts IQ"
 
+# Options channel director (selling options + LEAPs). When enabled, daily finance runs make one
+# long 16:9 video for the day's slot plus 2-3 Shorts, from prompts/director.md and the private
+# DIRECTOR_SETTINGS secret. Set enabled: false to go back to the old 2-Shorts-a-day finance videos.
+director:
+  enabled: true
+  llm:
+    model: claude-opus-5-5
+    effort: high
+
 llm:
   model: claude-opus-5-5
   effort: medium                  # low | medium | high

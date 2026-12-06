@@ -1,0 +1,27 @@
+# AISocial: Mindset Compounded
+
+Knowledge. Discipline. Growth. Faceless educational videos (trading, health 40+,
+personality development) for the Mindset Compounded YouTube channel: AI script,
+AI voice, motion graphics or stock footage, and a scheduler, with a quick human
+review before anything is posted.
+
+```
+pipeline (script -> voice -> video)  ->  data/queue/<id>/  ->  review queue (approve / reject)
+   ->  upload scheduler (private upload, scheduled publish, topic playlists)
+```
+
+| Part | Folder | Guide |
+|---|---|---|
+| Script, voice and video pipeline | `aisocial/` | [docs/pipeline.md](docs/pipeline.md) |
+| Review queue (local web app) | `review_queue/` | [docs/review-queue.md](docs/review-queue.md) |
+| YouTube upload scheduler | `scheduler/` | [docs/scheduler.md](docs/scheduler.md) |
+
+## Setup
+
+```bash
+python3 -m venv .venv && source .venv/bin/activate
+pip install -r requirements.txt
+cp .env.example .env    # fill in the keys; .env is git-ignored, never commit it
+```
+
+The pipeline also needs ffmpeg (with libass) on your PATH.

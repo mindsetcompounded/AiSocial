@@ -1,0 +1,111 @@
+"""Run the whole thing: pick topic -> script -> voice -> footage -> video -> review package."""
+from __future__ import annotations
+
+import datetime as dt
+import json
+import re
+from pathlib import Path
+from typing import Any
+
+from . import captions, footage, script, video, voice
+from .topics import Pick, pick_next
+
+
+def slugify(text: str) -> str:
+    return re.sub(r"[^a-z0-9]+", "-", text.lower()).strip("-")[:50] or "video"
+
+
+def make_video(cfg: dict[str, Any], offline: bool = False, topic: str | None = None,
+               playlist: str | None = None, log=print) -> Path:
+    fmt = cfg["_format"]
+    pick: Pick = pick_next(cfg, topic=topic, playlist=playlist)
+    log(f"Topic: {pick.topic} | Playlist: {pick.playlist} | Idea: {pick.idea or '(new)'}")
+
+    log("1/5 Writing script...")
+    vs = script.sample_script(pick) if offline else script.write_script(pick, cfg)
+    disclaimer = cfg["channel"].get("disclaimer", {}).get(pick.topic, "")
+
+    stamp = dt.datetime.now().strftime("%Y%m%d-%H%M%S")
+    out_dir = Path(cfg.get("output_dir", "output")) / f"{stamp}-{slugify(vs.title)}"
+    work = out_dir / "work"
+    work.mkdir(parents=True, exist_ok=True)
+    (out_dir / "script.json").write_text(vs.model_dump_json(indent=2))
+
+    log("2/5 Recording voiceover...")
+    narration = vs.full_narration()
+    audio = work / "voice.mp3"
+    words = (voice.offline_voice(narration, audio) if offline
+             else voice.synthesize(narration, audio, cfg))
+    duration = video.probe_duration(audio)
+
+    log("3/5 Building captions...")
+    chunks = captions.chunk_words(words, cfg["captions"].get("words_per_caption", 3))
+    captions.write_srt(chunks, out_dir / "captions.srt")
+    ass = work / "captions.ass"
+    captions.write_ass(chunks, ass, cfg, fmt["width"], fmt["height"])
+
+    log("4/5 Getting stock footage...")
+    counts = [len(s.narration.split()) for s in vs.scenes]
+    counts[0] += len(vs.hook.split())
+    counts[-1] += len(vs.call_to_action.split())
+    spans = video.scene_spans(counts, words, duration)
+    cache = Path("cache/pexels")
+    segments, credits, used = [], [], set()
+    for i, (scene, secs) in enumerate(zip(vs.scenes, spans)):
+        if offline:
+            clip = footage.placeholder_clip(scene.footage_query, work / f"clip_{i}.mp4", cfg, secs, i)
+        else:
+            clip, credit = footage.fetch_clip(scene.footage_query, cache, cfg, used)
+            used.add(credit["id"])
+            credits.append(credit)
+        seg = work / f"seg_{i:02}.mp4"
+        video.render_segment(clip, secs, seg, fmt["width"], fmt["height"])
+        segments.append(seg)
+
+    log("5/5 Assembling video...")
+    final = out_dir / "video.mp4"
+    video.assemble(segments, audio, ass, final, work)
+
+    description = vs.description
+    if disclaimer:
+        description += f"\n\n{disclaimer}"
+    if credits:
+        description += "\n\nFootage: Pexels (" + ", ".join(sorted({c["author"] for c in credits})) + ")"
+    meta = {
+        "status": "pending_review",
+        "created": dt.datetime.now().isoformat(timespec="seconds"),
+        "channel": cfg["channel"]["name"],
+        "format": cfg["channel"]["format"],
+        "topic": pick.topic,
+        "playlist": pick.playlist,
+        "idea": pick.idea,
+        "title": vs.title,
+        "description": description,
+        "hashtags": vs.hashtags,
+        "duration_seconds": round(video.probe_duration(final), 2),
+        "footage_credits": credits,
+        "offline_test": offline,
+    }
+    (out_dir / "metadata.json").write_text(json.dumps(meta, indent=2))
+    log(f"Done: {final}  ({meta['duration_seconds']}s) - review, then run: "
+        f"python -m aisocial approve {out_dir}")
+    return out_dir
+
+
+def list_pending(cfg: dict[str, Any]) -> list[tuple[Path, dict]]:
+    out = []
+    for meta_path in sorted(Path(cfg.get("output_dir", "output")).glob("*/metadata.json")):
+        meta = json.loads(meta_path.read_text())
+        if meta.get("status") == "pending_review":
+            out.append((meta_path.parent, meta))
+    return out
+
+
+def set_status(out_dir: Path, status: str, note: str | None = None) -> None:
+    meta_path = Path(out_dir) / "metadata.json"
+    meta = json.loads(meta_path.read_text())
+    meta["status"] = status
+    meta["reviewed"] = dt.datetime.now().isoformat(timespec="seconds")
+    if note:
+        meta["review_note"] = note
+    meta_path.write_text(json.dumps(meta, indent=2))

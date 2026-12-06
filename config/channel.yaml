@@ -1,0 +1,73 @@
+# Channel settings. Values marked GUESS are placeholders: change them to suit you.
+
+channel:
+  name: "Smart Minute"            # GUESS: working name, change any time
+  language: en-US
+  format: short                   # short = 9:16 vertical, ~45-60s (Shorts/Reels/TikTok)
+                                  # long  = 16:9 horizontal, ~3-5 min
+  target_seconds: 50              # GUESS: spoken length the script aims for
+  disclaimer:
+    finance: "Educational only, not financial advice."
+    health: "Educational only, not medical advice. Talk to a professional."
+    other: ""
+
+# How often each topic gets picked. Weights, they don't need to add to 1.
+topic_mix:
+  finance: 0.4                    # GUESS
+  health: 0.4                     # GUESS
+  other: 0.2                      # GUESS
+
+# Playlists: each video belongs to one. Ideas are seeds for the script writer;
+# when a playlist runs out of ideas the writer invents one in the same theme.
+playlists:
+  finance:
+    - name: "Money Basics in 60 Seconds"
+      ideas:
+        - "Why an emergency fund comes before investing"
+        - "Compound interest explained with a coffee habit"
+        - "The 50/30/20 budget rule"
+        - "What an index fund actually is"
+    - name: "Money Myths"
+      ideas:
+        - "Myth: renting is always throwing money away"
+        - "Myth: you need a lot of money to start investing"
+  health:
+    - name: "Tiny Health Habits"
+      ideas:
+        - "What a 10-minute walk after meals does"
+        - "Why sleep timing matters as much as sleep length"
+        - "How much water you actually need"
+    - name: "Health Myths Busted"
+      ideas:
+        - "Myth: you need 10,000 steps a day"
+        - "Myth: eating late always makes you gain weight"
+  other:
+    - name: "Things You Didn't Know"
+      ideas:
+        - "Why the sky is blue but sunsets are red"
+        - "How noise-cancelling headphones work"
+
+llm:
+  model: claude-opus-5-5
+  effort: medium                  # low | medium | high
+
+voice:
+  provider: edge                  # edge (free, no key) | elevenlabs
+  edge_voice: en-US-AndrewNeural  # GUESS: list voices with `edge-tts --list-voices`
+  rate: "+5%"
+  elevenlabs_voice_id: ""         # needed only for elevenlabs
+
+footage:
+  provider: pexels
+  clips_per_video: 6
+  min_clip_seconds: 4
+
+captions:
+  words_per_caption: 3
+  font: "Arial"
+  font_size: 18                   # in subtitle units, scaled to the video height
+  primary_colour: "&H00FFFFFF"    # white (ASS &HAABBGGRR)
+  outline_colour: "&H00000000"    # black outline
+  position: lower_middle          # lower_middle | middle
+
+output_dir: output

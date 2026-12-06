@@ -1,51 +1,63 @@
 # Channel settings. Values marked GUESS are placeholders: change them to suit you.
 
 channel:
-  name: "Smart Minute"            # GUESS: working name, change any time
+  name: "Knowledge. Discipline. Growth."  # GUESS: working brand name (the tagline) until you pick one
   language: en-US
-  format: short                   # short = 9:16 vertical, ~45-60s (Shorts/Reels/TikTok)
-                                  # long  = 16:9 horizontal, ~3-5 min
-  target_seconds: 50              # GUESS: spoken length the script aims for
+  timezone: America/Chicago
+  audience: "Adults 25-55 in the US; health content aimed at people 40+."
+  format: short                   # short = 9:16 vertical, 30-90s (Shorts/Reels/TikTok)
+                                  # long  = 16:9 horizontal, 5-12 min
+  target_seconds: 55              # GUESS: spoken length the script aims for
   disclaimer:
-    finance: "Educational only, not financial advice."
-    health: "Educational only, not medical advice. Talk to a professional."
-    other: ""
+    finance: "Educational only, not financial advice. Trading involves risk."
+    health: "Educational only, not medical advice. Talk to your doctor before making changes."
+    growth: ""
 
-# How often each topic gets picked. Weights, they don't need to add to 1.
+# How often each pillar gets picked. Weights, they don't need to add to 1.
 topic_mix:
-  finance: 0.4                    # GUESS
-  health: 0.4                     # GUESS
-  other: 0.2                      # GUESS
+  finance: 0.40                   # GUESS: trading & financial intelligence
+  health: 0.35                    # GUESS: health & wellness 40+
+  growth: 0.25                    # GUESS: personality development & mental growth
 
 # Playlists: each video belongs to one. Ideas are seeds for the script writer;
 # when a playlist runs out of ideas the writer invents one in the same theme.
 playlists:
   finance:
-    - name: "Money Basics in 60 Seconds"
+    - name: "Market Mechanics"
       ideas:
-        - "Why an emergency fund comes before investing"
-        - "Compound interest explained with a coffee habit"
-        - "The 50/30/20 budget rule"
-        - "What an index fund actually is"
-    - name: "Money Myths"
+        - "Why smart investors watch the 200-day moving average"
+        - "Why semiconductor stocks move together, and how sector rotation works"
+        - "What institutional money flows are and why they matter"
+    - name: "Options & ETFs Explained"
       ideas:
-        - "Myth: renting is always throwing money away"
-        - "Myth: you need a lot of money to start investing"
+        - "Covered calls: how options income works, and its real risks"
+        - "Why leveraged ETFs lose value in choppy markets"
+    - name: "Trading Psychology"
+      ideas:
+        - "Why most traders cut winners early and hold losers too long"
+        - "Position sizing: the risk rule that keeps traders in the game"
   health:
-    - name: "Tiny Health Habits"
+    - name: "Strong After 40"
       ideas:
-        - "What a 10-minute walk after meals does"
+        - "Why muscle matters more after 40"
+        - "What happens to your body when you walk 30 minutes every day"
+    - name: "Metabolic Health"
+      ideas:
+        - "Blood sugar spikes explained simply"
+        - "Triglycerides: the cholesterol number people ignore"
+    - name: "Sleep & Longevity"
+      ideas:
         - "Why sleep timing matters as much as sleep length"
-        - "How much water you actually need"
-    - name: "Health Myths Busted"
+        - "What alcohol actually does to your sleep"
+  growth:
+    - name: "Discipline Over Motivation"
       ideas:
-        - "Myth: you need 10,000 steps a day"
-        - "Myth: eating late always makes you gain weight"
-  other:
-    - name: "Things You Didn't Know"
+        - "The 1% rule: why small daily improvements change your life"
+        - "Why motivation fades and discipline doesn't"
+    - name: "Leadership & Mindset"
       ideas:
-        - "Why the sky is blue but sunsets are red"
-        - "How noise-cancelling headphones work"
+        - "How good leaders make decisions under uncertainty"
+        - "Emotional intelligence: the skill that outlasts IQ"
 
 llm:
   model: claude-opus-5-5
@@ -53,8 +65,8 @@ llm:
 
 voice:
   provider: edge                  # edge (free, no key) | elevenlabs
-  edge_voice: en-US-AndrewNeural  # GUESS: list voices with `edge-tts --list-voices`
-  rate: "+5%"
+  edge_voice: en-US-ChristopherNeural  # GUESS: deep, mature US male; try en-US-GuyNeural too
+  rate: "-5%"                     # natural, unhurried pace
   elevenlabs_voice_id: ""         # needed only for elevenlabs
 
 footage:

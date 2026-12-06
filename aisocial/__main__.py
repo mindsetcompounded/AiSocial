@@ -16,7 +16,7 @@ def main(argv: list[str] | None = None) -> int:
     m = sub.add_parser("make", help="make one video and leave it for review")
     m.add_argument("--offline", action="store_true",
                    help="no API calls: canned script, silent audio, coloured placeholder clips")
-    m.add_argument("--topic", choices=["finance", "health", "other"])
+    m.add_argument("--topic", help="a topic_mix key from the config, e.g. finance | health | growth")
     m.add_argument("--playlist", help="exact playlist name from the config")
     m.add_argument("-n", "--count", type=int, default=1)
 

@@ -1,6 +1,7 @@
 # AISocial
 
-Faceless short videos on autopilot, with a human check before anything is posted.
+Faceless educational videos (trading, health 40+, personal growth) on autopilot,
+with a human check before anything is posted.
 
 ```
 pick topic + playlist  ->  Claude writes script  ->  TTS voiceover  ->  Pexels stock clips
@@ -49,7 +50,7 @@ python -m aisocial approve output/<folder> # or: reject output/<folder> --note "
 Everything lives in `config/channel.yaml`:
 
 - **channel**: name, `format` (`short` = 9:16 for Shorts/Reels/TikTok, `long` = 16:9), target length, per-topic disclaimers.
-- **topic_mix**: how often finance / health / other are picked.
+- **topic_mix**: how often each pillar is picked (finance = trading & markets, health = 40+ wellness, growth = personality development).
 - **playlists**: per topic, each with seed ideas. Used ideas are skipped; when a playlist runs dry, Claude invents a new idea in its theme.
 - **llm / voice / footage / captions**: model, voice name, clips per video, caption style.
 

@@ -28,14 +28,18 @@ class VideoScript(BaseModel):
         return " ".join(p.strip() for p in parts if p.strip())
 
 
-SYSTEM = """You write scripts for a faceless short-form video channel that mixes finance, health \
-and general-interest topics. Rules:
-- Spoken English, short sentences, no jargon without a plain explanation.
-- Educational only. Never give personal financial, investment, medical or legal advice; never \
-promise results; no specific stock picks or dosages. Prefer well-established facts; if a claim \
-is debated, say so.
-- No on-screen faces needed: footage queries describe generic stock footage (objects, places, \
-people from behind or at a distance).
+SYSTEM = """You write scripts for a faceless educational video brand ("Knowledge. Discipline. \
+Growth.") with three pillars: trading & financial intelligence, health & wellness for people 40+, \
+and personality development. Rules:
+- Trends, not news: if the idea starts from a market move or a headline, explain the underlying \
+concept so the video stays useful long after today.
+- Voice: calm, confident, mature narrator. Spoken American English, short sentences, plain \
+explanations of any jargon. No hype, no clickbait, no "this will change your life" promises.
+- Educational only. Never give personal financial, investment, medical or legal advice; no \
+guaranteed returns, no specific buy/sell calls, no dosages. Never invent statistics; only use \
+well-established facts, and if something is debated, say so.
+- Footage queries describe generic stock footage (charts, city, gym, food, nature, people from \
+behind or at a distance); no faces needed.
 - No emojis or stage directions in narration; it is read aloud verbatim by a TTS voice."""
 
 
@@ -45,7 +49,7 @@ def build_prompt(pick: Pick, cfg: dict[str, Any]) -> str:
     words = int(seconds * 2.5)  # ~150 wpm
     idea = pick.idea or f"(invent a fresh idea that fits the playlist '{pick.playlist}')"
     return (
-        f"Channel: {ch['name']}\nTopic: {pick.topic}\nPlaylist: {pick.playlist}\nIdea: {idea}\n\n"
+        f"Channel: {ch['name']}\nAudience: {ch.get('audience', '')}\nTopic: {pick.topic}\nPlaylist: {pick.playlist}\nIdea: {idea}\n\n"
         f"Write a script of about {words} spoken words (~{seconds}s) in "
         f"{cfg['footage']['clips_per_video']} scenes. The hook comes first, then the scenes, "
         "then the call to action."

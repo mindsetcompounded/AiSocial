@@ -10,7 +10,7 @@ from typing import Any
 
 @dataclass
 class Pick:
-    topic: str          # finance | health | other
+    topic: str          # a topic_mix key, e.g. finance | health | growth
     playlist: str
     idea: str | None    # None = let the writer invent one for the playlist
 
@@ -36,6 +36,8 @@ def pick_next(cfg: dict[str, Any], rng: random.Random | None = None,
     if topic is None:
         topics = [t for t, w in mix.items() if w > 0 and cfg["playlists"].get(t)]
         topic = rng.choices(topics, weights=[mix[t] for t in topics])[0]
+    if topic not in cfg["playlists"]:
+        raise ValueError(f"Unknown topic {topic!r}; choose from {list(cfg['playlists'])}")
     lists = cfg["playlists"][topic]
     if playlist:
         lists = [p for p in lists if p["name"] == playlist] or lists

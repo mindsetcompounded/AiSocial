@@ -60,7 +60,9 @@
   .btn:disabled { opacity: .5; cursor: default; }
   .decided { padding: 12px 14px; border-radius: 8px; margin-top: 12px; }
   .decided.approved { background: var(--ok-bg); color: var(--ok); }
-  .decided.rejected { background: var(--bad-bg); color: var(--bad); }
+  .decided.rejected, .decided.failed { background: var(--bad-bg); color: var(--bad); }
+  .decided.uploaded { background: var(--bg); border: 1px solid var(--line); }
+  .pill.failed { background: var(--bad-bg); color: var(--bad); border-color: transparent; }
   #toast { position: fixed; bottom: 80px; left: 50%; transform: translateX(-50%); background: var(--ink); color: var(--bg); padding: 8px 16px; border-radius: 8px; opacity: 0; transition: opacity .2s; pointer-events: none; }
   #toast.show { opacity: 1; }
   @media (max-width: 860px) {
@@ -91,7 +93,7 @@
 <div id="toast"></div>
 <script>
 const LIMITS = { title: 100, description: 5000, tags: 500 };
-const STATUSES = [["pending", "To review"], ["approved", "Approved"], ["rejected", "Rejected"]];
+const STATUSES = [["pending", "To review"], ["approved", "Approved"], ["rejected", "Rejected"], ["uploaded", "Uploaded"], ["failed", "Failed"]];
 let status = "pending", items = [], counts = {}, selected = null, dirty = false;
 
 const $ = (id) => document.getElementById(id);
@@ -153,8 +155,10 @@ function select(id) {
           ${i.playlist ? `<span class="pill">Playlist: ${esc(i.playlist)}</span>` : ""}
           <span class="pill">Added ${esc(when(i.created_at))}</span>
         </div>
-        ${i.status !== "pending" ? `<div class="decided ${i.status}"><b>${i.status === "approved" ? "Approved" : "Rejected"}</b> ${esc(when(i.reviewed_at))}${i.review_note ? ": " + esc(i.review_note) : ""}
-          <div style="margin-top:8px"><button class="btn plain" id="reopen">Send back to review</button></div></div>` : ""}
+        ${i.status !== "pending" ? `<div class="decided ${i.status}"><b>${{ approved: "Approved", rejected: "Rejected", uploaded: "Uploaded", failed: "Upload failed" }[i.status] || esc(i.status)}</b> ${esc(when(i.reviewed_at))}${i.review_note ? ": " + esc(i.review_note) : ""}
+          ${i.status === "uploaded" ? `<div>${i.video_id ? `YouTube id ${esc(i.video_id)}` : ""}${i.publish_at ? ` · publishes ${esc(when(i.publish_at))}` : ""}</div>` : ""}
+          ${i.status === "failed" && i.error ? `<div>Error: ${esc(i.error)}</div>` : ""}
+          ${i.status !== "uploaded" ? `<div style="margin-top:8px"><button class="btn plain" id="reopen">Send back to review</button></div>` : ""}</div>` : ""}
         ${i.warnings.length ? `<div class="warns"><ul>${i.warnings.map((w) => `<li>${esc(w)}</li>`).join("")}</ul></div>` : ""}
         <label for="f-title">Title ${counter(i.title.length, LIMITS.title)}</label>
         <input type="text" id="f-title" value="${esc(i.title)}" ${ro}>

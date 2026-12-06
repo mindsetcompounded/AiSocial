@@ -38,7 +38,7 @@ def main(argv=None) -> int:
     a.add_argument("--video", help="path to the rendered video file")
 
     ls = sub.add_parser("list", help="list videos as JSON")
-    ls.add_argument("--status", default="all", choices=["all", "pending", "approved", "rejected"])
+    ls.add_argument("--status", default="all", choices=["all", "pending", "approved", "rejected", "uploaded", "failed"])
 
     sub.add_parser("seed", help="add sample videos (no real video files)")
 

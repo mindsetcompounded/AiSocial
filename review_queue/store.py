@@ -20,7 +20,8 @@ import tempfile
 from datetime import datetime, timezone
 from pathlib import Path
 
-STATUSES = ("pending", "approved", "rejected")
+# "uploaded" and "failed" are written by the scheduler after an upload attempt.
+STATUSES = ("pending", "approved", "rejected", "uploaded", "failed")
 VIDEO_EXTS = (".mp4", ".mov", ".webm", ".m4v")
 EDITABLE = ("title", "description", "tags", "script", "playlist")
 ID_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_-]{0,99}$")
@@ -179,6 +180,8 @@ class Store:
         return self._decide(video_id, "rejected", note, reviewer)
 
     def reopen(self, video_id: str, reviewer: str = "") -> dict:
+        if self.get(video_id)["status"] == "uploaded":
+            raise InvalidInput("This video is already uploaded")
         return self._decide(video_id, "pending", "Sent back to review", reviewer)
 
     # -- enqueue (used by the video pipeline) ------------------------------

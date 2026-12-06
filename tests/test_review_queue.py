@@ -55,6 +55,21 @@ class StoreTests(unittest.TestCase):
             self.store.update("v1", {"title": "x"})
         self.assertEqual(self.store.reopen("v1")["status"], "pending")
 
+    def test_scheduler_statuses_and_fields_survive(self):
+        self.store.approve("v1")
+        path = Path(self.tmp.name) / "v1" / "item.json"
+        data = json.loads(path.read_text())
+        data.update(status="uploaded", video_id="abc123", playlist_id="PL1")
+        path.write_text(json.dumps(data))
+        self.assertEqual([i["id"] for i in self.store.list("uploaded")], ["v1"])
+        self.assertEqual(self.store.counts()["uploaded"], 1)
+        with self.assertRaises(InvalidInput):
+            self.store.reopen("v1")
+        data["status"] = "failed"
+        path.write_text(json.dumps(data))
+        item = self.store.reopen("v1")
+        self.assertEqual((item["status"], item["video_id"]), ("pending", "abc123"))
+
     def test_bad_ids_and_fields(self):
         for bad in ("../etc", "", "a/b", ".hidden"):
             with self.assertRaises(NotFound):

@@ -32,7 +32,13 @@ def cmd_run(args) -> int:
         from .youtube import YouTubeClient
 
         yt = YouTubeClient(**{k.lower().removeprefix("youtube_"): v for k, v in credentials_from_env().items()})
-    rows = run_once(cfg, yt, dry_run=args.dry_run)
+    from .runner import ChannelMismatch
+
+    try:
+        rows = run_once(cfg, yt, dry_run=args.dry_run)
+    except ChannelMismatch as e:
+        print(f"Stopped: {e}", file=sys.stderr)
+        return 3
     for r in rows:
         print(json.dumps(r))
     if not rows:
@@ -77,7 +83,14 @@ def cmd_auth(args) -> int:
         scopes=SCOPES,
     )
     creds = flow.run_local_server(port=0, prompt="consent", access_type="offline")
-    print("\nAdd this to your environment (not to git):\nYOUTUBE_REFRESH_TOKEN=" + creds.refresh_token)
+    from .youtube import YouTubeClient
+
+    cid_, title = YouTubeClient(cid, secret, creds.refresh_token).my_channel()
+    print(f"\nSigned in to YouTube channel: {title} ({cid_})")
+    cfg_id = Config.load(args.config, args.queue).channel_id
+    if cfg_id and cfg_id != cid_:
+        print(f"WARNING: config channel_id is {cfg_id}. Sign in again and pick the right channel.")
+    print("Add this to your .env file (never to git):\nYOUTUBE_REFRESH_TOKEN=" + creds.refresh_token)
     return 0
 
 

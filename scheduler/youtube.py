@@ -26,6 +26,13 @@ class YouTubeClient:
         )
         self.api = build("youtube", "v3", credentials=creds, cache_discovery=False)
 
+    def my_channel(self) -> tuple[str, str]:
+        """(id, title) of the channel the refresh token belongs to."""
+        items = self.api.channels().list(part="snippet", mine=True).execute().get("items", [])
+        if not items:
+            raise RuntimeError("This Google account has no YouTube channel.")
+        return items[0]["id"], items[0]["snippet"]["title"]
+
     # --- videos -----------------------------------------------------------
     def upload_video(self, path, body: dict, *, chunk_mb: int = 8, max_retries: int = 5) -> str:
         """Resumable upload with retry on transient errors. Returns the new video id."""

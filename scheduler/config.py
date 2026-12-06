@@ -32,6 +32,7 @@ class Config:
     playlist_privacy: str
     topics: dict[str, Topic]
     queue_dir: Path
+    channel_id: str | None = None
     fallback_topic: str = "other"
     default_contains_synthetic_media: bool = True
     default_made_for_kids: bool = False
@@ -61,6 +62,7 @@ class Config:
             playlist_privacy=raw.get("playlist_privacy", "public"),
             topics=topics,
             queue_dir=Path(queue_dir or os.environ.get("SCHEDULER_QUEUE_DIR", raw.get("queue_dir", "data/queue"))),
+            channel_id=raw.get("channel_id") or None,
             fallback_topic=raw.get("fallback_topic", "other").lower(),
             default_contains_synthetic_media=bool(raw.get("default_contains_synthetic_media", True)),
             default_made_for_kids=bool(raw.get("default_made_for_kids", False)),

@@ -11,6 +11,10 @@ from .slots import _parse, next_free_slots, taken_slots, to_rfc3339
 log = logging.getLogger("scheduler")
 
 
+class ChannelMismatch(RuntimeError):
+    pass
+
+
 def topic_of(item: QueueItem, cfg: Config):
     """The item's Topic config, or None when its topic isn't configured."""
     return cfg.topics.get((item.data.get("topic") or cfg.fallback_topic).lower())
@@ -67,6 +71,12 @@ class PlaylistResolver:
 def run_once(cfg: Config, yt, *, dry_run: bool = False, now: datetime | None = None) -> list[dict]:
     """Returns a summary row per item it touched."""
     now = now or datetime.now(timezone.utc)
+    if cfg.channel_id and not dry_run:
+        # Refuse to upload if the token was made for a different channel.
+        actual, title = yt.my_channel()
+        if actual != cfg.channel_id:
+            raise ChannelMismatch(f"Signed in to channel {actual} ({title}), "
+                                  f"but config channel_id is {cfg.channel_id}. Re-run 'auth' with the brand account.")
     items = load_queue(cfg.queue_dir)
     playlists = PlaylistResolver(yt, cfg, dry_run)
     summary: list[dict] = []

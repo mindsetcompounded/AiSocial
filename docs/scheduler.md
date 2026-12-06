@@ -40,18 +40,32 @@ what would happen without calling YouTube.
 
 A plain `<name>.json` with a `"video": "<file>"` key next to the video also works.
 
-## Setup
+## Setup (one time, about 15 minutes)
 
-1. Google Cloud Console: create a project, enable **YouTube Data API v3**, create an
-   OAuth client of type **Desktop app**.
-2. `pip install -r requirements.txt`
-3. Put the client id and secret in your environment (or a `.env` file, which git ignores;
-   see `.env.example`).
-4. `python -m scheduler auth`: sign in as the channel's account; it prints
-   `YOUTUBE_REFRESH_TOKEN`. Add that to the environment too.
-5. Edit `config/schedule.json` (time zone, publish times, topics and playlist titles).
-6. Try `python -m scheduler run --dry-run`, then add a cron entry, e.g.
+1. Sign in to <https://console.cloud.google.com> with the brand's Google account and
+   create a project (e.g. "Mindset Compounded uploader").
+2. **APIs & Services > Library**: enable **YouTube Data API v3**.
+3. **Google Auth Platform** (OAuth consent screen): app name, your email as support and
+   developer contact, audience **External**. Then press **Publish app** (moving it to
+   "In production"). Unverified is fine for your own account; you'll see an
+   "unverified app" warning once at sign-in. Leaving it in Testing makes the sign-in
+   expire after about 7 days.
+4. **Clients > Create client**, type **Desktop app**. Copy the client ID and secret.
+5. On the machine that will run uploads:
+   ```
+   pip install -r requirements.txt
+   cp .env.example .env        # then paste the client ID and secret into .env
+   python -m scheduler auth
+   ```
+   A browser opens: sign in, **pick the Mindset Compounded channel** if asked, allow
+   access. It prints the channel it got and a `YOUTUBE_REFRESH_TOKEN=` line; paste
+   that into `.env`.
+6. `python -m scheduler run --dry-run`, then schedule `python -m scheduler run`
+   (cron on Mac/Linux, Task Scheduler on Windows), e.g. hourly:
    `0 * * * * cd /path/to/AISocial && python -m scheduler run >> scheduler.log 2>&1`
+
+`config/schedule.json` holds `channel_id`; a run refuses to upload if the sign-in
+belongs to any other channel.
 
 Keys are read **only** from environment variables: `YOUTUBE_CLIENT_ID`,
 `YOUTUBE_CLIENT_SECRET`, `YOUTUBE_REFRESH_TOKEN`.

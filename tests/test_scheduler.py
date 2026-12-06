@@ -22,6 +22,11 @@ class FakeYT:
         self.uploads.append((path.name, body))
         return f"vid{len(self.uploads)}"
 
+    channel = ("UC_test", "Test")
+
+    def my_channel(self):
+        return self.channel
+
     def set_thumbnail(self, vid, path):
         pass
 
@@ -232,3 +237,16 @@ def test_shipped_config_loads():
     c = Config.load("config/schedule.json")
     assert c.timezone == "America/Chicago"
     assert c.topics["personality"].playlist_title == c.topics["growth"].playlist_title
+
+
+def test_wrong_channel_stops_before_upload(cfg):
+    from scheduler.runner import ChannelMismatch
+    cfg.channel_id = "UC_brand"
+    add(cfg, "a")
+    yt = FakeYT()
+    with pytest.raises(ChannelMismatch):
+        run_once(cfg, yt, now=NOW)
+    assert yt.uploads == []
+    yt.channel = ("UC_brand", "Brand")
+    run_once(cfg, yt, now=NOW)
+    assert len(yt.uploads) == 1

@@ -11,6 +11,11 @@ on:
       count:
         description: "How many videos to make"
         default: "2"
+      category:
+        description: "Which category (scheduled runs use finance)"
+        type: choice
+        options: [finance, health, personality, mix]
+        default: finance
       upload:
         description: "Upload to YouTube Studio as private drafts"
         type: boolean
@@ -61,7 +66,12 @@ jobs:
           fi
 
       - name: Make videos
-        run: python -m aisocial daily -n "${{ github.event.inputs.count || '2' }}"
+        env:
+          COUNT: ${{ github.event.inputs.count || '2' }}
+          CATEGORY: ${{ github.event.inputs.category || 'finance' }}
+        run: |
+          case "$CATEGORY" in finance) TOPIC=trading ;; *) TOPIC="$CATEGORY" ;; esac
+          python -m aisocial daily -n "$COUNT" --topic "$TOPIC"
 
       - name: Upload to YouTube Studio as private drafts
         if: github.event_name == 'schedule' || github.event.inputs.upload == 'true'

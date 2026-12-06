@@ -9,6 +9,7 @@
 from __future__ import annotations
 
 import io
+import re
 import zipfile
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -17,6 +18,12 @@ import requests
 
 API = "https://api.github.com"
 TAG_PREFIX = "ig-"
+
+
+def tag_for(item_id: str) -> str:
+    """A tag GitHub accepts: letters, digits and single dashes, no dash at the end
+    (video ids are cut at 60 characters and can end in '-', which GitHub releases reject)."""
+    return TAG_PREFIX + re.sub(r"-{2,}", "-", re.sub(r"[^A-Za-z0-9-]", "-", item_id)).strip("-")[:60].rstrip("-")
 
 
 class GitHub:
@@ -61,20 +68,20 @@ class GitHub:
 
     # --- "already posted" markers ---
     def is_posted(self, item_id: str) -> bool:
-        r = self._req("GET", f"git/ref/tags/{TAG_PREFIX}{item_id}", ok=(200, 404))
+        r = self._req("GET", f"git/ref/tags/{tag_for(item_id)}", ok=(200, 404))
         return r.status_code == 200
 
     def claim(self, item_id: str, sha: str) -> None:
         """Create the tag first, so two runs can't post the same video."""
-        self._req("POST", "git/refs", json={"ref": f"refs/tags/{TAG_PREFIX}{item_id}", "sha": sha})
+        self._req("POST", "git/refs", json={"ref": f"refs/tags/{tag_for(item_id)}", "sha": sha})
 
     def unclaim(self, item_id: str) -> None:
-        self._req("DELETE", f"git/refs/tags/{TAG_PREFIX}{item_id}", ok=(204, 404, 422))
+        self._req("DELETE", f"git/refs/tags/{tag_for(item_id)}", ok=(204, 404, 422))
 
     # --- temporary public link ---
     def host_video(self, item_id: str, video: Path) -> tuple[int, str]:
         rel = self._req("POST", "releases", json={
-            "tag_name": f"{TAG_PREFIX}{item_id}", "name": f"Instagram upload {item_id} (temporary)",
+            "tag_name": tag_for(item_id), "name": f"Instagram upload {item_id} (temporary)",
             "body": "Temporary copy for Instagram to download. Deleted automatically after posting.",
             "prerelease": True, "make_latest": "false"}).json()
         upload = rel["upload_url"].split("{")[0]

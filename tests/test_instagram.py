@@ -190,3 +190,10 @@ def test_caption_drops_repeated_disclaimer_sentence():
             "Educational only, not financial advice. Trading involves risk.")
     cap = build_caption({"title": "T", "description": desc, "hashtags": []}, CFG)
     assert cap.count("not financial advice") == 1 and "Trading involves risk." in cap
+
+
+def test_tag_for_drops_trailing_dash():
+    from instagram.github import tag_for
+    t = tag_for("20261206-174201-covered-calls-explained-the-income-and-the-hidden-")
+    assert t.startswith("ig-20261206-174201-covered-calls") and not t.endswith("-") and len(t) <= 63
+    assert not tag_for("a--b c-").endswith("-") and tag_for("a--b c-") == "ig-a-b-c"

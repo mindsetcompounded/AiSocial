@@ -47,3 +47,23 @@ def test_pick_respects_topic(tmp_path):
     p = pick_next(cfg, rng=random.Random(1), topic="health")
     assert p.topic == "health"
     assert p.playlist in {pl["name"] for pl in cfg["playlists"]["health"]}
+
+
+def test_daily_topic_default_and_override(tmp_path, monkeypatch):
+    import aisocial.__main__ as cli
+
+    seen = []
+    monkeypatch.setattr(cli, "make_video", lambda cfg, topic=None, log=print: seen.append(topic))
+    cfg = {"output_dir": str(tmp_path), "topic_mix": {"trading": 0.4, "health": 0.35, "personality": 0.25},
+           "daily": {"videos_per_run": 2, "topic": "trading"}}
+    assert cli.run_daily(cfg) == 0
+    assert seen == ["trading", "trading"]
+    seen.clear()
+    cli.run_daily(cfg, 1, "health")
+    assert seen == ["health"]
+    seen.clear()
+    cli.run_daily(cfg, 1, "mix")
+    assert seen == [None]
+    import pytest
+    with pytest.raises(SystemExit):
+        cli.run_daily(cfg, 1, "crypto")

@@ -97,6 +97,7 @@ captions:
 
 daily:
   videos_per_run: 2               # GUESS: 1-2 Shorts a day per the plan
+  topic: trading                  # trading (finance) | health | personality | mix (uses topic_mix)
 
 output_dir: output
 # Finished videos are also copied here for the review queue app

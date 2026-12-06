@@ -369,10 +369,11 @@ def check_package(pkg, plan) -> tuple[list[str], list[str]]:
     if chapters < 4:
         problems.append(f"only {chapters} chapters; need at least 4")
     words = sum(len(p.split()) for p in pkg.narration_parts())
-    lo, hi = plan.minutes * 150 * 0.75, plan.minutes * 150 * 1.3
+    wpm = getattr(plan, "wpm", 150)
+    lo, hi = plan.minutes * wpm * 0.75, plan.minutes * wpm * 1.3
     if not lo <= words <= hi:
-        problems.append(f"voiceover is {words} words; aim for about {plan.minutes * 150} "
-                        f"({plan.minutes} minutes at 150 wpm)")
+        problems.append(f"voiceover is {words} words; aim for about {plan.minutes * wpm} "
+                        f"({plan.minutes} minutes at {wpm} wpm)")
     if not 2 <= len(pkg.clips) <= 3:
         problems.append("mark 2-3 clips")
     for c in pkg.clips:
@@ -381,12 +382,13 @@ def check_package(pkg, plan) -> tuple[list[str], list[str]]:
             continue
         n = sum(len(pkg.scenes[i].voiceover.split()) for i in range(c.first_scene, c.last_scene + 1))
         n += len(c.hook_line.split())
-        if not 60 <= n <= 165:
-            problems.append(f"clip {c.first_scene}-{c.last_scene} has {n} words; needs 75-150 (30-60 s)")
+        if not wpm * 0.4 <= n <= wpm * 1.1:
+            problems.append(f"clip {c.first_scene}-{c.last_scene} has {n} words; needs {wpm // 2}-{wpm} (30-60 s)")
     if any(n.kind == "example" for n in pkg.numbers_used) and \
             not any("example" in s.visual.note.lower() for s in pkg.scenes):
         problems.append("example numbers are used but no scene note says 'Example numbers'")
-    if any(n.kind == "live" for n in pkg.numbers_used) and not plan.has_live_data:
+    if (any(n.kind == "live" for n in pkg.numbers_used) or pkg.key_numbers.numbers_kind == "live") \
+            and not plan.has_live_data:
         problems.append("numbers are labelled live but no live data was provided")
     ht = pkg.publishing.hashtags
     if not 8 <= len(ht) <= 12:

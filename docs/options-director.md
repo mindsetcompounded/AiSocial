@@ -10,7 +10,7 @@ the numbers, and draws the video locally.
 | When (Central) | Run | What it makes |
 |---|---|---|
 | Every day 4 AM | morning | The day's slot from the weekly schedule (private settings) |
-| Friday 4:30 PM | evening | Earnings Recap, after the close |
+| Friday 4:30 PM | evening | Earnings Recap, after the close (skipped while live data is off) |
 
 Every video is uploaded to YouTube Studio as a **private draft** with "altered or synthetic
 content" set to yes. Review it there. Shorts go to Instagram automatically at 7 AM and 6 PM
@@ -56,7 +56,18 @@ rules text, the ticker universe and multi-expiry list, rotation and variety thre
 weekly schedule and video lengths. `config/director.example.yaml` shows the shape with placeholder
 values; without the secret, runs fall back to it and log a warning.
 
-## Data sources
+## Live data is off (current setting)
+
+`director.live_data: false` in `config/channel.yaml` (Andy, 2026-12-06): no live quotes, option
+chains or earnings calendar. Every number is labelled "Example numbers" or is real historical data
+with its period and source, and no current trade is presented, so the earnings filter isn't needed.
+Free historical closes (Yahoo) still feed backtests and market-conditions charts when reachable.
+The Saturday Earnings Week Ahead slot becomes an evergreen earnings-concept lesson (IV crush,
+earnings gaps, implied vs actual moves with past examples) in the Basics playlist, and the Friday
+evening Earnings Recap run is skipped. Set `live_data: true` (and add `FMP_API_KEY`) to turn the
+live features below back on.
+
+## Data sources (used when live data is on)
 
 | Input | Source now | Cost | Notes |
 |---|---|---|---|

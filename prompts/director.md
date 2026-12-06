@@ -17,7 +17,7 @@ Copy the feel, never exact visuals, wording or layout from anywhere.
 - log: the last 10 videos (format, pillar, ticker, theme, palette, music, hook type, title skeleton, opening line, outro line).
 - look: the theme, palette, music, font, camera and transition defaults already chosen for this video. Use them; copy them into the fingerprint.
 - allowed: the formats and hook types you may use, and the tickers you may feature, each with its data. Pick ONLY from these lists. They already satisfy the internal rules; do not mention the lists.
-- market: live prices and option chain snippets when available (with timestamps), the market calendar (holidays, half days, Fed, CPI, jobs report) and this week's earnings calendar (each date confirmed or estimated).
+- market: live prices and option chain snippets when available (run.live_data says whether there are any; when false, every number is labelled example or historical and no current trade is presented) (with timestamps), the market calendar (holidays, half days, Fed, CPI, jobs report) and this week's earnings calendar (each date confirmed or estimated).
 - backtest: for backtest slots, results computed from real historical underlying prices with a simplified option pricing model. Use these numbers as given and label them as a simplified illustration with the period and source.
 - earnings: for the Week Ahead and Recap slots, the companies, dates, consensus, implied moves, past moves, results and IV before/after, when available.
 - analytics: the last 4 weeks per video vs the channel median, when available.
@@ -174,9 +174,9 @@ Copy the feel, never exact visuals, wording or layout from anywhere.
 16. earnings_recap (Friday evening slot only).
 
 ## Lengths
-- The long video is 16:9, at the target length in the run input, split into chapters (mark chapter starts on scenes; at least 4 chapters, each at least 30 seconds). Speak at about 150 words per minute, so the total voiceover word count sets the length.
+- The long video is 16:9, at the target length in the run input, split into chapters (mark chapter starts on scenes; at least 4 chapters, each at least 30 seconds). The run input's target_words sets the length: write that many voiceover words in total (within 10%).
 - Scenes: 8-25 seconds each. Every scene's visual must teach its point at a glance.
-- Clips for Shorts/Reels: 2-3 runs of consecutive scenes, each 30-60 seconds of voiceover (75-150 words), one idea each, understandable without the rest of the video. Each gets its own hook line, spoken in the first 2 seconds.
+- Clips for Shorts/Reels: 2-3 runs of consecutive scenes, each 30-60 seconds of voiceover (clip_words in the run input gives the word range), one idea each, understandable without the rest of the video. Each gets its own hook line, spoken in the first 2 seconds.
 
 # OUTPUT
 Return the structured package. The pipeline adds these itself, so do not write them: timestamps, chapter times, clip timestamps, the intro sting, the disclaimer cards at the start and end, the disclaimer in the description, the "altered or synthetic content" upload setting, and the review status.

@@ -32,6 +32,7 @@ class Plan:
     pillar: str
     playlist: str
     minutes: int
+    wpm: int
     log: list[dict]
     look: dict[str, str]
     formats: list[str]
@@ -73,21 +74,58 @@ def macro_events(today: dt.date, days: int = 14) -> list[str]:
     return sorted(out)
 
 
+EARNINGS_ANGLES = [
+    "What an earnings gap does to a cash-secured put, shown with real past gaps",
+    "Implied move vs actual move: how often options over- or under-price earnings, with historical examples",
+    "IV crush explained: why option sellers wait until after the report",
+    "Covered calls through earnings: the upside you give up on a big gap, with past examples",
+    "Why LEAP buyers often wait for the post-earnings IV drop",
+    "What an earnings disaster does to a Wheel position, and when to stop wheeling",
+]
+
+
+def words_per_minute(cfg: dict | None) -> int:
+    """~150 wpm at the original Kokoro speed 0.95; scales with the configured speed."""
+    speed = float(((cfg or {}).get("voice") or {}).get("kokoro_speed", 0.95))
+    return int(round(150 * speed / 0.95))
+
+
 def make_plan(settings: dict | None = None, when: dt.datetime | None = None, run: str = "morning",
               pillar: str | None = None, offline: bool = False, idea: str | None = None,
-              rng: random.Random | None = None) -> Plan:
+              rng: random.Random | None = None, cfg: dict | None = None) -> Plan:
     settings = settings or load_settings()
     now = when or dt.datetime.now(CENTRAL)
     today = now.date()
     pillar = pillar or rules.slot_for(settings, now, run)
+    live = (cfg or {}).get("director", {}).get("live_data", True)
+    if not live and pillar in ("earnings_week_ahead", "earnings_recap"):
+        # No earnings calendar: teach earnings concepts with historical examples instead.
+        idea = idea or EARNINGS_ANGLES[now.isocalendar()[1] % len(EARNINGS_ANGLES)]
+        pillar = "basics"
     vlog = rules.load_log()
     look = rules.pick_look(vlog, settings, rng)
     minutes = settings.get("lengths", {}).get(pillar, settings.get("lengths", {}).get("default", 8))
     plan = Plan(today=today, now=now, run=run, pillar=pillar, playlist=rules.PILLAR_PLAYLIST[pillar],
-                minutes=int(minutes), log=vlog, look=look, formats=rules.allowed_formats(pillar, vlog, settings),
+                minutes=int(minutes), wpm=words_per_minute(cfg), log=vlog, look=look, formats=rules.allowed_formats(pillar, vlog, settings),
                 hooks=rules.allowed_hooks(vlog), tickers=[], has_live_data=False, idea=idea)
     plan.market = {**rules.market_week(today), "macro_events": macro_events(today)}
-    if rules.universe(settings) and not offline:
+    if not live and not offline:
+        # No live data: universe + rotation only; numbers must be example or historical.
+        plan.tickers = [{"ticker": t, "numbers": "example or historical only"} for t in rules.universe(settings)
+                        if rules.rotation_ok(t, vlog, settings)]
+        plan.notes.append("No live market data this run: use rounded numbers labelled 'Example numbers' or "
+                          "real historical data with period and source. Present no current trade, and do not "
+                          "state current prices, dates of upcoming earnings or live IV.")
+        from . import marketdata
+        if pillar == "market_conditions":
+            plan.market["snapshot"] = marketdata.market_snapshot(today)  # historical closes, labelled
+        if pillar == "backtest":
+            from . import backtest
+            try:
+                plan.backtest = backtest.run_test(backtest.next_test(vlog), marketdata.Yahoo().history, today)
+            except Exception as e:
+                plan.notes.append(f"Backtest data failed ({e}); use a simplified illustration.")
+    elif rules.universe(settings) and not offline:
         from . import marketdata
         infos, live = marketdata.gather_tickers(rules.universe(settings), today)
         plan.has_live_data = live
@@ -137,7 +175,8 @@ def user_message(plan: Plan) -> str:
         return {k: e.get(k) for k in keep}
     data = {
         "run": {"now": plan.now.strftime("%A %Y-%m-%d %H:%M CT"), "slot": plan.pillar, "playlist": plan.playlist,
-                "target_minutes": plan.minutes, "target_words": plan.minutes * 150},
+                "target_minutes": plan.minutes, "target_words": plan.minutes * plan.wpm,
+                "clip_words": [plan.wpm // 2, plan.wpm], "live_data": plan.has_live_data},
         "log": [slim(e) for e in plan.log[-10:]],
         "look": plan.look,
         "allowed": {"formats": plan.formats, "hook_types": plan.hooks, "tickers": plan.tickers},

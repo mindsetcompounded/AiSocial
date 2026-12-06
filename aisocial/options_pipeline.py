@@ -30,11 +30,14 @@ def short_description(pkg: VideoPackage, hook: str, disclaimer: str) -> str:
 
 def make_options_video(cfg: dict[str, Any], run: str = "morning", pillar: str | None = None,
                        package_file: str | None = None, offline: bool = False, shorts: bool = True,
-                       idea: str | None = None, log=print) -> Path:
+                       idea: str | None = None, log=print) -> Path | None:
+    if run == "evening" and not cfg.get("director", {}).get("live_data", True) and not pillar:
+        log("Evening run skipped: the Earnings Recap needs live data (director.live_data is false).")
+        return None
     settings = load_settings()
     if is_example(settings) and not offline:
         log("   WARNING: using example director settings; add the DIRECTOR_SETTINGS secret.")
-    plan = director.make_plan(settings, run=run, pillar=pillar, offline=offline or bool(package_file), idea=idea)
+    plan = director.make_plan(settings, run=run, pillar=pillar, offline=offline or bool(package_file), idea=idea, cfg=cfg)
     log(f"Slot: {plan.pillar} ({plan.playlist}) | look: {plan.look['theme']} / {plan.look['palette']} | "
         f"{len(plan.tickers)} ticker(s) allowed | live data: {plan.has_live_data}")
     for n in plan.notes:

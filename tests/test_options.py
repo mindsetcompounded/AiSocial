@@ -111,7 +111,7 @@ def test_black_scholes_sane():
 
 def _plan(**kw):
     base = dict(today=dt.date(2026, 12, 8), now=dt.datetime(2026, 12, 8, 4), run="morning", pillar="csp",
-                playlist="CSP", minutes=2, log=[], look={"theme": "a", "palette": "b", "music": "c", "camera": "zoom",
+                playlist="CSP", minutes=2, wpm=150, log=[], look={"theme": "a", "palette": "b", "music": "c", "camera": "zoom",
                                                         "transition": "cut", "font": "Montserrat"},
                 formats=["decision_tree", "strategy_breakdown"], hooks=["question"], tickers=[{"ticker": "QQQ"}],
                 has_live_data=False)
@@ -204,3 +204,28 @@ def test_short_description_links_parent(tmp_path):
     short = next(i for i in items if i.name == "a-short1")
     link_parent(short, items)
     assert short.data["description"] == "Full video: https://youtu.be/VID1"
+
+
+def test_words_per_minute_follows_voice_speed():
+    assert director.words_per_minute({"voice": {"kokoro_speed": 0.95}}) == 150
+    assert director.words_per_minute({"voice": {"kokoro_speed": 1.19}}) == 188
+
+
+def test_no_live_data_swaps_earnings_slot(monkeypatch, tmp_path):
+    monkeypatch.setattr(rules, "LOG_PATH", tmp_path / "log.json")
+    cfg = {"director": {"live_data": False}, "voice": {"kokoro_speed": 1.19}}
+    plan = director.make_plan(SETTINGS, when=dt.datetime(2026, 12, 12, 4), offline=True, cfg=cfg)
+    assert plan.pillar == "basics" and plan.idea in director.EARNINGS_ANGLES
+    assert plan.wpm == 188
+
+
+def test_no_live_data_skips_evening_run():
+    from aisocial.options_pipeline import make_options_video
+    assert make_options_video({"director": {"live_data": False}}, run="evening", log=lambda m: None) is None
+
+
+def test_live_label_rejected_without_live_data():
+    p = pkg()
+    p.key_numbers.numbers_kind = "live"
+    problems, _ = rules.check_package(p, _plan())
+    assert any("live" in x for x in problems)

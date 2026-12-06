@@ -17,6 +17,7 @@ class ConfigError(RuntimeError):
 class Topic:
     playlist_title: str
     tags: list[str] = field(default_factory=list)
+    aliases: list[str] = field(default_factory=list)
 
 
 @dataclass
@@ -41,7 +42,12 @@ class Config:
         if not path.exists():
             raise ConfigError(f"Config file not found: {path}")
         raw = json.loads(path.read_text())
-        topics = {name.lower(): Topic(**t) for name, t in raw.get("topics", {}).items()}
+        topics: dict[str, Topic] = {}
+        for name, t in raw.get("topics", {}).items():
+            topic = Topic(**t)
+            # Aliases point at the same Topic, so "trading" files into the finance playlist.
+            for key in [name, *topic.aliases]:
+                topics[key.lower()] = topic
         if not topics:
             raise ConfigError("Config needs at least one topic under 'topics'.")
         return cls(

@@ -31,7 +31,7 @@ what would happen without calling YouTube.
 |---|---|
 | `title` | required, max 100 chars |
 | `description`, `tags` | optional; the topic's tags from config are added |
-| `topic` | finance / health / other...; empty means `fallback_topic` |
+| `topic` | finance / health / growth / other, or any alias listed in config (e.g. trading, personality); empty means `fallback_topic` |
 | `playlist` | playlist **name**; if set it wins over the topic's playlist |
 | `publish_at` | optional ISO time, e.g. `2026-12-10T22:00:00Z`; otherwise next free slot |
 | `thumbnail` | optional image file name in the same folder |

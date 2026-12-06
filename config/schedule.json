@@ -1,6 +1,6 @@
 {
   "queue_dir": "data/queue",
-  "timezone": "America/New_York",
+  "timezone": "America/Chicago",
   "publish_days": [
     "mon",
     "tue",
@@ -11,30 +11,57 @@
     "sun"
   ],
   "publish_times": [
-    "17:00"
+    "07:00",
+    "18:00"
   ],
   "min_lead_hours": 2,
-  "max_uploads_per_run": 3,
+  "max_uploads_per_run": 4,
   "default_category_id": "27",
   "default_language": "en",
   "playlist_privacy": "public",
   "topics": {
     "finance": {
-      "playlist_title": "Money Basics",
+      "playlist_title": "Trading & Financial Intelligence",
       "tags": [
-        "finance",
+        "investing",
+        "stock market",
+        "trading"
+      ],
+      "aliases": [
+        "trading",
+        "investing",
+        "stocks",
         "money"
       ]
     },
     "health": {
-      "playlist_title": "Health Bites",
+      "playlist_title": "Health & Wellness 40+",
       "tags": [
         "health",
-        "wellness"
+        "healthy aging",
+        "fitness over 40"
+      ],
+      "aliases": [
+        "wellness",
+        "fitness"
+      ]
+    },
+    "growth": {
+      "playlist_title": "Discipline & Growth",
+      "tags": [
+        "self improvement",
+        "discipline",
+        "habits"
+      ],
+      "aliases": [
+        "personality",
+        "personality development",
+        "self improvement",
+        "mindset"
       ]
     },
     "other": {
-      "playlist_title": "Quick Facts",
+      "playlist_title": "Knowledge. Discipline. Growth.",
       "tags": []
     }
   },

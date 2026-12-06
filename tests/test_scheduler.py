@@ -215,3 +215,20 @@ def test_folder_without_video_fails(cfg):
     run_once(cfg, FakeYT(), now=NOW)
     d = read_rq(cfg, "nov")
     assert d["status"] == "failed" and "no video file" in d["error"]
+
+
+def test_topic_alias_maps_to_same_playlist(tmp_path):
+    (tmp_path / "q").mkdir()
+    conf = {"topics": {"finance": {"playlist_title": "Money", "aliases": ["Trading"]}}}
+    (tmp_path / "s.json").write_text(json.dumps(conf))
+    c = Config.load(tmp_path / "s.json", tmp_path / "q")
+    add(c, "t", topic="trading")
+    yt = FakeYT()
+    run_once(c, yt, now=NOW)
+    assert yt.created == ["Money"]
+
+
+def test_shipped_config_loads():
+    c = Config.load("config/schedule.json")
+    assert c.timezone == "America/Chicago"
+    assert c.topics["personality"].playlist_title == c.topics["growth"].playlist_title

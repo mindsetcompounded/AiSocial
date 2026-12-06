@@ -250,3 +250,50 @@ def test_wrong_channel_stops_before_upload(cfg):
     yt.channel = ("UC_brand", "Brand")
     run_once(cfg, yt, now=NOW)
     assert len(yt.uploads) == 1
+
+
+def test_drafts_upload_private_without_publish_time(cfg):
+    add(cfg, "a"); add(cfg, "b")
+    yt = FakeYT()
+    run_once(cfg, yt, now=NOW, drafts=True)
+    assert len(yt.uploads) == 2
+    for _, body in yt.uploads:
+        assert body["status"]["privacyStatus"] == "private"
+        assert "publishAt" not in body["status"]
+    assert read(cfg, "a")["status"] == "uploaded"
+    assert "publish_at" not in read(cfg, "a")
+
+
+def test_all_pending_requires_drafts(cfg, tmp_path):
+    from scheduler.__main__ import main
+    add(cfg, "a", status="pending")
+    assert main(["--config", str(tmp_path / "schedule.json"), "--queue", str(cfg.queue_dir),
+                 "run", "--all-pending", "--dry-run"]) == 2
+    assert read(cfg, "a")["status"] == "pending"
+
+
+def test_expired_sign_in_stops_with_clear_message(cfg, tmp_path, monkeypatch, capsys):
+    import scheduler.youtube
+    from scheduler.__main__ import main
+
+    class RefreshError(Exception):
+        pass
+
+    class ExpiredYT(FakeYT):
+        def __init__(self, **_):
+            super().__init__()
+
+        def my_channel(self):
+            raise RefreshError("invalid_grant: Token has been expired or revoked.")
+
+        def upload_video(self, path, body):
+            raise RefreshError("invalid_grant: Token has been expired or revoked.")
+
+    monkeypatch.setattr(scheduler.youtube, "YouTubeClient", ExpiredYT)
+    for k in ("YOUTUBE_CLIENT_ID", "YOUTUBE_CLIENT_SECRET", "YOUTUBE_REFRESH_TOKEN"):
+        monkeypatch.setenv(k, "x")
+    add(cfg, "a")
+    assert main(["--config", str(tmp_path / "schedule.json"), "--queue", str(cfg.queue_dir), "run"]) == 4
+    err = capsys.readouterr().err
+    assert "::error::YouTube sign-in expired" in err
+    assert read(cfg, "a")["status"] == "approved"

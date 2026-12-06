@@ -1,7 +1,10 @@
 """Minimal Instagram Graph API client for publishing Reels.
 
-Uses the Instagram API with Instagram Login (graph.instagram.com): no Facebook Page
-needed. The video has to be at a public URL while Instagram downloads it.
+Works with both kinds of Meta token, picked automatically:
+* Unified login (Meta dashboard "API setup with Unified login"): graph.facebook.com,
+  account found via /me/assigned_instagram_accounts. No Facebook Page needed.
+* Instagram login (older "business login" tokens, start with "IG"): graph.instagram.com.
+The video has to be at a public URL while Instagram downloads it.
 """
 from __future__ import annotations
 
@@ -19,11 +22,13 @@ class TokenExpired(InstagramError):
 
 
 class InstagramClient:
-    def __init__(self, token: str, version: str = "v24.0", session=None):
+    def __init__(self, token: str, version: str = "v26.0", session=None):
         if not token:
             raise InstagramError("INSTAGRAM_ACCESS_TOKEN is not set.")
         self.token = token
-        self.base = f"https://graph.instagram.com/{version}"
+        self.instagram_login = token.startswith("IG")
+        host = "graph.instagram.com" if self.instagram_login else "graph.facebook.com"
+        self.base = f"https://{host}/{version}"
         self.http = session or requests.Session()
 
     def _call(self, method: str, path: str, **params) -> dict:
@@ -44,11 +49,21 @@ class InstagramClient:
         return data
 
     def me(self) -> tuple[str, str]:
-        d = self._call("GET", "me", fields="user_id,username")
-        return str(d.get("user_id") or d.get("id")), d.get("username", "")
+        """(Instagram account id, username) the token can post to."""
+        if self.instagram_login:
+            d = self._call("GET", "me", fields="user_id,username")
+            return str(d.get("user_id") or d.get("id")), d.get("username", "")
+        accounts = self._call("GET", "me/assigned_instagram_accounts").get("data", [])
+        if not accounts:
+            raise InstagramError("This token has no Instagram account shared with it.")
+        ig_id = str(accounts[0]["id"])
+        return ig_id, self._call("GET", ig_id, fields="username").get("username", "")
 
     def refresh_token(self) -> tuple[str, int]:
-        """Extend a long-lived token (allowed once it's 24 hours old). Returns (token, seconds left)."""
+        """Extend an Instagram-login token (allowed once it's 24 hours old). Returns (token, seconds left).
+        Unified-login tokens are renewed in the Meta dashboard instead."""
+        if not self.instagram_login:
+            raise InstagramError("unified-login token; its expiry is set in the Meta dashboard")
         d = self._call("GET", "https://graph.instagram.com/refresh_access_token", grant_type="ig_refresh_token")
         return d["access_token"], int(d.get("expires_in", 0))
 

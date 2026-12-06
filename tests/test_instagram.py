@@ -160,3 +160,18 @@ def test_refuses_other_account(tmp_path):
 def test_videos_in_skips_offline_tests(tmp_path):
     folder = make_run(tmp_path, "a", "b", b={"offline_test": True})
     assert [v.item_id for v in videos_in(folder)] == ["a"]
+
+
+def test_unified_login_token_uses_facebook_host_and_assigned_accounts():
+    s = Session(Resp(200, {"data": [{"id": "1784"}]}), Resp(200, {"username": "mindsetcompounded"}))
+    ig = InstagramClient("EAAtoken", session=s)
+    assert ig.me() == ("1784", "mindsetcompounded")
+    assert s.calls[0][1] == "https://graph.facebook.com/v26.0/me/assigned_instagram_accounts"
+    with pytest.raises(InstagramError):
+        ig.refresh_token()
+
+
+def test_instagram_login_token_uses_instagram_host():
+    s = Session(Resp(200, {"user_id": "9", "username": "mindsetcompounded"}))
+    assert InstagramClient("IGAAtoken", session=s).me() == ("9", "mindsetcompounded")
+    assert s.calls[0][1].startswith("https://graph.instagram.com/")

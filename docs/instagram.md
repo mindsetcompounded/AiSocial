@@ -13,7 +13,8 @@ How it works, per run:
 4. Puts the MP4 on a temporary release so Instagram can download it, posts the Reel with
    the title, description, a disclaimer and hashtags as the caption, then deletes the release.
 
-Uses Meta's **Instagram API with Instagram Login**: no Facebook Page is needed.
+Uses Meta's Instagram API with **Unified login** (or an older Instagram-login token; the
+code tells them apart). No Facebook Page is needed.
 
 ## One-time setup
 
@@ -21,11 +22,12 @@ Uses Meta's **Instagram API with Instagram Login**: no Facebook Page is needed.
    Facebook account and click **Get Started**.
 2. [My Apps](https://developers.facebook.com/apps/) > **Create App**: name it
    *Mindset Compounded Publisher*, use case **Manage messaging & content on Instagram**,
-   no business portfolio.
-3. In the app: **Use cases > Customize > API setup with Instagram business login**.
-   Under **Generate access tokens**, **Add account** and sign in as mindsetcompounded
-   (accept the tester invite in Instagram if asked: Settings > Website permissions >
-   Apps and websites > Tester invites). Click **Generate token**.
+   create a business portfolio under the brand name if asked.
+3. In the app: **Use cases > Customize > API setup with Unified login**. Make sure
+   `instagram_content_publish` is on. Under **Generate access tokens**, **Add account** and
+   sign in as mindsetcompounded, accept the tester invite on instagram.com (Settings >
+   Website permissions > Apps and websites > Tester invites), then **Generate token**
+   (shown only once).
 4. Repo [Settings > Secrets and variables > Actions > New repository secret](https://github.com/mindsetcompounded/AiSocial/settings/secrets/actions/new):
    name `INSTAGRAM_ACCESS_TOKEN`, value = the token.
 5. Test: **Actions > Post to Instagram > Run workflow** with *Only show what would be posted*
@@ -43,8 +45,8 @@ after it goes up.
 
 ## Token
 
-Dashboard tokens last 60 days. Each run asks Meta to renew it and logs how many days are
-left. If a run fails with "Instagram sign-in expired", click **Generate token** again in the
+A Unified-login token's expiry is shown in the dashboard's configuration preview; older
+Instagram-login tokens last 60 days and each run renews them. If a run fails with "Instagram sign-in expired", click **Generate token** again in the
 dashboard and replace the secret.
 
 ## Notes

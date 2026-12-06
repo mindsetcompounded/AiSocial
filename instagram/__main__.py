@@ -16,8 +16,8 @@ from .caption import build_caption
 from .client import InstagramClient, InstagramError, TokenExpired
 
 CONFIG = Path(__file__).resolve().parent.parent / "config" / "instagram.json"
-TOKEN_HELP = ("Instagram sign-in expired or invalid. In the Meta app dashboard open Instagram > "
-              "API setup with Instagram business login, click Generate token next to "
+TOKEN_HELP = ("Instagram sign-in expired or invalid. In the Meta app dashboard open Use cases > "
+              "Customize > API setup with Unified login, click Generate token next to "
               "mindsetcompounded, and paste it into the INSTAGRAM_ACCESS_TOKEN repository secret.")
 
 
@@ -68,7 +68,7 @@ def main(argv=None) -> int:
 
     from .poster import WrongAccount, check_account, run_auto
 
-    ig = InstagramClient(os.environ.get("INSTAGRAM_ACCESS_TOKEN", ""), cfg.get("graph_version", "v24.0"))
+    ig = InstagramClient(os.environ.get("INSTAGRAM_ACCESS_TOKEN", ""), cfg.get("graph_version", "v26.0"))
     try:
         if args.cmd == "check":
             check_account(ig, cfg)

@@ -111,6 +111,10 @@ def enqueue_for_review(out_dir: Path, meta: dict, narration: str, queue_dir: Pat
         "tags": meta["hashtags"],
         "topic": meta["topic"],
         "playlist": meta["playlist"],
+        "format": meta["format"],
+        # Research/fact-check step isn't built yet, so no sources: the review
+        # queue will flag trading/health items for a manual check.
+        "sources": meta.get("sources", []),
         "status": "pending",
         "created_at": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"),
     }

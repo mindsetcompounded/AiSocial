@@ -10,7 +10,7 @@ from typing import Any
 
 @dataclass
 class Pick:
-    topic: str          # a topic_mix key, e.g. finance | health | growth
+    topic: str          # a topic_mix key, e.g. trading | health | personality
     playlist: str
     idea: str | None    # None = let the writer invent one for the playlist
 

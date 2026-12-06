@@ -39,7 +39,7 @@ The default voice is Microsoft Edge's free neural TTS (`edge-tts`), so no voice 
 ```bash
 python -m aisocial make --offline          # test run: no API calls, placeholder clips
 python -m aisocial make                    # real video, topic picked from the mix
-python -m aisocial make --topic health -n 3
+python -m aisocial make --topic health -n 3        # topics: trading | health | personality
 python -m aisocial make --playlist "Money Myths"
 python -m aisocial review                  # list videos waiting for you
 python -m aisocial approve output/<folder> # or: reject output/<folder> --note "too salesy"
@@ -50,7 +50,7 @@ python -m aisocial approve output/<folder> # or: reject output/<folder> --note "
 Everything lives in `config/channel.yaml`:
 
 - **channel**: name, `format` (`short` = 9:16 for Shorts/Reels/TikTok, `long` = 16:9), target length, per-topic disclaimers.
-- **topic_mix**: how often each pillar is picked (finance = trading & markets, health = 40+ wellness, growth = personality development).
+- **topic_mix**: how often each pillar is picked (trading, health = 40+ wellness, personality = personal growth).
 - **playlists**: per topic, each with seed ideas. Used ideas are skipped; when a playlist runs dry, Claude invents a new idea in its theme.
 - **llm / voice / footage / captions**: model, voice name, clips per video, caption style.
 

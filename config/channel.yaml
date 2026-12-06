@@ -9,20 +9,20 @@ channel:
                                   # long  = 16:9 horizontal, 5-12 min
   target_seconds: 55              # GUESS: spoken length the script aims for
   disclaimer:
-    finance: "Educational only, not financial advice. Trading involves risk."
+    trading: "Educational only, not financial advice. Trading involves risk."
     health: "Educational only, not medical advice. Talk to your doctor before making changes."
-    growth: ""
+    personality: ""
 
 # How often each pillar gets picked. Weights, they don't need to add to 1.
 topic_mix:
-  finance: 0.40                   # GUESS: trading & financial intelligence
+  trading: 0.40                   # GUESS: trading & financial intelligence
   health: 0.35                    # GUESS: health & wellness 40+
-  growth: 0.25                    # GUESS: personality development & mental growth
+  personality: 0.25               # GUESS: personality development & mental growth
 
 # Playlists: each video belongs to one. Ideas are seeds for the script writer;
 # when a playlist runs out of ideas the writer invents one in the same theme.
 playlists:
-  finance:
+  trading:
     - name: "Market Mechanics"
       ideas:
         - "Why smart investors watch the 200-day moving average"
@@ -49,7 +49,7 @@ playlists:
       ideas:
         - "Why sleep timing matters as much as sleep length"
         - "What alcohol actually does to your sleep"
-  growth:
+  personality:
     - name: "Discipline Over Motivation"
       ideas:
         - "The 1% rule: why small daily improvements change your life"

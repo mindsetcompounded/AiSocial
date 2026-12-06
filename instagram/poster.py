@@ -31,7 +31,7 @@ def videos_in(folder: Path) -> list[Video]:
         if not video.exists():
             continue
         meta = json.loads(meta_path.read_text(encoding="utf-8"))
-        if meta.get("offline_test") or meta.get("status") == "rejected":
+        if meta.get("offline_test") or meta.get("status") == "rejected" or meta.get("instagram") is False:
             continue
         out.append(Video(meta_path.parent.name, video, meta))
     return out

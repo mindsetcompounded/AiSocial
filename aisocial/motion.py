@@ -84,7 +84,8 @@ def fit_font(draw, theme, text, max_w, max_lines, start, bold=True, min_size=40)
         if size * theme.get("scale", 1.0) < min_size:
             break
         f = font(theme, size, bold)
-        if len(wrap(draw, text, f, max_w)) <= max_lines:
+        lines = wrap(draw, text, f, max_w)
+        if len(lines) <= max_lines and all(draw.textlength(l, font=f) <= max_w for l in lines):
             return f
         size -= 6
     return font(theme, min_size, bold)
@@ -103,22 +104,28 @@ def parse_number(value: str):
 # ---------- base renderer ----------
 
 class Renderer:
-    def __init__(self, style: str, width: int, height: int, seed: int = 7, watermark: str = ""):
+    def __init__(self, style: str, width: int, height: int, seed: int = 7, watermark: str = "",
+                 look: dict | None = None):
+        """look: a theme from looks.theme() (background + palette). Overrides `style`."""
         self.watermark = watermark
-        self.style = style
-        self.t = THEMES[style]
+        self.look = look
+        self.style = look["stroke"] if look else style
+        self.t = look or THEMES[style]
         self.W, self.H = width, height
-        self.s = width / 1080  # scale factor vs. 1080-wide design
+        self.s = min(width, height) / 1080  # scale factor vs. the 1080-wide portrait design
         self.rng = random.Random(seed)
         self.bg = self._background()
         # Visuals live in the top ~68%; captions sit below.
-        self.top = int(height * 0.12) if height > width else int(height * 0.08)
-        self.bottom = int(height * 0.68) if height > width else int(height * 0.72)
+        self.top = int(height * 0.12) if height > width else int(height * 0.11)
+        self.bottom = int(height * 0.68) if height > width else int(height * 0.78)
         self.particles = [(self.rng.random(), self.rng.random(), self.rng.uniform(2, 5),
                            self.rng.uniform(0.005, 0.02)) for _ in range(40)]
 
     def _background(self) -> Image.Image:
         W, H, t = self.W, self.H, self.t
+        if self.look:
+            from .looks import draw_background
+            return draw_background(self.look["background"], W, H, self.look)
         if self.style == "motion":
             img = Image.new("RGB", (W, H))
             d = ImageDraw.Draw(img)
@@ -215,6 +222,7 @@ class Renderer:
             fw = font(self.t, int(30 * self.s), bold=True)
             d.text((self.W // 2, int(self.H * 0.045)), self.watermark, font=fw,
                    fill=self.t["accent"] if self.style == "motion" else self.t["muted"], anchor="mt")
+        self._overlays(img, d, scene, t)
         if v.note:
             f = font(self.t, int(30 * self.s), bold=False)
             self.text(img, d, (self.W // 2, self.bottom + int(10 * self.s)), v.note, f, self.t["muted"],
@@ -415,14 +423,196 @@ class Renderer:
             elif ti > 0:
                 k = ease(ti / 0.5)
                 d.rounded_rectangle([x0, y0 + (1 - k) * 40, x1, y1], radius=int(24 * self.s), outline=col, width=int(5 * self.s))
-            for j, line in enumerate(wrap(d, label, fb, int(bw * 0.85))):
-                self.text(img, d, (cx[i], y0 + bh * 0.22 + j * fb.size * 1.1), line, fb, col if i else self.t["ink"],
+            label_lines = wrap(d, label, fb, int(bw * 0.85))
+            for j, line in enumerate(label_lines):
+                self.text(img, d, (cx[i], y0 + bh * 0.15 + j * fb.size * 1.1), line, fb, col if i else self.t["ink"],
                           reveal=(ti - 0.2) / 0.5, anchor="mt")
+            ny = max(y0 + bh * 0.55, y0 + bh * 0.15 + len(label_lines) * fb.size * 1.1 + 30 * self.s)
             for j, line in enumerate(wrap(d, note, fn, int(bw * 0.8))):
-                self.text(img, d, (cx[i], y0 + bh * 0.6 + j * fn.size * 1.2), line, fn, self.t["ink"],
+                self.text(img, d, (cx[i], ny + j * fn.size * 1.2), line, fn, self.t["ink"],
                           reveal=(ti - 0.6) / 0.5, anchor="mt")
         fvs = font(self.t, int(44 * self.s))
         self.text(img, d, (self.W / 2, cy), "vs", fvs, self.t["muted"], reveal=(t - 1.0) / 0.4, anchor="mm")
+
+
+
+    # ---------- overlays (brand constants: lower third, on-screen text tag) ----------
+
+    def _overlays(self, img, d, scene, t):
+        chapter = getattr(scene, "chapter", "")
+        if chapter and t < 3.5:  # lower third: accent bar + chapter name, slides in, out at 3.5s
+            k = ease(t / 0.4) * (1 - ease((t - 3.0) / 0.5))
+            f = font(self.t, int(40 * self.s) if self.W > self.H else int(46 * self.s), bold=True)
+            tw = d.textlength(chapter, font=f)
+            x0 = int(self.W * 0.05)
+            y0 = int(self.H * (0.80 if self.W > self.H else 0.70))
+            bar_w = int((tw + 60 * self.s) * k)
+            if bar_w > 4:
+                layer = Image.new("RGBA", img.size, (0, 0, 0, 0))
+                ld = ImageDraw.Draw(layer)
+                h = int(f.size * 1.6)
+                ld.rectangle([x0, y0, x0 + bar_w, y0 + h], fill=self.t["bg_top"] + (220,))
+                ld.rectangle([x0, y0, x0 + int(10 * self.s), y0 + h], fill=self.t["accent"] + (255,))
+                if k > 0.6:
+                    ld.text((x0 + int(30 * self.s), y0 + h // 2), chapter, font=f, fill=self.t["ink"] + (int(255 * k),), anchor="lm")
+                img.paste(layer, (0, 0), layer)
+        tag = getattr(scene, "on_screen_text", "")
+        dup = tag.strip().lower() in ((scene.visual.headline or "").lower(), (scene.visual.note or "").lower())
+        if tag and not dup and t > 0.8:
+            f = font(self.t, int(36 * self.s), bold=True)
+            tw = d.textlength(tag, font=f)
+            cx, cy = self.W // 2, int(self.bottom + 80 * self.s)
+            r = ease((t - 0.8) / 0.4)
+            layer = Image.new("RGBA", img.size, (0, 0, 0, 0))
+            ld = ImageDraw.Draw(layer)
+            pad = 24 * self.s
+            ld.rounded_rectangle([cx - tw / 2 - pad, cy - f.size * 0.8, cx + tw / 2 + pad, cy + f.size * 0.8],
+                                 radius=int(f.size * 0.8), fill=self.t["accent"] + (int(235 * r),))
+            ld.text((cx, cy), tag, font=f, fill=self.t["bg_top"] + (int(255 * r),), anchor="mm")
+            img.paste(layer, (0, 0), layer)
+
+    # ---------- options visuals ----------
+
+    def _table(self, img, d, v, t, p, idx):
+        y = self._headline(img, d, v, t, size=80)
+        rows = [r for r in (getattr(v, "rows", None) or []) if r][:9]
+        if not rows:
+            return self._list(img, d, v, t, p, idx)
+        ncol = max(len(r) for r in rows)
+        x0, x1 = int(self.W * 0.07), int(self.W * 0.93)
+        avail = self.bottom - y - int(20 * self.s)
+        rh = min(avail / len(rows), 120 * self.s)
+        widths = [max(d.textlength(str(r[c]) if c < len(r) else "", font=font(self.t, 40)) for r in rows) + 40
+                  for c in range(ncol)]
+        tot = sum(widths)
+        xs = [x0]
+        for w in widths:
+            xs.append(xs[-1] + (x1 - x0) * w / tot)
+        size = int(min(rh * 0.42, 52 * self.s))
+        fh, fb = font(self.t, size, bold=True), font(self.t, size, bold=False)
+        for i, row in enumerate(rows):
+            ry = y + i * rh
+            k = ease((t - 0.3 - 0.25 * i) / 0.5)
+            if k <= 0:
+                continue
+            if i == 0:
+                d.rectangle([x0, ry, x0 + (x1 - x0) * k, ry + rh], fill=self.t["accent"])
+            elif self.style == "motion" and i % 2 == 0:
+                d.rectangle([x0, ry, x0 + (x1 - x0) * k, ry + rh], fill=self.t["grid"])
+            elif self.style == "sketch":
+                self.stroke(d, [(x0, ry + rh), (x1, ry + rh)], self.t["muted"], 2 * self.s, k, seed=i)
+            for c in range(ncol):
+                txt = str(row[c]) if c < len(row) else ""
+                f = fh if i == 0 else fb
+                col = self.t["bg_top"] if (i == 0 and self.style == "motion") else (self.t["ink"] if i else self.t["ink"])
+                while d.textlength(txt, font=f) > xs[c + 1] - xs[c] - 16 * self.s and len(txt) > 3:
+                    txt = txt[:-2] + "…"
+                self.text(img, d, (xs[c] + 16 * self.s, ry + rh / 2), txt, f, col, reveal=k * 1.4 - 0.3, anchor="lm")
+
+    def _payoff(self, img, d, v, t, p, idx):
+        from .optmath import payoff_at_expiry
+        y = self._headline(img, d, v, t, size=80)
+        legs = getattr(v, "legs", None) or []
+        if not legs:
+            return self._line_chart(img, d, v, t, p, idx)
+        strikes = [l.strike for l in legs] + ([v.spot] if getattr(v, "spot", 0) else [])
+        lo, hi = min(strikes) * 0.8, max(strikes) * 1.2
+        xs = [lo + (hi - lo) * i / 120 for i in range(121)]
+        pnl = payoff_at_expiry(legs, xs)
+        x0, y0, x1, y1 = self._plot_area(y)
+        pmin, pmax = min(pnl + [0]), max(pnl + [0])
+        pad = (pmax - pmin) * 0.12 or 1
+        pmin, pmax = pmin - pad, pmax + pad
+
+        def P(x, val):
+            return (x0 + (x1 - x0) * (x - lo) / (hi - lo), y1 - (y1 - y0) * (val - pmin) / (pmax - pmin))
+        zy = P(lo, 0)[1]
+        axis = ease((t - 0.2) / 0.5)
+        self.stroke(d, [(x0, zy), (x1, zy)], self.t["muted"], 3 * self.s, axis, seed=idx)
+        prog = ease_in_out((t - 0.6) / min(max(self.dur * 0.5, 1.0), 3.0))
+        pts = [P(x, val) for x, val in zip(xs, pnl)]
+        if self.style == "motion" and prog > 0:  # green above zero, red below
+            n = max(2, int(len(pts) * prog))
+            for a, b, va in zip(pts[:n], pts[1:n], pnl[:n]):
+                col = self.t["accent"] if va >= 0 else (235, 80, 80)
+                d.polygon([a, b, (b[0], zy), (a[0], zy)], fill=_fade(col, self.t["bg_bottom"], 0.7))
+        self.stroke(d, pts, self.t["ink"], 6 * self.s, prog, seed=idx + 1)
+        f = font(self.t, int(34 * self.s), bold=False)
+        for l in legs:
+            if l.kind == "stock":
+                continue
+            sx = P(l.strike, 0)[0]
+            if t > 1.5:
+                d.line([(sx, y0), (sx, y1)], fill=self.t["muted"], width=max(1, int(2 * self.s)))
+                self.text(img, d, (sx, y1 + 8 * self.s), f"{l.strike:g}", f, self.t["muted"], reveal=(t - 1.5) / 0.4, anchor="mt")
+        if getattr(v, "spot", 0):
+            sx = P(v.spot, 0)[0]
+            if t > 1.8:
+                d.line([(sx, y0), (sx, y1)], fill=self.t["accent2"], width=max(2, int(3 * self.s)))
+                self.text(img, d, (sx, y0 - 6 * self.s), f"Now {v.spot:g}", f, self.t["accent2"], reveal=(t - 1.8) / 0.4, anchor="mb")
+
+    def _tree(self, img, d, v, t, p, idx):
+        y = self._headline(img, d, v, t, size=76)
+        items = v.items or []
+        if not items:
+            return
+        q, branches = items[0], items[1:5]
+        fq = fit_font(d, self.t, q, int(self.W * 0.7), 2, int(56 * self.s))
+        qy = y + int(20 * self.s)
+        lines = wrap(d, q, fq, int(self.W * 0.7))
+        bh = len(lines) * fq.size * 1.15 + 40 * self.s
+        bw = max(d.textlength(l, font=fq) for l in lines) + 60 * self.s
+        k = ease((t - 0.2) / 0.5)
+        if k > 0:
+            if self.style == "sketch":
+                self.stroke(d, [(self.W / 2 - bw / 2, qy), (self.W / 2 + bw / 2, qy), (self.W / 2 + bw / 2, qy + bh),
+                                (self.W / 2 - bw / 2, qy + bh), (self.W / 2 - bw / 2, qy)], self.t["accent"], 4 * self.s, k, seed=idx)
+            else:
+                d.rounded_rectangle([self.W / 2 - bw / 2, qy, self.W / 2 + bw / 2, qy + bh], radius=int(20 * self.s),
+                                    outline=self.t["accent"], width=int(5 * self.s))
+            for i, line in enumerate(lines):
+                self.text(img, d, (self.W / 2, qy + 20 * self.s + i * fq.size * 1.15), line, fq, self.t["ink"], reveal=k, anchor="mt")
+        if not branches:
+            return
+        n = len(branches)
+        top = qy + bh + 60 * self.s
+        space = self.bottom - top
+        fb = fit_font(d, self.t, max(branches, key=len), int(self.W * 0.8 / n) if self.W > self.H else int(self.W * 0.62),
+                      3, int(44 * self.s), bold=False, min_size=26)
+        step = max(0.6, (self.dur * 0.7 - 1.0) / n)
+        start = (self.W / 2, qy + bh)
+        for i, b in enumerate(branches):
+            ti = t - 1.0 - step * i
+            choice, _, result = b.partition(":")
+            fc = font(self.t, fb.size, True)
+            if self.W > self.H:  # side by side under the question
+                cx, cy = self.W * (i + 0.5) / n, top + space * 0.3
+                box_w = self.W / n * 0.86
+                self.stroke(d, [start, (cx, cy - 20 * self.s)], self.t["muted"], 4 * self.s, ease(ti / 0.4), seed=i + 5)
+                cl = wrap(d, choice.strip(), fc, int(box_w))
+                for j, line in enumerate(cl):
+                    self.text(img, d, (cx, cy + j * fb.size * 1.15), line, fc, self.t["accent"], reveal=(ti - 0.3) / 0.4, anchor="mt")
+                for j, line in enumerate(wrap(d, result.strip(), fb, int(box_w))[:3]):
+                    self.text(img, d, (cx, cy + (len(cl) + j + 0.2) * fb.size * 1.15), line, fb, self.t["ink"],
+                              reveal=(ti - 0.6) / 0.4, anchor="mt")
+            else:  # stacked: a spine down the left, one branch per row
+                spine = self.W * 0.12
+                row_h = space / n
+                cy = top + row_h * (i + 0.35)
+                tx = self.W * 0.19
+                box_w = self.W * 0.74
+                self.stroke(d, [start, (start[0], top - 25 * self.s), (spine, top - 25 * self.s), (spine, cy), (tx - 16 * self.s, cy)]
+                            if i == 0 else [(spine, top + row_h * (i - 0.65)), (spine, cy), (tx - 16 * self.s, cy)],
+                            self.t["muted"], 4 * self.s, ease(ti / 0.4), seed=i + 5)
+                cl = wrap(d, choice.strip(), fc, int(box_w))
+                for j, line in enumerate(cl):
+                    self.text(img, d, (tx, cy + j * fb.size * 1.15), line, fc, self.t["accent"], reveal=(ti - 0.3) / 0.4, anchor="lm")
+                for j, line in enumerate(wrap(d, result.strip(), fb, int(box_w))[:2]):
+                    self.text(img, d, (tx, cy + (len(cl) + j) * fb.size * 1.15), line, fb, self.t["ink"],
+                              reveal=(ti - 0.6) / 0.4, anchor="lm")
+
+def _fade(a, b, k):
+    return tuple(int(x + (y - x) * k) for x, y in zip(a, b))
 
 
 def _densify(pts, step):

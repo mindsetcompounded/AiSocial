@@ -1,0 +1,38 @@
+# EXAMPLE director settings. The real file is private (Part 1 of the brief is confidential and
+# this repo is public). It is read from, in order:
+#   1. the DIRECTOR_SETTINGS secret / environment variable (the whole YAML file as text)
+#   2. config/private/director.yaml (git-ignored, for local runs)
+#   3. this example, so tests and offline runs work.
+# Same keys as the real file. Everything here is placeholder.
+
+internal_rules: |
+  (Placeholder. The real confidential rules live in the DIRECTOR_SETTINGS secret.)
+
+style_reference: |
+  Calm, cinematic motion graphics. Clean charts that build on screen, one idea per scene, steady pacing.
+
+universe:
+  core: [SPY, QQQ]
+  members: [AAPL, MSFT]
+  multi_expiry: [SPY, QQQ, AAPL, MSFT]
+  core_exempt_from_multi_expiry: true
+  prefer: []
+
+rotation: {window: 10, max_in_window: 2, no_back_to_back: true}
+variety: {look_window: 5, format_window: 10, format_max: 2}
+earnings: {block_days: 7}
+
+# Weekday -> slot for each scheduled run ("morning" = the 4 AM run, "evening" = the Friday
+# after-close run). A slot is a pillar, or a rotation name defined under rotations.
+schedule:
+  morning: {sun: basics_rotation, mon: market_conditions, tue: csp, wed: backtest,
+            thu: cc_or_wheel, fri: leaps, sat: earnings_week_ahead}
+  evening: {fri: earnings_recap}
+rotations:
+  basics_rotation: [basics, taxes_accounts, psychology]   # next one each week
+  cc_or_wheel: [covered_calls, wheel]                      # alternate weeks
+
+lengths:  # target minutes for the long video
+  default: 8
+  earnings_week_ahead: 10
+  earnings_recap: 7

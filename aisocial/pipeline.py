@@ -65,7 +65,8 @@ def make_video(cfg: dict[str, Any], offline: bool = False, topic: str | None = N
     joined = work / "joined.mp4"
     if style in ("motion", "sketch"):
         log(f"4/5 Drawing {style} visuals...")
-        motion.render_scenes(vs.scenes, spans, joined, style, fmt["width"], fmt["height"])
+        motion.render_scenes(vs.scenes, spans, joined, style, fmt["width"], fmt["height"],
+                             watermark=cfg["channel"].get("watermark", ""))
     else:
         log("4/5 Getting stock footage...")
         cache = Path("cache/pexels")

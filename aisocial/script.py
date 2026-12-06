@@ -50,8 +50,8 @@ class VideoScript(BaseModel):
         return " ".join(p.strip() for p in parts if p.strip())
 
 
-SYSTEM = """You write scripts for a faceless educational video brand ("Knowledge. Discipline. \
-Growth.") with three pillars: trading & financial intelligence, health & wellness for people 40+, \
+SYSTEM = """You write scripts for Mindset Compounded, a faceless educational video brand \
+("Knowledge. Discipline. Growth.") with three pillars: trading & financial intelligence, health & wellness for people 40+, \
 and personality development. Rules:
 - Trends, not news: if the idea starts from a market move or a headline, explain the underlying \
 concept so the video stays useful long after today.

@@ -103,7 +103,8 @@ def parse_number(value: str):
 # ---------- base renderer ----------
 
 class Renderer:
-    def __init__(self, style: str, width: int, height: int, seed: int = 7):
+    def __init__(self, style: str, width: int, height: int, seed: int = 7, watermark: str = ""):
+        self.watermark = watermark
         self.style = style
         self.t = THEMES[style]
         self.W, self.H = width, height
@@ -210,6 +211,10 @@ class Renderer:
         self.dur = dur
         kind = v.kind if v.kind != "footage" else "title"
         getattr(self, f"_{kind}")(img, d, v, t, p, index)
+        if self.watermark:
+            fw = font(self.t, int(30 * self.s), bold=True)
+            d.text((self.W // 2, int(self.H * 0.045)), self.watermark, font=fw,
+                   fill=self.t["accent"] if self.style == "motion" else self.t["muted"], anchor="mt")
         if v.note:
             f = font(self.t, int(30 * self.s), bold=False)
             self.text(img, d, (self.W // 2, self.bottom + int(10 * self.s)), v.note, f, self.t["muted"],
@@ -440,9 +445,9 @@ def _point_at(pts, progress):
 
 
 def render_scenes(scenes: list[Scene], spans: list[float], out: Path, style: str,
-                  width: int, height: int) -> None:
+                  width: int, height: int, watermark: str = "") -> None:
     """Render all scenes into one silent MP4 (no captions, no audio)."""
-    r = Renderer(style, width, height)
+    r = Renderer(style, width, height, watermark=watermark)
     proc = subprocess.Popen(
         ["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24",
          "-s", f"{width}x{height}", "-r", str(FPS), "-i", "-",

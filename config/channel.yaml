@@ -1,7 +1,9 @@
 # Channel settings. Values marked GUESS are placeholders: change them to suit you.
 
 channel:
-  name: "Knowledge. Discipline. Growth."  # GUESS: working brand name (the tagline) until you pick one
+  name: "Mindset Compounded"
+  tagline: "Knowledge. Discipline. Growth."
+  watermark: "MINDSET COMPOUNDED"  # small brand tag on every video; empty to hide
   language: en-US
   timezone: America/Chicago
   audience: "Adults 25-55 in the US; health content aimed at people 40+."

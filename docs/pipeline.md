@@ -1,4 +1,4 @@
-# AISocial
+# AISocial: Mindset Compounded
 
 Faceless educational videos (trading, health 40+, personal growth) on autopilot,
 with a human check before anything is posted.

@@ -44,16 +44,18 @@ def cmd_status(args) -> int:
     cfg = Config.load(args.config, args.queue)
     for it in load_queue(cfg.queue_dir):
         d = it.data
-        print(f"{it.status:9} {d.get('topic', '?'):8} {d.get('publish_at') or '-':21} {d.get('title', '')}")
+        print(f"{it.status:9} {d.get('topic') or '?':8} {d.get('publish_at') or '-':21} {d.get('title', '')}")
     return 0
 
 
 def cmd_approve(args) -> int:
     cfg = Config.load(args.config, args.queue)
     for it in load_queue(cfg.queue_dir):
-        if it.path.name in args.files or str(it.path) in args.files:
-            it.data["status"] = "approved"
+        if it.name in args.files or it.path.name in args.files or str(it.path) in args.files:
+            from datetime import datetime, timezone
             it.data.pop("error", None)
+            it.set_status("approved", "approved from scheduler CLI",
+                          datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"))
             it.save()
             print(f"approved {it.path}")
     return 0

@@ -154,3 +154,64 @@ def test_missing_env_vars_named(monkeypatch):
         monkeypatch.delenv(k, raising=False)
     with pytest.raises(ConfigError, match="YOUTUBE_REFRESH_TOKEN"):
         credentials_from_env()
+
+
+# --- review-queue layout: data/queue/<id>/item.json + video.<ext> -------------
+
+def add_rq(cfg, ident, ext="mp4", **data):
+    d = cfg.queue_dir / ident
+    d.mkdir()
+    (d / f"video.{ext}").write_bytes(b"x")
+    item = {"title": ident, "topic": "health", "status": "approved", "tags": [],
+            "review_note": "looks good", "history": [{"status": "approved", "by": "reviewer"}], **data}
+    (d / "item.json").write_text(json.dumps(item))
+
+
+def read_rq(cfg, ident):
+    return json.loads((cfg.queue_dir / ident / "item.json").read_text())
+
+
+def test_review_queue_layout_uploads_and_keeps_foreign_keys(cfg):
+    add_rq(cfg, "abc123", ext="mov")
+    yt = FakeYT()
+    rows = run_once(cfg, yt, now=NOW)
+    assert yt.uploads[0][0] == "video.mov"
+    assert rows[0]["item"] == "abc123"
+    d = read_rq(cfg, "abc123")
+    assert d["status"] == "uploaded" and d["review_note"] == "looks good"
+    assert [h["status"] for h in d["history"]] == ["approved", "uploaded"]
+    assert d["history"][-1]["by"] == "scheduler"
+    assert yt.uploads[0][1]["status"]["containsSyntheticMedia"] is True  # config default
+
+
+def test_review_queue_pending_and_rejected_ignored(cfg):
+    add_rq(cfg, "p", status="pending"); add_rq(cfg, "r", status="rejected")
+    yt = FakeYT()
+    run_once(cfg, yt, now=NOW)
+    assert yt.uploads == []
+
+
+def test_explicit_playlist_name_wins(cfg):
+    add_rq(cfg, "x", playlist="Special Series")
+    yt = FakeYT()
+    run_once(cfg, yt, now=NOW)
+    assert yt.created == ["Special Series"]
+
+
+def test_empty_topic_uses_fallback_and_free_topic_with_playlist_ok(cfg):
+    cfg.topics["other"] = cfg.topics["health"].__class__(playlist_title="Misc")
+    add_rq(cfg, "e", topic="")
+    add_rq(cfg, "f", topic="travel", playlist="Trips")
+    add_rq(cfg, "g", topic="travel")
+    yt = FakeYT()
+    run_once(cfg, yt, now=NOW)
+    assert sorted(yt.created) == ["Misc", "Trips"]
+    assert read_rq(cfg, "g")["status"] == "failed"
+
+
+def test_folder_without_video_fails(cfg):
+    add_rq(cfg, "nov")
+    (cfg.queue_dir / "nov" / "video.mp4").unlink()
+    run_once(cfg, FakeYT(), now=NOW)
+    d = read_rq(cfg, "nov")
+    assert d["status"] == "failed" and "no video file" in d["error"]

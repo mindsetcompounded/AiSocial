@@ -1,15 +1,44 @@
 {
+  "queue_dir": "data/queue",
   "timezone": "America/New_York",
-  "publish_days": ["mon", "tue", "wed", "thu", "fri", "sat", "sun"],
-  "publish_times": ["17:00"],
+  "publish_days": [
+    "mon",
+    "tue",
+    "wed",
+    "thu",
+    "fri",
+    "sat",
+    "sun"
+  ],
+  "publish_times": [
+    "17:00"
+  ],
   "min_lead_hours": 2,
   "max_uploads_per_run": 3,
   "default_category_id": "27",
   "default_language": "en",
   "playlist_privacy": "public",
   "topics": {
-    "finance": {"playlist_title": "Money Basics", "tags": ["finance", "money"]},
-    "health":  {"playlist_title": "Health Bites", "tags": ["health", "wellness"]},
-    "other":   {"playlist_title": "Quick Facts", "tags": []}
-  }
+    "finance": {
+      "playlist_title": "Money Basics",
+      "tags": [
+        "finance",
+        "money"
+      ]
+    },
+    "health": {
+      "playlist_title": "Health Bites",
+      "tags": [
+        "health",
+        "wellness"
+      ]
+    },
+    "other": {
+      "playlist_title": "Quick Facts",
+      "tags": []
+    }
+  },
+  "fallback_topic": "other",
+  "default_contains_synthetic_media": true,
+  "default_made_for_kids": false
 }

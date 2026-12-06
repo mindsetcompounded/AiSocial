@@ -7,33 +7,38 @@ by topic.
 
 ## How it works
 
-1. Each video in `queue/` has a JSON sidecar next to it (see `queue/example-compound-interest.json`).
-   Everything starts as `"status": "draft"`.
-2. **Human review:** watch the video, then approve it:
-   `python -m scheduler approve my-video.json` (or edit `status` to `approved`).
+1. Finished videos sit in the review queue: `data/queue/<id>/item.json` plus the video
+   (`video.mp4`, or the first .mp4/.mov/.webm/.m4v in the folder). The review queue tool
+   (`review_queue`) creates these as `pending`.
+2. **Human review:** a person approves or rejects each one in the review queue.
+   (`python -m scheduler approve <id>` also works.)
 3. `python -m scheduler run` (from cron, hourly or daily):
    - picks up to `max_uploads_per_run` approved items,
    - gives each the next free slot from `config/schedule.json` (or its own `publish_at`),
    - uploads it as private with `publishAt`, so YouTube makes it public at that time,
-   - adds it to the topic's playlist, creating the playlist the first time,
-   - writes `video_id`, `publish_at` and `status: uploaded` back to the sidecar.
-   Failures set `status: failed` with an `error`; fix and set it back to `approved` to retry.
+   - adds it to a playlist, creating the playlist the first time,
+   - writes `video_id`, `publish_at` and `status: uploaded` back to `item.json`, adds a
+     `history` entry, and keeps every other key as it was (atomic write).
+   Failures set `status: failed` with an `error`; send it back to approved to retry.
    If only the playlist step failed, the next run retries it without re-uploading.
 
 `python -m scheduler status` lists the queue. `python -m scheduler run --dry-run` shows
 what would happen without calling YouTube.
 
-### Sidecar fields
+### Fields the scheduler reads from item.json
 
-| field | required | notes |
-|---|---|---|
-| `video` | yes | file name, relative to the sidecar |
-| `title` | yes | max 100 chars |
-| `topic` | yes | must be a key under `topics` in the config |
-| `description`, `tags`, `thumbnail` | no | topic tags are added automatically |
-| `publish_at` | no | ISO time with zone, e.g. `2026-12-10T22:00:00Z`; otherwise next free slot |
-| `made_for_kids` | no | default `false` |
-| `contains_synthetic_media` | no | YouTube's "altered or synthetic content" disclosure, default `false` |
+| field | notes |
+|---|---|
+| `title` | required, max 100 chars |
+| `description`, `tags` | optional; the topic's tags from config are added |
+| `topic` | finance / health / other...; empty means `fallback_topic` |
+| `playlist` | playlist **name**; if set it wins over the topic's playlist |
+| `publish_at` | optional ISO time, e.g. `2026-12-10T22:00:00Z`; otherwise next free slot |
+| `thumbnail` | optional image file name in the same folder |
+| `made_for_kids` | default from config (`false`) |
+| `contains_synthetic_media` | YouTube's altered/synthetic disclosure; default from config (`true`, since the voice is AI) |
+
+A plain `<name>.json` with a `"video": "<file>"` key next to the video also works.
 
 ## Setup
 

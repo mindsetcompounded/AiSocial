@@ -31,6 +31,9 @@ class Config:
     playlist_privacy: str
     topics: dict[str, Topic]
     queue_dir: Path
+    fallback_topic: str = "other"
+    default_contains_synthetic_media: bool = True
+    default_made_for_kids: bool = False
 
     @classmethod
     def load(cls, path: str | os.PathLike | None = None, queue_dir: str | None = None) -> "Config":
@@ -51,7 +54,10 @@ class Config:
             default_language=raw.get("default_language", "en"),
             playlist_privacy=raw.get("playlist_privacy", "public"),
             topics=topics,
-            queue_dir=Path(queue_dir or os.environ.get("SCHEDULER_QUEUE_DIR", "queue")),
+            queue_dir=Path(queue_dir or os.environ.get("SCHEDULER_QUEUE_DIR", raw.get("queue_dir", "data/queue"))),
+            fallback_topic=raw.get("fallback_topic", "other").lower(),
+            default_contains_synthetic_media=bool(raw.get("default_contains_synthetic_media", True)),
+            default_made_for_kids=bool(raw.get("default_made_for_kids", False)),
         )
 
 

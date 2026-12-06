@@ -11,10 +11,20 @@ from .slots import _parse, next_free_slots, taken_slots, to_rfc3339
 log = logging.getLogger("scheduler")
 
 
+def topic_of(item: QueueItem, cfg: Config):
+    """The item's Topic config, or None when its topic isn't configured."""
+    return cfg.topics.get((item.data.get("topic") or cfg.fallback_topic).lower())
+
+
+def playlist_title(item: QueueItem, cfg: Config) -> str:
+    # The reviewer's explicit playlist wins; otherwise the topic's playlist.
+    return item.data.get("playlist") or topic_of(item, cfg).playlist_title
+
+
 def build_video_body(item: QueueItem, cfg: Config, publish_at: str) -> dict:
     d = item.data
-    topic = cfg.topics[d["topic"].lower()]
-    tags = list(dict.fromkeys([*d.get("tags", []), *topic.tags]))  # dedupe, keep order
+    topic = topic_of(item, cfg)
+    tags = list(dict.fromkeys([*d.get("tags", []), *(topic.tags if topic else [])]))  # dedupe, keep order
     return {
         "snippet": {
             "title": d["title"],
@@ -28,8 +38,8 @@ def build_video_body(item: QueueItem, cfg: Config, publish_at: str) -> dict:
             # Scheduled publishing: upload as private, YouTube flips it public at publishAt.
             "privacyStatus": "private",
             "publishAt": publish_at,
-            "selfDeclaredMadeForKids": bool(d.get("made_for_kids", False)),
-            "containsSyntheticMedia": bool(d.get("contains_synthetic_media", False)),
+            "selfDeclaredMadeForKids": bool(d.get("made_for_kids", cfg.default_made_for_kids)),
+            "containsSyntheticMedia": bool(d.get("contains_synthetic_media", cfg.default_contains_synthetic_media)),
         },
     }
 
@@ -41,8 +51,8 @@ class PlaylistResolver:
         self.yt, self.cfg, self.dry_run = yt, cfg, dry_run
         self._by_title: dict[str, str] | None = None
 
-    def for_topic(self, topic: str) -> str:
-        title = self.cfg.topics[topic.lower()].playlist_title
+    def for_item(self, item: QueueItem) -> str:
+        title = playlist_title(item, self.cfg)
         if self._by_title is None:
             self._by_title = {} if self.dry_run else self.yt.list_my_playlists()
         if title not in self._by_title:
@@ -75,15 +85,15 @@ def run_once(cfg: Config, yt, *, dry_run: bool = False, now: datetime | None = N
                                 min_lead_hours=cfg.min_lead_hours))
 
     for it in approved:
-        name = it.path.name
-        problems = validate(it, set(cfg.topics))
+        name = it.name
+        problems = validate(it, set(cfg.topics), cfg.fallback_topic)
         if problems:
-            summary.append(_fail(it, "; ".join(problems), dry_run))
+            summary.append(_fail(it, "; ".join(problems), dry_run, now))
             continue
         if it.data.get("publish_at"):
             publish_dt = _parse(it.data["publish_at"])
             if publish_dt <= now:
-                summary.append(_fail(it, f"publish_at {it.data['publish_at']} is in the past", dry_run))
+                summary.append(_fail(it, f"publish_at {it.data['publish_at']} is in the past", dry_run, now))
                 continue
         else:
             publish_dt = next(free, None)
@@ -94,7 +104,7 @@ def run_once(cfg: Config, yt, *, dry_run: bool = False, now: datetime | None = N
         body = build_video_body(it, cfg, publish_at)
 
         if dry_run:
-            pid = playlists.for_topic(it.data["topic"])
+            pid = playlists.for_item(it)
             summary.append({"item": name, "result": "would upload", "publish_at": publish_at, "playlist": pid})
             continue
 
@@ -102,11 +112,12 @@ def run_once(cfg: Config, yt, *, dry_run: bool = False, now: datetime | None = N
             log.info("Uploading %s for %s", name, publish_at)
             video_id = yt.upload_video(it.video_path, body)
         except Exception as e:  # noqa: BLE001 - record any failure on the item and move on
-            summary.append(_fail(it, f"upload failed: {e}", dry_run))
+            summary.append(_fail(it, f"upload failed: {e}", dry_run, now))
             continue
         # Save the id at once so a later crash can't cause a duplicate upload.
-        it.data.update(status="uploaded", video_id=video_id, publish_at=publish_at,
-                       uploaded_at=to_rfc3339(now), error=None)
+        it.data.update(video_id=video_id, publish_at=publish_at, uploaded_at=to_rfc3339(now))
+        it.data.pop("error", None)
+        it.set_status("uploaded", f"video {video_id}, publishes {publish_at}", to_rfc3339(now))
         it.save()
 
         thumb = it.thumbnail_path()
@@ -125,23 +136,24 @@ def run_once(cfg: Config, yt, *, dry_run: bool = False, now: datetime | None = N
 
 def _add_playlist(it: QueueItem, yt, playlists: PlaylistResolver, dry_run: bool) -> dict:
     try:
-        pid = playlists.for_topic(it.data["topic"])
+        pid = playlists.for_item(it)
         if not dry_run:
             yt.add_to_playlist(pid, it.data["video_id"])
             it.data["playlist_id"] = pid
             it.data.pop("playlist_error", None)
             it.save()
-        return {"item": it.path.name, "result": "uploaded", "playlist": pid}
+        return {"item": it.name, "result": "uploaded", "playlist": pid}
     except Exception as e:  # noqa: BLE001
         it.data["playlist_error"] = str(e)
         if not dry_run:
             it.save()
-        return {"item": it.path.name, "result": "uploaded, playlist failed (will retry)", "detail": str(e)}
+        return {"item": it.name, "result": "uploaded, playlist failed (will retry)", "detail": str(e)}
 
 
-def _fail(it: QueueItem, reason: str, dry_run: bool) -> dict:
-    log.error("%s: %s", it.path.name, reason)
+def _fail(it: QueueItem, reason: str, dry_run: bool, now: datetime) -> dict:
+    log.error("%s: %s", it.name, reason)
     if not dry_run:
-        it.data.update(status="failed", error=reason)
+        it.data["error"] = reason
+        it.set_status("failed", reason, to_rfc3339(now))
         it.save()
-    return {"item": it.path.name, "result": "failed", "detail": reason}
+    return {"item": it.name, "result": "failed", "detail": reason}

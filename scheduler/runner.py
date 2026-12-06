@@ -133,6 +133,8 @@ def run_once(cfg: Config, yt, *, dry_run: bool = False, now: datetime | None = N
             log.info("Uploading %s for %s", name, publish_at)
             video_id = yt.upload_video(it.video_path, body)
         except Exception as e:  # noqa: BLE001 - record any failure on the item and move on
+            if type(e).__name__ == "RefreshError":
+                raise  # sign-in expired: stop the run, the item stays approved
             summary.append(_fail(it, f"upload failed: {e}", dry_run, now))
             continue
         # Save the id at once so a later crash can't cause a duplicate upload.

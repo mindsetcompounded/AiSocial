@@ -270,3 +270,30 @@ def test_all_pending_requires_drafts(cfg, tmp_path):
     assert main(["--config", str(tmp_path / "schedule.json"), "--queue", str(cfg.queue_dir),
                  "run", "--all-pending", "--dry-run"]) == 2
     assert read(cfg, "a")["status"] == "pending"
+
+
+def test_expired_sign_in_stops_with_clear_message(cfg, tmp_path, monkeypatch, capsys):
+    import scheduler.youtube
+    from scheduler.__main__ import main
+
+    class RefreshError(Exception):
+        pass
+
+    class ExpiredYT(FakeYT):
+        def __init__(self, **_):
+            super().__init__()
+
+        def my_channel(self):
+            raise RefreshError("invalid_grant: Token has been expired or revoked.")
+
+        def upload_video(self, path, body):
+            raise RefreshError("invalid_grant: Token has been expired or revoked.")
+
+    monkeypatch.setattr(scheduler.youtube, "YouTubeClient", ExpiredYT)
+    for k in ("YOUTUBE_CLIENT_ID", "YOUTUBE_CLIENT_SECRET", "YOUTUBE_REFRESH_TOKEN"):
+        monkeypatch.setenv(k, "x")
+    add(cfg, "a")
+    assert main(["--config", str(tmp_path / "schedule.json"), "--queue", str(cfg.queue_dir), "run"]) == 4
+    err = capsys.readouterr().err
+    assert "::error::YouTube sign-in expired" in err
+    assert read(cfg, "a")["status"] == "approved"

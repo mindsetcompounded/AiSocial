@@ -22,6 +22,13 @@ def _load_dotenv(path: str = ".env") -> None:
             os.environ.setdefault(k.strip(), v.strip().strip('"').strip("'"))
 
 
+SIGN_IN_EXPIRED = (
+    "YouTube sign-in expired. On your computer run 'python -m scheduler auth' with the brand "
+    "account and paste the new token into the YOUTUBE_REFRESH_TOKEN repository secret. "
+    "Today's videos are in this run's downloads."
+)
+
+
 def cmd_run(args) -> int:
     from .runner import run_once
 
@@ -46,6 +53,13 @@ def cmd_run(args) -> int:
     except ChannelMismatch as e:
         print(f"Stopped: {e}", file=sys.stderr)
         return 3
+    except Exception as e:  # noqa: BLE001
+        if type(e).__name__ != "RefreshError":
+            raise
+        # Google refused the refresh token: expired (apps in Testing expire after 7 days) or revoked.
+        print("::error::" + SIGN_IN_EXPIRED, file=sys.stderr)
+        print(f"Stopped: {SIGN_IN_EXPIRED} ({e})", file=sys.stderr)
+        return 4
     for r in rows:
         print(json.dumps(r))
     if not rows:

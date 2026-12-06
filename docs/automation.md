@@ -25,6 +25,18 @@ Repo **Settings > Secrets and variables > Actions > New repository secret**:
 Without the YouTube secrets the workflow still makes the videos; they're only in the
 run's downloads.
 
+## If Google keeps the app in Testing
+
+Google sometimes won't let a personal app leave **Testing** (the Publish app button stays
+greyed out). That works, with two catches:
+
+- Add the brand Gmail under **Google Auth Platform > Audience > Test users**.
+- The YouTube sign-in expires every 7 days. When it does, the upload step fails with
+  "YouTube sign-in expired" and GitHub emails you about the failed run. The videos are
+  still in the run's downloads. To renew: run `python -m scheduler auth` on your computer,
+  sign in with the brand account, and paste the new token into the `YOUTUBE_REFRESH_TOKEN`
+  repository secret.
+
 ## YouTube API audit (important)
 
 YouTube locks every video uploaded through the API to **private** until the Google Cloud

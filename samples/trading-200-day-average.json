@@ -1,0 +1,160 @@
+{
+  "_meta": {
+    "topic": "trading",
+    "playlist": "Market Mechanics",
+    "idea": "Why smart investors watch the 200-day moving average"
+  },
+  "title": "Why Smart Investors Watch the 200-Day Moving Average",
+  "hook": "One simple line on a chart shapes how a lot of big money sees the market.",
+  "scenes": [
+    {
+      "narration": "It's called the 200-day moving average. It's the average closing price over the last two hundred trading days, roughly ten months.",
+      "visual": {
+        "kind": "stat",
+        "headline": "Trading days averaged",
+        "value": "200",
+        "items": [
+          "about ten months of prices"
+        ],
+        "numbers": [],
+        "note": ""
+      },
+      "footage_query": "stock chart screen"
+    },
+    {
+      "narration": "Because it smooths out the daily noise, it shows the long-term trend at a glance.",
+      "visual": {
+        "kind": "line_chart",
+        "headline": "Price vs the 200-day average",
+        "value": "",
+        "items": [
+          "Price",
+          "200-day average"
+        ],
+        "numbers": [
+          100.7,
+          102.3,
+          101.9,
+          103.3,
+          105.9,
+          107.4,
+          111.5,
+          110.1,
+          110.9,
+          109.9,
+          108.8,
+          109.0,
+          110.1,
+          111.6,
+          113.3,
+          118.8,
+          121.3,
+          118.4,
+          119.5,
+          118.7,
+          118.1,
+          121.6,
+          121.7,
+          118.0,
+          119.3,
+          117.5,
+          113.7,
+          110.5,
+          107.9,
+          106.6,
+          104.5,
+          103.5,
+          106.3,
+          103.3,
+          100.4,
+          98.6,
+          99.8,
+          97.1,
+          99.0,
+          95.0,
+          93.8,
+          94.8,
+          94.0,
+          93.7,
+          95.8,
+          98.5,
+          99.8,
+          100.3,
+          104.4,
+          106.4,
+          107.0,
+          110.7,
+          109.8,
+          111.3,
+          113.9,
+          114.9,
+          114.8,
+          116.6,
+          116.6,
+          116.3
+        ],
+        "note": "Illustrative data"
+      },
+      "footage_query": "trader screens"
+    },
+    {
+      "narration": "When price holds above the line, the trend is generally up. When it falls below, the trend is losing strength.",
+      "visual": {
+        "kind": "compare",
+        "headline": "Reading the line",
+        "value": "",
+        "items": [
+          "Above it",
+          "Below it",
+          "Trend is up",
+          "Trend is weak"
+        ],
+        "numbers": [],
+        "note": ""
+      },
+      "footage_query": "city skyline finance"
+    },
+    {
+      "narration": "Large funds, traders and financial media all watch the same level, so buyers and sellers often react near it.",
+      "visual": {
+        "kind": "list",
+        "headline": "Who watches it",
+        "value": "",
+        "items": [
+          "Big funds",
+          "Active traders",
+          "Market headlines"
+        ],
+        "numbers": [],
+        "note": ""
+      },
+      "footage_query": "wall street"
+    },
+    {
+      "narration": "But it lags. It confirms a trend after it has started, and in choppy markets it can give false signals.",
+      "visual": {
+        "kind": "list",
+        "headline": "Know its limits",
+        "value": "",
+        "items": [
+          "It lags price",
+          "False signals in chop",
+          "Not a buy button"
+        ],
+        "numbers": [],
+        "note": ""
+      },
+      "footage_query": "stock chart"
+    }
+  ],
+  "call_to_action": "Use it as context, not a crystal ball. Follow for more market mechanics.",
+  "description": "What the 200-day moving average is, why so many investors watch it, and where it falls short.",
+  "hashtags": [
+    "investing",
+    "stockmarket",
+    "movingaverage",
+    "trading",
+    "technicalanalysis",
+    "finance"
+  ]
+}

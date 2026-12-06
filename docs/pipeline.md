@@ -4,9 +4,17 @@ Faceless educational videos (trading, health 40+, personal growth) on autopilot,
 with a human check before anything is posted.
 
 ```
-pick topic + playlist  ->  Claude writes script  ->  TTS voiceover  ->  Pexels stock clips
-        ->  ffmpeg: cut clips to the voice, burn in captions  ->  output/<date>-<title>/ for review
+pick pillar + playlist  ->  Claude writes script (with on-screen visuals)  ->  voiceover
+   ->  visuals: motion graphics | pencil sketch | Pexels stock clips
+   ->  ffmpeg: add voice, burn in captions  ->  output/<date>-<title>/  ->  review queue
 ```
+
+Looks per pillar (set in `config/channel.yaml` under `styles`):
+- **motion**: cinematic motion graphics, dark navy and gold, animated numbers, charts, lists (trading, health)
+- **sketch**: pencil-on-paper storytelling, strokes that draw themselves (personality)
+- **footage**: Pexels stock clips (needs `PEXELS_API_KEY`)
+
+Motion and sketch are drawn locally, so they need no footage and no network.
 
 Each run writes a folder with `video.mp4`, `captions.srt`, `script.json` and
 `metadata.json` (title, description, hashtags, playlist, footage credits,
@@ -32,12 +40,16 @@ Keys (`.env` is git-ignored, never commit it):
 | `PEXELS_API_KEY` | stock footage | pexels.com/api (free) |
 | `ELEVENLABS_API_KEY` | optional premium voice | elevenlabs.io |
 
-The default voice is Microsoft Edge's free neural TTS (`edge-tts`), so no voice key is needed to start.
+The default voice is Kokoro, a free open voice model that runs on your computer
+(downloads ~350 MB into `models/` on first run). Edge TTS (free, online) and
+ElevenLabs (paid) are also supported.
 
 ## Use
 
 ```bash
-python -m aisocial make --offline          # test run: no API calls, placeholder clips
+python -m aisocial make --offline          # test run: no API calls, silent voice
+python -m aisocial make --script samples/trading-200-day-average.json   # skip the Claude step
+python -m aisocial daily                   # unattended: make the day's videos, log to output/daily.log
 python -m aisocial make                    # real video, topic picked from the mix
 python -m aisocial make --topic health -n 3        # topics: trading | health | personality
 python -m aisocial make --playlist "Money Myths"
@@ -70,6 +82,7 @@ aisocial/
   script.py    Claude -> structured script (hook, scenes w/ footage queries, CTA, hashtags)
   voice.py     edge-tts / ElevenLabs, with word timings
   captions.py  word timings -> SRT + styled ASS captions
+  motion.py    motion-graphics and pencil-sketch renderers
   footage.py   Pexels search + download (cached in cache/)
   video.py     ffmpeg: trim/loop clips per scene, concat, add voice, burn captions
   pipeline.py  runs it all, writes the review folder
@@ -78,6 +91,7 @@ config/channel.yaml
 
 ## Next steps
 
-- Scheduler + upload (YouTube Data API first) for approved videos.
+- Hook `daily` into a scheduler, and connect the review queue and uploader.
+- Trend discovery to pick topics.
 - Background music bed, ducked under the voice.
 - Simple review page instead of the CLI.

@@ -8,6 +8,34 @@ from .config import load_config, load_env
 from .pipeline import list_pending, make_video, set_status
 
 
+def run_daily(cfg, count=None) -> int:
+    """Meant for a scheduler (Windows Task Scheduler, cron, GitHub Actions)."""
+    import datetime as dt
+    import traceback
+    from pathlib import Path
+
+    n = count or cfg.get("daily", {}).get("videos_per_run", 2)
+    log_path = Path(cfg.get("output_dir", "output")) / "daily.log"
+    log_path.parent.mkdir(parents=True, exist_ok=True)
+    failures = 0
+    with open(log_path, "a", encoding="utf-8") as logf:
+        def log(msg):
+            line = f"{dt.datetime.now():%Y-%m-%d %H:%M:%S} {msg}"
+            print(line)
+            logf.write(line + "\n")
+            logf.flush()
+        log(f"daily run: {n} video(s)")
+        for i in range(n):
+            try:
+                make_video(cfg, log=log)
+            except Exception as e:  # keep going; one bad topic shouldn't stop the day
+                failures += 1
+                log(f"FAILED video {i + 1}: {e}")
+                logf.write(traceback.format_exc())
+        log(f"daily run done: {n - failures} made, {failures} failed")
+    return 1 if failures == n else 0
+
+
 def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(prog="aisocial")
     p.add_argument("--config", help="path to channel.yaml (default config/channel.yaml)")
@@ -18,7 +46,11 @@ def main(argv: list[str] | None = None) -> int:
                    help="no API calls: canned script, silent audio, coloured placeholder clips")
     m.add_argument("--topic", help="a topic_mix key from the config, e.g. trading | health | personality")
     m.add_argument("--playlist", help="exact playlist name from the config")
+    m.add_argument("--script", help="use this script.json instead of asking Claude")
     m.add_argument("-n", "--count", type=int, default=1)
+
+    dl = sub.add_parser("daily", help="unattended run: make the day's videos, skip failures, log")
+    dl.add_argument("-n", "--count", type=int, help="videos to make (default: daily.videos_per_run)")
 
     sub.add_parser("review", help="list videos waiting for review")
     for name in ("approve", "reject"):
@@ -32,7 +64,10 @@ def main(argv: list[str] | None = None) -> int:
 
     if args.cmd == "make":
         for _ in range(args.count):
-            make_video(cfg, offline=args.offline, topic=args.topic, playlist=args.playlist)
+            make_video(cfg, offline=args.offline, topic=args.topic, playlist=args.playlist,
+                       script_file=args.script)
+    elif args.cmd == "daily":
+        return run_daily(cfg, args.count)
     elif args.cmd == "review":
         pending = list_pending(cfg)
         if not pending:

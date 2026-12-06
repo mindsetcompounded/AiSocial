@@ -64,10 +64,20 @@ llm:
   effort: medium                  # low | medium | high
 
 voice:
-  provider: edge                  # edge (free, no key) | elevenlabs
-  edge_voice: en-US-ChristopherNeural  # GUESS: deep, mature US male; try en-US-GuyNeural too
-  rate: "-5%"                     # natural, unhurried pace
+  provider: kokoro                # kokoro (free, runs on your computer) | edge (free, online) | elevenlabs (paid)
+  kokoro_voice: am_michael        # GUESS: mature US male. Others: am_fenrir, am_onyx, am_adam
+  kokoro_speed: 0.95              # a touch slower than default: calm, unhurried
+  kokoro_model_dir: models        # model downloads here on first run (~350 MB)
+  edge_voice: en-US-ChristopherNeural
+  rate: "-5%"
   elevenlabs_voice_id: ""         # needed only for elevenlabs
+
+# Look of each pillar: motion (cinematic motion graphics), sketch (pencil-drawn),
+# or footage (Pexels stock clips; needs PEXELS_API_KEY).
+styles:
+  trading: motion
+  health: motion
+  personality: sketch
 
 footage:
   provider: pexels
@@ -76,11 +86,15 @@ footage:
 
 captions:
   words_per_caption: 3
-  font: "Arial"
-  font_size: 18                   # in subtitle units, scaled to the video height
+  font: "Montserrat"            # bundled in assets/fonts
+  font_size: 17                   # in subtitle units, scaled to the video height
   primary_colour: "&H00FFFFFF"    # white (ASS &HAABBGGRR)
   outline_colour: "&H00000000"    # black outline
   position: lower_middle          # lower_middle | middle
+  margin_bottom: 44               # keeps captions above the app's buttons/title area
+
+daily:
+  videos_per_run: 2               # GUESS: 1-2 Shorts a day per the plan
 
 output_dir: output
 # Finished videos are also copied here for the review queue app

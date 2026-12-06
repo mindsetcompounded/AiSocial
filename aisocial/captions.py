@@ -51,12 +51,16 @@ def write_srt(chunks: list[tuple[float, float, str]], path: Path) -> None:
 
 
 def write_ass(chunks: list[tuple[float, float, str]], path: Path,
-              cfg: dict[str, Any], width: int, height: int) -> None:
-    c = cfg["captions"]
+              cfg: dict[str, Any], width: int, height: int, style: str = "motion") -> None:
+    c = dict(cfg["captions"])
+    if style == "sketch":  # dark ink on paper reads better than white
+        c.setdefault("primary_colour", "&H00343030")
+        c["primary_colour"] = c.get("sketch_primary_colour", "&H00343030")
+        c["outline_colour"] = c.get("sketch_outline_colour", "&H00E2EEF3")
     # PlayResY 288 is libass's default scale; font_size is relative to it.
     play_y = 288
     play_x = round(play_y * width / height)
-    align, margin_v = (2, 70) if c.get("position", "lower_middle") == "lower_middle" else (5, 0)
+    align, margin_v = (2, int(c.get("margin_bottom", 44))) if c.get("position", "lower_middle") == "lower_middle" else (5, 0)
     header = f"""[Script Info]
 ScriptType: v4.00+
 PlayResX: {play_x}

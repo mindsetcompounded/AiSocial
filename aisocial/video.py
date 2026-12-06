@@ -1,10 +1,13 @@
 """Assemble clips + voiceover + burned-in captions into one MP4 with ffmpeg."""
 from __future__ import annotations
 
+import os
 import subprocess
 from pathlib import Path
 
 from .voice import Word
+
+FONTS = Path(__file__).resolve().parent.parent / "assets" / "fonts"
 
 
 def _run(args: list[str], cwd: Path | None = None) -> None:
@@ -44,13 +47,18 @@ def render_segment(clip: Path, seconds: float, out: Path, width: int, height: in
           "-an", "-c:v", "libx264", "-preset", "veryfast", "-crf", "20", str(out)])
 
 
-def assemble(segments: list[Path], audio: Path, ass: Path, out: Path, work: Path) -> None:
+def concat(segments: list[Path], joined: Path, work: Path) -> None:
     concat_list = work / "concat.txt"
     concat_list.write_text("".join(f"file '{s.name}'\n" for s in segments))
-    joined = work / "joined.mp4"
-    _run(["-f", "concat", "-safe", "0", "-i", concat_list.name, "-c", "copy", joined.name], cwd=work)
-    # Run from `work` so the ass filter gets a plain relative filename (no escaping).
-    _run(["-i", joined.name, "-i", str(audio.resolve()), "-vf", f"ass={ass.name}",
+    _run(["-f", "concat", "-safe", "0", "-i", concat_list.name, "-c", "copy", str(joined.resolve())], cwd=work)
+
+
+def finish(joined: Path, audio: Path, ass: Path, out: Path, work: Path) -> None:
+    """Add the voice and burn in captions. Runs from `work` so the ass filter gets a
+    plain relative filename (no escaping); captions use the bundled fonts."""
+    fonts = os.path.relpath(FONTS, work).replace("\\", "/")
+    _run(["-i", str(joined.resolve()), "-i", str(audio.resolve()),
+          "-vf", f"ass={ass.name}:fontsdir={fonts}",
           "-map", "0:v", "-map", "1:a", "-c:v", "libx264", "-preset", "medium", "-crf", "20",
           "-c:a", "aac", "-b:a", "192k", "-shortest", "-movflags", "+faststart",
           str(out.resolve())], cwd=work)

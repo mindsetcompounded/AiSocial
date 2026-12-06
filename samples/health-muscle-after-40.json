@@ -1,0 +1,93 @@
+{
+  "_meta": {
+    "topic": "health",
+    "playlist": "Strong After 40",
+    "idea": "Why muscle matters more after 40"
+  },
+  "title": "Why Muscle Matters More After 40",
+  "hook": "After forty, muscle may be the most underrated health asset you have.",
+  "scenes": [
+    {
+      "narration": "Most adults slowly lose muscle with age if they don't train it. A common estimate is three to eight percent per decade after thirty.",
+      "visual": {
+        "kind": "stat",
+        "headline": "Muscle lost per decade",
+        "value": "3-8%",
+        "items": [
+          "after 30, without training"
+        ],
+        "numbers": [],
+        "note": "Common estimate in research reviews"
+      },
+      "footage_query": "older man gym"
+    },
+    {
+      "narration": "That matters, because muscle does more than lift things. It helps manage blood sugar, supports your joints, and keeps you steady on your feet.",
+      "visual": {
+        "kind": "list",
+        "headline": "What muscle does for you",
+        "value": "",
+        "items": [
+          "Manages blood sugar",
+          "Supports your joints",
+          "Keeps you steady"
+        ],
+        "numbers": [],
+        "note": ""
+      },
+      "footage_query": "woman walking stairs"
+    },
+    {
+      "narration": "The good news: muscle responds to training at any age. Studies show people in their sixties, seventies and beyond can still get stronger.",
+      "visual": {
+        "kind": "title",
+        "headline": "It's never too late to get stronger",
+        "value": "",
+        "items": [],
+        "numbers": [],
+        "note": ""
+      },
+      "footage_query": "senior strength training"
+    },
+    {
+      "narration": "Health guidelines for adults recommend muscle strengthening on at least two days a week, working all the major muscle groups.",
+      "visual": {
+        "kind": "stat",
+        "headline": "Strength days per week",
+        "value": "2+",
+        "items": [
+          "all major muscle groups"
+        ],
+        "numbers": [],
+        "note": "CDC physical activity guidelines for adults"
+      },
+      "footage_query": "dumbbells gym"
+    },
+    {
+      "narration": "Keep it simple. Start light, add a little each week, and get enough protein across your meals.",
+      "visual": {
+        "kind": "list",
+        "headline": "Keep it simple",
+        "value": "",
+        "items": [
+          "Start light",
+          "Add a little each week",
+          "Enough protein"
+        ],
+        "numbers": [],
+        "note": ""
+      },
+      "footage_query": "healthy meal"
+    }
+  ],
+  "call_to_action": "Talk to your doctor before starting something new. Follow for more on staying strong after forty.",
+  "description": "Why strength training becomes more important after 40, and a simple way to start.",
+  "hashtags": [
+    "over40",
+    "strengthtraining",
+    "healthyaging",
+    "fitnessover40",
+    "longevity",
+    "musclehealth"
+  ]
+}

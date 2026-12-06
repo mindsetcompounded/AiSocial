@@ -17,13 +17,87 @@ class Word:
     end: float
 
 
-def synthesize(text: str, out_path: Path, cfg: dict[str, Any]) -> list[Word]:
-    provider = cfg["voice"].get("provider", "edge")
+def synthesize(text: str, out_dir: Path, cfg: dict[str, Any]) -> tuple[Path, list[Word]]:
+    """Write the voiceover into out_dir. Returns (audio file, word timings)."""
+    provider = cfg["voice"].get("provider", "kokoro")
+    if provider == "kokoro":
+        path = out_dir / "voice.wav"
+        return path, _kokoro(text, path, cfg["voice"])
+    out_path = out_dir / "voice.mp3"
+    return out_path, _synth_mp3(provider, text, out_path, cfg)
+
+
+def _synth_mp3(provider: str, text: str, out_path: Path, cfg: dict[str, Any]) -> list[Word]:
     if provider == "edge":
         return _edge(text, out_path, cfg["voice"])
     if provider == "elevenlabs":
         return _elevenlabs(text, out_path, cfg["voice"])
     raise ValueError(f"Unknown voice.provider {provider!r}")
+
+
+KOKORO_URL = "https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0/"
+KOKORO_FILES = ("kokoro-v1.0.onnx", "voices-v1.0.bin")
+
+
+def ensure_kokoro(model_dir: Path) -> tuple[Path, Path]:
+    """Download the free Kokoro voice model (~350 MB, once) if it isn't there yet."""
+    model_dir.mkdir(parents=True, exist_ok=True)
+    for name in KOKORO_FILES:
+        dest = model_dir / name
+        if dest.exists() and dest.stat().st_size > 1_000_000:
+            continue
+        print(f"Downloading {name} (one time)...")
+        with requests.get(KOKORO_URL + name, stream=True, timeout=600) as r:
+            r.raise_for_status()
+            tmp = dest.with_suffix(".part")
+            with open(tmp, "wb") as f:
+                for part in r.iter_content(1 << 20):
+                    f.write(part)
+            tmp.rename(dest)
+    return model_dir / KOKORO_FILES[0], model_dir / KOKORO_FILES[1]
+
+
+_kokoro_instance = None
+
+
+def _kokoro(text: str, out_path: Path, vcfg: dict[str, Any]) -> list[Word]:
+    """Kokoro: free, local, good quality. No word timings from the model, so we
+    synthesize sentence by sentence and spread each sentence's words over its
+    spoken span by length (close enough for 2-3 word captions)."""
+    global _kokoro_instance
+    import re
+
+    import numpy as np
+    import soundfile as sf
+    from kokoro_onnx import Kokoro
+
+    from .config import ROOT
+
+    if _kokoro_instance is None:
+        model, voices = ensure_kokoro(ROOT / vcfg.get("kokoro_model_dir", "models"))
+        _kokoro_instance = Kokoro(str(model), str(voices))
+    voice_name = vcfg.get("kokoro_voice", "am_michael")
+    speed = float(vcfg.get("kokoro_speed", 0.95))
+    sentences = [s for s in re.split(r"(?<=[.!?])\s+", text.strip()) if s]
+    pause = 0.28
+    chunks, words, cursor, sr = [], [], 0.0, 24000
+    for sent in sentences:
+        audio, sr = _kokoro_instance.create(sent, voice=voice_name, speed=speed, lang="en-us")
+        audio = np.asarray(audio, dtype=np.float32)
+        loud = np.where(np.abs(audio) > 0.02)[0]
+        a, b = (loud[0], loud[-1]) if len(loud) else (0, len(audio))
+        start, end = cursor + a / sr, cursor + b / sr
+        toks = sent.split()
+        weights = [len(t) + 2 for t in toks]
+        total, acc = sum(weights), 0
+        for tok, w in zip(toks, weights):
+            ws = start + (end - start) * acc / total
+            acc += w
+            words.append(Word(tok, ws, start + (end - start) * acc / total))
+        chunks += [audio, np.zeros(int(pause * sr), dtype=np.float32)]
+        cursor += len(audio) / sr + pause
+    sf.write(out_path, np.concatenate(chunks), sr)
+    return words
 
 
 def _edge(text: str, out_path: Path, vcfg: dict[str, Any]) -> list[Word]:
@@ -85,7 +159,7 @@ def _chars_to_words(chars: list[str], starts: list[float], ends: list[float]) ->
     return words
 
 
-def offline_voice(text: str, out_path: Path, wpm: int = 150) -> list[Word]:
+def offline_voice(text: str, out_dir: Path, wpm: int = 150) -> tuple[Path, list[Word]]:
     """For --offline runs: silent track with evenly spaced word timings."""
     tokens = text.split()
     per = 60.0 / wpm
@@ -93,7 +167,7 @@ def offline_voice(text: str, out_path: Path, wpm: int = 150) -> list[Word]:
     duration = len(tokens) * per + 0.5
     subprocess.run(
         ["ffmpeg", "-y", "-loglevel", "error", "-f", "lavfi", "-i",
-         "anullsrc=r=44100:cl=mono", "-t", f"{duration:.2f}", "-q:a", "9", str(out_path)],
+         "anullsrc=r=44100:cl=mono", "-t", f"{duration:.2f}", "-q:a", "9", str(out_dir / "voice.mp3")],
         check=True,
     )
-    return words
+    return out_dir / "voice.mp3", words

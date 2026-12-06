@@ -1,0 +1,466 @@
+"""Render scene visuals locally, frame by frame, in two looks:
+
+- "motion": cinematic motion graphics (dark navy, gold accent, animated charts/numbers)
+- "sketch": pencil-drawn storytelling (paper, graphite strokes that draw themselves)
+
+No footage or network needed. Frames are piped straight into ffmpeg.
+"""
+from __future__ import annotations
+
+import math
+import random
+import re
+import subprocess
+from pathlib import Path
+
+from PIL import Image, ImageDraw, ImageFilter, ImageFont
+
+from .script import Scene, Visual
+
+FONTS = Path(__file__).resolve().parent.parent / "assets" / "fonts"
+FPS = 30
+
+THEMES = {
+    "motion": {
+        "bg_top": (8, 18, 38), "bg_bottom": (18, 40, 72),
+        "ink": (240, 244, 250), "muted": (150, 170, 200),
+        "accent": (232, 185, 70), "accent2": (64, 196, 200), "grid": (40, 62, 98),
+        "font": "Montserrat.ttf", "bold": b"ExtraBold", "regular": b"Medium", "scale": 1.0,
+    },
+    "sketch": {
+        "paper": (243, 238, 226),
+        "ink": (48, 48, 52), "muted": (110, 108, 104),
+        "accent": (196, 72, 52), "accent2": (52, 96, 160), "grid": (200, 194, 180),
+        "font": "Caveat.ttf", "bold": b"Bold", "regular": b"Regular", "scale": 1.3,
+    },
+}
+
+
+# ---------- helpers ----------
+
+def ease(t: float) -> float:
+    t = max(0.0, min(1.0, t))
+    return 1 - (1 - t) ** 3
+
+
+def ease_in_out(t: float) -> float:
+    t = max(0.0, min(1.0, t))
+    return 3 * t * t - 2 * t * t * t
+
+
+_font_cache: dict = {}
+
+
+def font(theme: dict, size: int, bold: bool = True) -> ImageFont.FreeTypeFont:
+    size = int(size * theme.get("scale", 1.0))
+    key = (theme["font"], size, bold)
+    if key not in _font_cache:
+        f = ImageFont.truetype(str(FONTS / theme["font"]), size)
+        try:
+            f.set_variation_by_name(theme["bold"] if bold else theme["regular"])
+        except (OSError, ValueError):
+            pass
+        _font_cache[key] = f
+    return _font_cache[key]
+
+
+def wrap(draw: ImageDraw.ImageDraw, text: str, fnt, max_w: int) -> list[str]:
+    lines, cur = [], ""
+    for word in text.split():
+        test = f"{cur} {word}".strip()
+        if draw.textlength(test, font=fnt) <= max_w or not cur:
+            cur = test
+        else:
+            lines.append(cur)
+            cur = word
+    if cur:
+        lines.append(cur)
+    return lines
+
+
+def fit_font(draw, theme, text, max_w, max_lines, start, bold=True, min_size=40):
+    size = start
+    while size > min_size:
+        if size * theme.get("scale", 1.0) < min_size:
+            break
+        f = font(theme, size, bold)
+        if len(wrap(draw, text, f, max_w)) <= max_lines:
+            return f
+        size -= 6
+    return font(theme, min_size, bold)
+
+
+def parse_number(value: str):
+    """'37.8x' -> (prefix '', 37.8, suffix 'x', decimals 1). None if no number."""
+    m = re.search(r"-?\d[\d,]*\.?\d*", value)
+    if not m or re.search(r"\d\s*[-–]\s*\d", value):  # ranges like 3-8% don't count up
+        return None
+    num = m.group(0)
+    decimals = len(num.split(".")[1]) if "." in num else 0
+    return value[:m.start()], float(num.replace(",", "")), value[m.end():], decimals
+
+
+# ---------- base renderer ----------
+
+class Renderer:
+    def __init__(self, style: str, width: int, height: int, seed: int = 7):
+        self.style = style
+        self.t = THEMES[style]
+        self.W, self.H = width, height
+        self.s = width / 1080  # scale factor vs. 1080-wide design
+        self.rng = random.Random(seed)
+        self.bg = self._background()
+        # Visuals live in the top ~68%; captions sit below.
+        self.top = int(height * 0.12) if height > width else int(height * 0.08)
+        self.bottom = int(height * 0.68) if height > width else int(height * 0.72)
+        self.particles = [(self.rng.random(), self.rng.random(), self.rng.uniform(2, 5),
+                           self.rng.uniform(0.005, 0.02)) for _ in range(40)]
+
+    def _background(self) -> Image.Image:
+        W, H, t = self.W, self.H, self.t
+        if self.style == "motion":
+            img = Image.new("RGB", (W, H))
+            d = ImageDraw.Draw(img)
+            for y in range(H):
+                k = y / H
+                c = tuple(int(a + (b - a) * k) for a, b in zip(t["bg_top"], t["bg_bottom"]))
+                d.line([(0, y), (W, y)], fill=c)
+            step = int(90 * W / 1080)
+            for x in range(0, W, step):
+                d.line([(x, 0), (x, H)], fill=t["grid"], width=1)
+            for y in range(0, H, step):
+                d.line([(0, y), (W, y)], fill=t["grid"], width=1)
+            # soften grid + vignette
+            img = Image.blend(Image.new("RGB", (W, H), t["bg_top"]), img, 0.85)
+            return img
+        # paper: base colour + fibre noise + soft vignette
+        img = Image.new("RGB", (W, H), t["paper"])
+        noise = Image.effect_noise((W // 2, H // 2), 18).resize((W, H)).filter(ImageFilter.GaussianBlur(1))
+        img = Image.blend(img, Image.merge("RGB", (noise, noise, noise)), 0.06)
+        d = ImageDraw.Draw(img)
+        rng = random.Random(3)
+        for _ in range(250):  # faint fibres
+            x, y = rng.randrange(W), rng.randrange(H)
+            L = rng.randrange(10, 40)
+            a = rng.uniform(0, math.pi)
+            d.line([(x, y), (x + L * math.cos(a), y + L * math.sin(a))], fill=(228, 222, 208), width=1)
+        return img
+
+    # Drawing primitives that change with the style.
+    def stroke(self, d: ImageDraw.ImageDraw, pts, color, width, progress=1.0, seed=0):
+        """Polyline revealed up to `progress` (0..1). Sketch style adds pencil jitter."""
+        if progress <= 0 or len(pts) < 2:
+            return
+        seglens = [math.dist(pts[i], pts[i + 1]) for i in range(len(pts) - 1)]
+        total = sum(seglens) or 1
+        target = total * min(progress, 1.0)
+        out, acc = [pts[0]], 0.0
+        for i, L in enumerate(seglens):
+            if acc + L <= target:
+                out.append(pts[i + 1])
+                acc += L
+            else:
+                k = (target - acc) / L if L else 0
+                out.append((pts[i][0] + (pts[i + 1][0] - pts[i][0]) * k,
+                            pts[i][1] + (pts[i + 1][1] - pts[i][1]) * k))
+                break
+        if self.style == "sketch":
+            rng = random.Random(seed)
+            for p in range(2):  # two graphite passes, slightly offset
+                jit = [(x + rng.uniform(-1.6, 1.6) * self.s, y + rng.uniform(-1.6, 1.6) * self.s)
+                       for x, y in _densify(out, 14 * self.s)]
+                d.line(jit, fill=color, width=max(1, int(width * (0.8 if p else 1))), joint="curve")
+        else:
+            d.line(out, fill=color, width=int(width), joint="curve")
+
+    def text(self, img, d, xy, txt, fnt, color, reveal=1.0, anchor="la"):
+        """Text that fades/slides in (motion) or is 'written' left to right (sketch)."""
+        if reveal <= 0:
+            return
+        bbox = d.textbbox(xy, txt, font=fnt, anchor=anchor)
+        pad = int(30 * self.s)
+        x0, y0 = int(bbox[0]) - pad, int(bbox[1]) - pad
+        w, h = int(bbox[2] - bbox[0]) + 2 * pad, int(bbox[3] - bbox[1]) + 2 * pad
+        if reveal >= 1:
+            d.text(xy, txt, font=fnt, fill=color, anchor=anchor)
+            return
+        layer = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+        local = (xy[0] - x0, xy[1] - y0)
+        if self.style == "sketch":
+            # "written" left to right
+            ImageDraw.Draw(layer).text(local, txt, font=fnt, fill=color, anchor=anchor)
+            cut = pad + int((bbox[2] - bbox[0]) * reveal)
+            ImageDraw.Draw(layer).rectangle([cut, 0, w, h], fill=(0, 0, 0, 0))
+            img.paste(layer, (x0, y0), layer)
+        else:
+            # fade + slide up
+            r = ease(reveal)
+            ImageDraw.Draw(layer).text(local, txt, font=fnt, fill=color + (int(255 * r),), anchor=anchor)
+            img.paste(layer, (x0, y0 + int((1 - r) * 40 * self.s)), layer)
+
+    # ---------- frame ----------
+
+    def frame(self, scene: Scene, t: float, dur: float, index: int) -> Image.Image:
+        img = self.bg.copy()
+        d = ImageDraw.Draw(img)
+        if self.style == "motion":
+            self._particles(d, t + index * 3)
+        v = scene.visual
+        p = t / max(dur, 0.1)  # scene progress 0..1
+        self.dur = dur
+        kind = v.kind if v.kind != "footage" else "title"
+        getattr(self, f"_{kind}")(img, d, v, t, p, index)
+        if v.note:
+            f = font(self.t, int(30 * self.s), bold=False)
+            self.text(img, d, (self.W // 2, self.bottom + int(10 * self.s)), v.note, f, self.t["muted"],
+                      reveal=(t - 0.8) / 0.6, anchor="mt")
+        # scene fade in (motion) to soften cuts
+        if self.style == "motion" and t < 0.25:
+            img = Image.blend(Image.new("RGB", img.size, self.t["bg_top"]), img, ease(t / 0.25))
+        return img
+
+    def _particles(self, d, t):
+        for px, py, r, sp in self.particles:
+            x = px * self.W
+            y = ((py - t * sp) % 1.0) * self.H
+            a = 0.35 + 0.25 * math.sin(t * 2 + px * 10)
+            c = tuple(int(bg + (ac - bg) * a) for bg, ac in zip(self.t["bg_bottom"], self.t["accent2"]))
+            rr = r * self.s
+            d.ellipse([x - rr, y - rr, x + rr, y + rr], fill=c)
+
+    def _headline(self, img, d, v: Visual, t, y=None, size=92):
+        if not v.headline:
+            return self.top
+        f = fit_font(d, self.t, v.headline, int(self.W * 0.84), 2, int(size * self.s))
+        y = y or self.top
+        lines = wrap(d, v.headline, f, int(self.W * 0.84))
+        lh = int(f.size * 1.15)
+        for i, line in enumerate(lines):
+            self.text(img, d, (self.W // 2, y + i * lh), line, f, self.t["ink"],
+                      reveal=(t - 0.1 * i) / (0.5 if self.style == "motion" else 0.9), anchor="mt")
+        end = y + len(lines) * lh
+        # accent underline
+        uw = int(self.W * 0.18)
+        self.stroke(d, [(self.W / 2 - uw / 2, end + 18 * self.s), (self.W / 2 + uw / 2, end + 14 * self.s)],
+                    self.t["accent"], 8 * self.s, progress=ease((t - 0.4) / 0.6), seed=1)
+        return end + int(60 * self.s)
+
+    # ---------- visual kinds ----------
+
+    def _title(self, img, d, v, t, p, idx):
+        text = v.headline or ""
+        f = fit_font(d, self.t, text, int(self.W * 0.86), 4, int(120 * self.s))
+        lines = wrap(d, text, f, int(self.W * 0.86))
+        lh = int(f.size * 1.12)
+        y0 = (self.top + self.bottom) // 2 - len(lines) * lh // 2
+        for i, line in enumerate(lines):
+            col = self.t["accent"] if i == len(lines) - 1 and len(lines) > 1 else self.t["ink"]
+            self.text(img, d, (self.W // 2, y0 + i * lh), line, f, col,
+                      reveal=(t - 0.15 * i) / (0.5 if self.style == "motion" else 0.8), anchor="mt")
+        uw = int(self.W * 0.3)
+        y = y0 + len(lines) * lh + int(30 * self.s)
+        self.stroke(d, [(self.W / 2 - uw / 2, y), (self.W / 2 + uw / 2, y - 6 * self.s)], self.t["accent"],
+                    10 * self.s, progress=ease((t - 0.5) / 0.7), seed=idx)
+
+    def _stat(self, img, d, v, t, p, idx):
+        y = self._headline(img, d, v, t)
+        parsed = parse_number(v.value)
+        k = ease((t - 0.3) / 1.4)
+        if parsed:
+            pre, num, suf, dec = parsed
+            shown = f"{pre}{num * k:,.{dec}f}{suf}"
+        else:
+            shown = v.value
+        f = fit_font(d, self.t, v.value + "0", int(self.W * 0.85), 1, int(300 * self.s))
+        cy = (y + self.bottom) // 2 - int(40 * self.s)
+        self.text(img, d, (self.W // 2, cy), shown, f, self.t["accent"], reveal=(t - 0.2) / 0.4, anchor="mm")
+        if self.style == "sketch":  # scribbled circle around the number
+            bw = d.textlength(v.value, font=f) / 2 + 60 * self.s
+            bh = f.size * 0.75
+            pts = [(self.W / 2 + bw * math.cos(a) * (1 + 0.04 * math.sin(3 * a)),
+                    cy + bh * math.sin(a)) for a in [i / 40 * 2.15 * math.pi - 0.6 for i in range(41)]]
+            self.stroke(d, pts, self.t["accent2"], 5 * self.s, progress=ease((t - 1.0) / 1.0), seed=idx)
+        if v.items:
+            f2 = fit_font(d, self.t, v.items[0], int(self.W * 0.8), 2, int(56 * self.s), bold=False)
+            for i, line in enumerate(wrap(d, v.items[0], f2, int(self.W * 0.8))):
+                self.text(img, d, (self.W // 2, cy + int(f.size * 0.7) + i * int(f2.size * 1.2)), line, f2,
+                          self.t["ink"], reveal=(t - 1.2) / 0.6, anchor="mt")
+
+    def _plot_area(self, y):
+        left, right = int(self.W * 0.12), int(self.W * 0.9)
+        return left, y + int(30 * self.s), right, self.bottom - int(40 * self.s)
+
+    def _line_chart(self, img, d, v, t, p, idx):
+        y = self._headline(img, d, v, t, size=84)
+        x0, y0, x1, y1 = self._plot_area(y)
+        nums = v.numbers or [1, 2, 3]
+        lo, hi = min(nums), max(nums)
+        pad = (hi - lo) * 0.1 or 1
+        lo, hi = lo - pad, hi + pad
+
+        def pt(i, val, n):
+            return (x0 + (x1 - x0) * i / max(n - 1, 1), y1 - (y1 - y0) * (val - lo) / (hi - lo))
+
+        axis_p = ease((t - 0.2) / 0.6)
+        self.stroke(d, [(x0, y0), (x0, y1), (x1, y1)], self.t["muted"], 4 * self.s, axis_p, seed=idx)
+        if self.style == "motion":
+            for k in range(1, 4):
+                yy = y0 + (y1 - y0) * k / 4
+                d.line([(x0, yy), (x0 + (x1 - x0) * axis_p, yy)], fill=self.t["grid"], width=1)
+        line_p = ease_in_out((t - 0.6) / min(max(self.dur * 0.5, 1.0), 3.5))
+        series = [pt(i, val, len(nums)) for i, val in enumerate(nums)]
+        self.stroke(d, series, self.t["accent2"] if v.items[1:] else self.t["accent"], 7 * self.s, line_p, seed=idx + 1)
+        # optional moving average as a second, smoother line
+        if len(v.items) >= 2:
+            win = max(3, len(nums) // 5)
+            ma = [sum(nums[max(0, i - win + 1):i + 1]) / len(nums[max(0, i - win + 1):i + 1]) for i in range(len(nums))]
+            self.stroke(d, [pt(i, val, len(ma)) for i, val in enumerate(ma)], self.t["accent"], 8 * self.s,
+                        ease_in_out((t - 1.4) / 2.5), seed=idx + 2)
+        # dot at the head of the line (motion)
+        if self.style == "motion" and 0 < line_p < 1:
+            hx, hy = _point_at(series, line_p)
+            r = 12 * self.s
+            d.ellipse([hx - r, hy - r, hx + r, hy + r], fill=self.t["ink"])
+        # legend
+        f = font(self.t, int(40 * self.s), bold=False)
+        cols = [self.t["accent2"] if len(v.items) >= 2 else self.t["accent"], self.t["accent"]]
+        for i, label in enumerate(v.items[:2]):
+            lx = x0 + i * (x1 - x0) // 2
+            ly = y0 - int(10 * self.s)
+            d.rectangle([lx, ly - 4 * self.s, lx + 40 * self.s, ly + 4 * self.s], fill=cols[i]) if t > 1 + i * 0.6 else None
+            self.text(img, d, (lx + int(52 * self.s), ly), label, f, self.t["ink"], reveal=(t - 1 - i * 0.6) / 0.5, anchor="lm")
+
+    def _bars(self, img, d, v, t, p, idx):
+        y = self._headline(img, d, v, t, size=84)
+        x0, y0, x1, y1 = self._plot_area(y + int(20 * self.s))
+        n = max(len(v.numbers), 1)
+        top = max(v.numbers or [1])
+        gap = (x1 - x0) / n
+        bw = gap * 0.6
+        fl = font(self.t, int(44 * self.s), bold=False)
+        fv = font(self.t, int(58 * self.s))
+        self.stroke(d, [(x0, y1), (x1, y1)], self.t["muted"], 4 * self.s, ease(t / 0.5), seed=idx)
+        for i, val in enumerate(v.numbers):
+            k = ease((t - 0.4 - 0.35 * i) / 0.9)
+            h = (y1 - y0 - 120 * self.s) * val / top * k
+            bx = x0 + gap * i + (gap - bw) / 2
+            col = self.t["accent"] if i == 0 else self.t["accent2"]
+            if h > 1:
+                if self.style == "sketch":
+                    hatch = Image.new("L", img.size, 0)
+                    hd = ImageDraw.Draw(hatch)
+                    step = int(20 * self.s)
+                    for off in range(-int(h), int(bw) + step, step):
+                        hd.line([(bx + off, y1), (bx + off + h, y1 - h)], fill=255, width=max(2, int(3 * self.s)))
+                    clip = Image.new("L", img.size, 0)
+                    ImageDraw.Draw(clip).rectangle([bx, y1 - h, bx + bw, y1], fill=255)
+                    from PIL import ImageChops
+                    img.paste(Image.new("RGB", img.size, col), (0, 0), ImageChops.multiply(hatch, clip))
+                    self.stroke(d, [(bx, y1), (bx, y1 - h), (bx + bw, y1 - h), (bx + bw, y1)], self.t["ink"], 4 * self.s, 1, seed=i)
+                else:
+                    d.rounded_rectangle([bx, y1 - h, bx + bw, y1], radius=int(14 * self.s), fill=col)
+            label = f"{val:g}" + ("%" if top <= 100 and sum(v.numbers) in (100, 100.0) else "")
+            self.text(img, d, (bx + bw / 2, y1 - h - 16 * self.s), label, fv, self.t["ink"], reveal=k * 1.5 - 0.5, anchor="mb")
+            if i < len(v.items):
+                self.text(img, d, (bx + bw / 2, y1 + 18 * self.s), v.items[i], fl, self.t["ink"], reveal=k * 2, anchor="mt")
+
+    def _list(self, img, d, v, t, p, idx):
+        y = self._headline(img, d, v, t)
+        items = v.items[:4]
+        if not items:
+            return
+        f = fit_font(d, self.t, max(items, key=len), int(self.W * 0.66), 2, int(76 * self.s), bold=False)
+        space = (self.bottom - y) / len(items)
+        step = max(0.6, (self.dur * 0.7 - 0.6) / len(items))
+        for i, item in enumerate(items):
+            ti = t - 0.6 - step * i
+            cy = y + space * (i + 0.5)
+            bx = int(self.W * 0.12)
+            box = 48 * self.s
+            if self.style == "sketch":
+                self.stroke(d, [(bx, cy - box / 2), (bx + box, cy - box / 2), (bx + box, cy + box / 2), (bx, cy + box / 2), (bx, cy - box / 2)],
+                            self.t["ink"], 4 * self.s, ease(ti / 0.4), seed=i)
+                self.stroke(d, [(bx + box * 0.15, cy), (bx + box * 0.42, cy + box * 0.3), (bx + box * 1.05, cy - box * 0.6)],
+                            self.t["accent"], 6 * self.s, ease((ti - 0.4) / 0.3), seed=i + 9)
+            elif ti > 0:
+                r = box / 2 * ease(ti / 0.3)
+                d.ellipse([bx + box / 2 - r, cy - r, bx + box / 2 + r, cy + r], fill=self.t["accent"])
+                d.text((bx + box / 2, cy), str(i + 1), font=font(self.t, int(30 * self.s)), fill=self.t["bg_top"], anchor="mm") if ti > 0.3 else None
+            lines = wrap(d, item, f, int(self.W * 0.66))
+            lh = int(f.size * 1.1)
+            for j, line in enumerate(lines):
+                self.text(img, d, (bx + int(box + 36 * self.s), cy - (len(lines) * lh) / 2 + j * lh + lh / 2), line, f,
+                          self.t["ink"], reveal=(ti - 0.2) / (0.4 if self.style == "motion" else 0.7), anchor="lm")
+
+    def _compare(self, img, d, v, t, p, idx):
+        y = self._headline(img, d, v, t)
+        left, right = (v.items + ["", ""])[:2]
+        notes = (v.items[2:] + ["", ""])[:2]
+        cx = [self.W * 0.26, self.W * 0.74]
+        cy = (y + self.bottom) / 2
+        bw, bh = self.W * 0.38, (self.bottom - y) * 0.8
+        fb = fit_font(d, self.t, max(left, right, key=len), int(bw * 0.85), 2, int(72 * self.s))
+        fn = font(self.t, int(48 * self.s), bold=False)
+        for i, (label, note) in enumerate(zip([left, right], notes)):
+            ti = t - 0.4 - i * 0.9
+            col = self.t["muted"] if i == 0 else self.t["accent"]
+            x0, y0, x1, y1 = cx[i] - bw / 2, cy - bh / 2, cx[i] + bw / 2, cy + bh / 2
+            if self.style == "sketch":
+                self.stroke(d, [(x0, y0), (x1, y0), (x1, y1), (x0, y1), (x0, y0)], col, 5 * self.s, ease(ti / 0.8), seed=i)
+            elif ti > 0:
+                k = ease(ti / 0.5)
+                d.rounded_rectangle([x0, y0 + (1 - k) * 40, x1, y1], radius=int(24 * self.s), outline=col, width=int(5 * self.s))
+            for j, line in enumerate(wrap(d, label, fb, int(bw * 0.85))):
+                self.text(img, d, (cx[i], y0 + bh * 0.22 + j * fb.size * 1.1), line, fb, col if i else self.t["ink"],
+                          reveal=(ti - 0.2) / 0.5, anchor="mt")
+            for j, line in enumerate(wrap(d, note, fn, int(bw * 0.8))):
+                self.text(img, d, (cx[i], y0 + bh * 0.6 + j * fn.size * 1.2), line, fn, self.t["ink"],
+                          reveal=(ti - 0.6) / 0.5, anchor="mt")
+        fvs = font(self.t, int(44 * self.s))
+        self.text(img, d, (self.W / 2, cy), "vs", fvs, self.t["muted"], reveal=(t - 1.0) / 0.4, anchor="mm")
+
+
+def _densify(pts, step):
+    out = [pts[0]]
+    for a, b in zip(pts, pts[1:]):
+        n = max(1, int(math.dist(a, b) / step))
+        out += [(a[0] + (b[0] - a[0]) * k / n, a[1] + (b[1] - a[1]) * k / n) for k in range(1, n + 1)]
+    return out
+
+
+def _point_at(pts, progress):
+    lens = [math.dist(pts[i], pts[i + 1]) for i in range(len(pts) - 1)]
+    target, acc = sum(lens) * progress, 0
+    for i, L in enumerate(lens):
+        if acc + L >= target:
+            k = (target - acc) / L if L else 0
+            return pts[i][0] + (pts[i + 1][0] - pts[i][0]) * k, pts[i][1] + (pts[i + 1][1] - pts[i][1]) * k
+        acc += L
+    return pts[-1]
+
+
+def render_scenes(scenes: list[Scene], spans: list[float], out: Path, style: str,
+                  width: int, height: int) -> None:
+    """Render all scenes into one silent MP4 (no captions, no audio)."""
+    r = Renderer(style, width, height)
+    proc = subprocess.Popen(
+        ["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24",
+         "-s", f"{width}x{height}", "-r", str(FPS), "-i", "-",
+         "-c:v", "libx264", "-preset", "veryfast", "-crf", "18", "-pix_fmt", "yuv420p", str(out)],
+        stdin=subprocess.PIPE,
+    )
+    try:
+        for idx, (scene, dur) in enumerate(zip(scenes, spans)):
+            n = max(1, round(dur * FPS))
+            for f in range(n):
+                img = r.frame(scene, f / FPS, dur, idx)
+                z = 1 + 0.035 * (f / n)  # slow push-in keeps long scenes alive
+                if z > 1.001:
+                    cw, ch = width / z, height / z
+                    box = ((width - cw) / 2, (height - ch) / 2 * 0.8, (width + cw) / 2, (height - ch) / 2 * 0.8 + ch)
+                    img = img.resize((width, height), Image.BILINEAR, box=box)
+                proc.stdin.write(img.tobytes())
+    finally:
+        proc.stdin.close()
+        if proc.wait() != 0:
+            raise RuntimeError("ffmpeg failed while rendering motion graphics")

@@ -7,7 +7,10 @@ the **Actions** tab, **Daily videos > Run workflow**):
 2. uploads each to YouTube **as a private draft** in its series playlist
    (`python -m scheduler run --drafts --all-pending`),
 3. keeps the MP4s, captions and metadata as a download on the run page for 14 days
-   (handy for Instagram and TikTok, or if the YouTube upload is off).
+   (handy for TikTok, or if the YouTube upload is off).
+
+A second workflow, **Post to Instagram**, posts those videos as Reels at 7 AM and 6 PM
+Central with no review step. See docs/instagram.md.
 
 **Review happens in YouTube Studio:** open the app, go to Content, watch each private
 draft, then schedule it, publish it, or delete it. Nothing goes public on its own.
@@ -20,6 +23,7 @@ Repo **Settings > Secrets and variables > Actions > New repository secret**:
 |---|---|---|
 | `ANTHROPIC_API_KEY` | writes the scripts (console.anthropic.com) | yes |
 | `YOUTUBE_CLIENT_ID`, `YOUTUBE_CLIENT_SECRET`, `YOUTUBE_REFRESH_TOKEN` | upload drafts; see docs/scheduler.md for how to get them | for YouTube upload |
+| `INSTAGRAM_ACCESS_TOKEN` | posts Reels; see docs/instagram.md | for Instagram |
 | `PEXELS_API_KEY` | stock footage, only if a pillar's style is `footage` | no |
 
 Without the YouTube secrets the workflow still makes the videos; they're only in the

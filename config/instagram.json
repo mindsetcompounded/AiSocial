@@ -1,0 +1,9 @@
+{
+  "username": "mindsetcompounded",
+  "graph_version": "v24.0",
+  "share_to_feed": true,
+  "max_wait_minutes": 10,
+  "max_hashtags": 8,
+  "extra_hashtags": ["mindsetcompounded"],
+  "caption_footer": "Educational content, not financial or medical advice."
+}

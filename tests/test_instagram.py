@@ -1,0 +1,162 @@
+import json
+
+import pytest
+
+from instagram.caption import build_caption
+from instagram.client import InstagramClient, InstagramError, TokenExpired
+from instagram.poster import WrongAccount, run_auto, videos_in
+
+CFG = {"username": "mindsetcompounded", "max_hashtags": 5, "extra_hashtags": ["mindsetcompounded"],
+       "caption_footer": "Educational content, not financial or medical advice.", "max_wait_minutes": 1}
+
+
+def test_caption_has_title_description_footer_and_tags():
+    cap = build_caption({"title": "Why Muscle Matters", "description": "Muscle helps blood sugar.\n#old",
+                         "hashtags": ["health", "#Fitness Over 40", "health"]}, CFG)
+    assert cap.startswith("Why Muscle Matters\n\nMuscle helps blood sugar.")
+    assert "#old" not in cap and "not financial or medical advice" in cap
+    assert cap.endswith("#health #fitnessover40 #mindsetcompounded")
+
+
+def test_caption_skips_footer_when_already_disclaimed_and_caps_tags():
+    cap = build_caption({"title": "T", "description": "Educational only.",
+                         "hashtags": [f"t{i}" for i in range(20)]}, CFG)
+    assert "Educational content" not in cap
+    tags = cap.split("\n\n")[-1].split()
+    assert len(tags) == 5 and tags[-1] == "#mindsetcompounded"
+
+
+def test_caption_fits_instagram_limit():
+    assert len(build_caption({"title": "T", "description": "x" * 5000, "hashtags": ["a"]}, CFG)) <= 2200
+
+
+class Resp:
+    def __init__(self, status, data):
+        self.status_code, self._d = status, data
+
+    def json(self):
+        return self._d
+
+
+class Session:
+    def __init__(self, *responses):
+        self.responses, self.calls = list(responses), []
+
+    def request(self, method, url, timeout=None, **kw):
+        self.calls.append((method, url, kw))
+        return self.responses.pop(0)
+
+
+def test_client_errors():
+    ig = InstagramClient("tok", session=Session(Resp(400, {"error": {"code": 190, "message": "expired"}})))
+    with pytest.raises(TokenExpired):
+        ig.me()
+    ig = InstagramClient("tok", session=Session(Resp(200, {"status_code": "ERROR", "status": "bad"})))
+    with pytest.raises(InstagramError):
+        ig.wait_until_ready("c1", sleep=lambda s: None)
+
+
+def test_create_reel_sends_reels_params():
+    s = Session(Resp(200, {"id": "c1"}))
+    assert InstagramClient("tok", session=s).create_reel("42", "https://x/v.mp4", "cap") == "c1"
+    method, url, kw = s.calls[0]
+    assert method == "POST" and url.endswith("/42/media")
+    assert kw["data"]["media_type"] == "REELS" and kw["data"]["video_url"] == "https://x/v.mp4"
+
+
+def make_run(tmp_path, *ids, **extra):
+    for i in ids:
+        d = tmp_path / "videos-1" / i
+        d.mkdir(parents=True)
+        (d / "video.mp4").write_bytes(b"v")
+        (d / "metadata.json").write_text(json.dumps({"title": f"Title {i}", "hashtags": [], **extra.get(i, {})}))
+    return tmp_path / "videos-1"
+
+
+class FakeIG:
+    def __init__(self, username="mindsetcompounded", fail_urls=()):
+        self.username, self.fail_urls, self.created, self.published = username, fail_urls, [], []
+
+    def me(self):
+        return "42", self.username
+
+    def create_reel(self, ig_id, url, caption, share_to_feed=True):
+        self.created.append(url)
+        return url
+
+    def wait_until_ready(self, container, max_minutes=10):
+        if container in self.fail_urls:
+            raise InstagramError("ERROR")
+
+    def publish(self, ig_id, container):
+        self.published.append(container)
+        return "m1"
+
+    def permalink(self, media_id):
+        return "https://instagram.com/reel/x"
+
+
+class FakeGH:
+    def __init__(self, folder, posted=()):
+        self.folder, self.tags, self.releases = folder, set(posted), []
+
+    def recent_video_artifacts(self, max_age_hours):
+        return [{"name": "videos-1"}]
+
+    def download_artifact(self, art, dest):
+        return self.folder
+
+    def is_posted(self, i):
+        return i in self.tags
+
+    def claim(self, i, sha):
+        assert i not in self.tags
+        self.tags.add(i)
+
+    def unclaim(self, i):
+        self.tags.discard(i)
+
+    def host_video(self, i, video):
+        self.releases.append(i)
+        return 7, f"https://github.com/r/releases/download/ig-{i}/video.mp4"
+
+    def remove_release(self, rid):
+        self.releases.pop()
+
+    def direct_link(self, url):
+        return url + "?signed"
+
+
+def test_posts_next_unposted_and_cleans_up(tmp_path):
+    folder = make_run(tmp_path, "a", "b", "c", b={"status": "rejected"})
+    gh, ig = FakeGH(folder, posted={"a"}), FakeIG()
+    posted = run_auto(ig, gh, CFG, "sha", count=2)
+    assert [v.item_id for v, _ in posted] == ["c"]  # a already posted, b rejected
+    assert gh.tags == {"a", "c"} and gh.releases == []
+
+
+def test_falls_back_to_direct_link(tmp_path):
+    gh = FakeGH(make_run(tmp_path, "a"))
+    ig = FakeIG(fail_urls={"https://github.com/r/releases/download/ig-a/video.mp4"})
+    run_auto(ig, gh, CFG, "sha")
+    assert ig.published == ["https://github.com/r/releases/download/ig-a/video.mp4?signed"]
+
+
+def test_failure_removes_marker_so_it_retries(tmp_path):
+    gh = FakeGH(make_run(tmp_path, "a"))
+    url = "https://github.com/r/releases/download/ig-a/video.mp4"
+    with pytest.raises(InstagramError):
+        run_auto(FakeIG(fail_urls={url, url + "?signed"}), gh, CFG, "sha")
+    assert gh.tags == set() and gh.releases == []
+
+
+def test_refuses_other_account(tmp_path):
+    gh = FakeGH(make_run(tmp_path, "a"))
+    with pytest.raises(WrongAccount):
+        run_auto(FakeIG(username="someone"), gh, CFG, "sha")
+    assert gh.tags == set()
+
+
+def test_videos_in_skips_offline_tests(tmp_path):
+    folder = make_run(tmp_path, "a", "b", b={"offline_test": True})
+    assert [v.item_id for v in videos_in(folder)] == ["a"]

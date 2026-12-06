@@ -87,9 +87,35 @@ def make_video(cfg: dict[str, Any], offline: bool = False, topic: str | None = N
         "offline_test": offline,
     }
     (out_dir / "metadata.json").write_text(json.dumps(meta, indent=2))
+    queue_dir = cfg.get("review_queue_dir")
+    if queue_dir and not offline:
+        item = enqueue_for_review(out_dir, meta, vs.full_narration(), Path(queue_dir))
+        log(f"Added to review queue: {item}")
     log(f"Done: {final}  ({meta['duration_seconds']}s) - review, then run: "
         f"python -m aisocial approve {out_dir}")
     return out_dir
+
+
+def enqueue_for_review(out_dir: Path, meta: dict, narration: str, queue_dir: Path) -> Path:
+    """Hand the video to the review queue app (data/queue/<id>/video.mp4 + item.json)."""
+    import shutil
+
+    item_id = out_dir.name  # already letters, digits and dashes
+    dest = queue_dir / item_id
+    dest.mkdir(parents=True, exist_ok=True)
+    shutil.copy2(out_dir / "video.mp4", dest / "video.mp4")
+    item = {
+        "title": meta["title"],
+        "description": meta["description"],
+        "script": narration,
+        "tags": meta["hashtags"],
+        "topic": meta["topic"],
+        "playlist": meta["playlist"],
+        "status": "pending",
+        "created_at": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"),
+    }
+    (dest / "item.json").write_text(json.dumps(item, indent=2))
+    return dest
 
 
 def list_pending(cfg: dict[str, Any]) -> list[tuple[Path, dict]]:

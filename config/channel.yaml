@@ -71,3 +71,6 @@ captions:
   position: lower_middle          # lower_middle | middle
 
 output_dir: output
+# Finished videos are also copied here for the review queue app
+# (python -m review_queue). Remove this line to skip.
+review_queue_dir: data/queue

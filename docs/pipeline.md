@@ -9,7 +9,8 @@ pick topic + playlist  ->  Claude writes script  ->  TTS voiceover  ->  Pexels s
 
 Each run writes a folder with `video.mp4`, `captions.srt`, `script.json` and
 `metadata.json` (title, description, hashtags, playlist, footage credits,
-`status: pending_review`). Nothing is uploaded yet: that's the next step.
+`status: pending_review`). Real runs are also copied into `data/queue/<id>/`
+(`video.mp4` + `item.json`) for the review queue app. Nothing is uploaded from here.
 
 ## Setup
 

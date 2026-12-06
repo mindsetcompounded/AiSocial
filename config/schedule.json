@@ -1,0 +1,72 @@
+{
+  "channel_id": "UCnJyrBeONALE5Dr1eIEohJA",
+  "queue_dir": "data/queue",
+  "timezone": "America/Chicago",
+  "publish_days": [
+    "mon",
+    "tue",
+    "wed",
+    "thu",
+    "fri",
+    "sat",
+    "sun"
+  ],
+  "publish_times": [
+    "07:00",
+    "18:00"
+  ],
+  "min_lead_hours": 2,
+  "max_uploads_per_run": 4,
+  "default_category_id": "27",
+  "default_language": "en",
+  "playlist_privacy": "public",
+  "topics": {
+    "finance": {
+      "playlist_title": "Trading & Financial Intelligence",
+      "tags": [
+        "investing",
+        "stock market",
+        "trading"
+      ],
+      "aliases": [
+        "trading",
+        "investing",
+        "stocks",
+        "money"
+      ]
+    },
+    "health": {
+      "playlist_title": "Health & Wellness 40+",
+      "tags": [
+        "health",
+        "healthy aging",
+        "fitness over 40"
+      ],
+      "aliases": [
+        "wellness",
+        "fitness"
+      ]
+    },
+    "growth": {
+      "playlist_title": "Discipline & Growth",
+      "tags": [
+        "self improvement",
+        "discipline",
+        "habits"
+      ],
+      "aliases": [
+        "personality",
+        "personality development",
+        "self improvement",
+        "mindset"
+      ]
+    },
+    "other": {
+      "playlist_title": "Knowledge. Discipline. Growth.",
+      "tags": []
+    }
+  },
+  "fallback_topic": "other",
+  "default_contains_synthetic_media": true,
+  "default_made_for_kids": false
+}

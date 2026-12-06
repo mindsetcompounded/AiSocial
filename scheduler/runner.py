@@ -1,0 +1,169 @@
+"""One scheduler pass: take approved items, give each a publish slot, upload, add to playlist."""
+from __future__ import annotations
+
+import logging
+from datetime import datetime, timezone
+
+from .config import Config
+from .queue import QueueItem, load_queue, validate
+from .slots import _parse, next_free_slots, taken_slots, to_rfc3339
+
+log = logging.getLogger("scheduler")
+
+
+class ChannelMismatch(RuntimeError):
+    pass
+
+
+def topic_of(item: QueueItem, cfg: Config):
+    """The item's Topic config, or None when its topic isn't configured."""
+    return cfg.topics.get((item.data.get("topic") or cfg.fallback_topic).lower())
+
+
+def playlist_title(item: QueueItem, cfg: Config) -> str:
+    # The reviewer's explicit playlist wins; otherwise the topic's playlist.
+    return item.data.get("playlist") or topic_of(item, cfg).playlist_title
+
+
+def build_video_body(item: QueueItem, cfg: Config, publish_at: str) -> dict:
+    d = item.data
+    topic = topic_of(item, cfg)
+    tags = list(dict.fromkeys([*d.get("tags", []), *(topic.tags if topic else [])]))  # dedupe, keep order
+    return {
+        "snippet": {
+            "title": d["title"],
+            "description": d.get("description", ""),
+            "tags": tags,
+            "categoryId": str(d.get("category_id", cfg.default_category_id)),
+            "defaultLanguage": d.get("language", cfg.default_language),
+            "defaultAudioLanguage": d.get("language", cfg.default_language),
+        },
+        "status": {
+            # Scheduled publishing: upload as private, YouTube flips it public at publishAt.
+            "privacyStatus": "private",
+            "publishAt": publish_at,
+            "selfDeclaredMadeForKids": bool(d.get("made_for_kids", cfg.default_made_for_kids)),
+            "containsSyntheticMedia": bool(d.get("contains_synthetic_media", cfg.default_contains_synthetic_media)),
+        },
+    }
+
+
+class PlaylistResolver:
+    """Maps a topic to a playlist id, creating the playlist the first time it's needed."""
+
+    def __init__(self, yt, cfg: Config, dry_run: bool):
+        self.yt, self.cfg, self.dry_run = yt, cfg, dry_run
+        self._by_title: dict[str, str] | None = None
+
+    def for_item(self, item: QueueItem) -> str:
+        title = playlist_title(item, self.cfg)
+        if self._by_title is None:
+            self._by_title = {} if self.dry_run else self.yt.list_my_playlists()
+        if title not in self._by_title:
+            if self.dry_run:
+                self._by_title[title] = f"<new playlist: {title}>"
+            else:
+                log.info("Creating playlist %r", title)
+                self._by_title[title] = self.yt.create_playlist(title, self.cfg.playlist_privacy)
+        return self._by_title[title]
+
+
+def run_once(cfg: Config, yt, *, dry_run: bool = False, now: datetime | None = None) -> list[dict]:
+    """Returns a summary row per item it touched."""
+    now = now or datetime.now(timezone.utc)
+    if cfg.channel_id and not dry_run:
+        # Refuse to upload if the token was made for a different channel.
+        actual, title = yt.my_channel()
+        if actual != cfg.channel_id:
+            raise ChannelMismatch(f"Signed in to channel {actual} ({title}), "
+                                  f"but config channel_id is {cfg.channel_id}. Re-run 'auth' with the brand account.")
+    items = load_queue(cfg.queue_dir)
+    playlists = PlaylistResolver(yt, cfg, dry_run)
+    summary: list[dict] = []
+
+    # 1. Finish half-done items: uploaded but the playlist step failed last time.
+    for it in items:
+        if it.status == "uploaded" and it.data.get("video_id") and not it.data.get("playlist_id"):
+            summary.append(_add_playlist(it, yt, playlists, dry_run))
+
+    # 2. New uploads.
+    approved = [it for it in items if it.status == "approved"][: cfg.max_uploads_per_run]
+    taken = taken_slots([it for it in items if it.status == "uploaded"])
+    need_slot = [it for it in approved if not it.data.get("publish_at")]
+    free = iter(next_free_slots(now, len(need_slot), taken, timezone=cfg.timezone,
+                                publish_days=cfg.publish_days, publish_times=cfg.publish_times,
+                                min_lead_hours=cfg.min_lead_hours))
+
+    for it in approved:
+        name = it.name
+        problems = validate(it, set(cfg.topics), cfg.fallback_topic)
+        if problems:
+            summary.append(_fail(it, "; ".join(problems), dry_run, now))
+            continue
+        if it.data.get("publish_at"):
+            publish_dt = _parse(it.data["publish_at"])
+            if publish_dt <= now:
+                summary.append(_fail(it, f"publish_at {it.data['publish_at']} is in the past", dry_run, now))
+                continue
+        else:
+            publish_dt = next(free, None)
+            if publish_dt is None:
+                summary.append({"item": name, "result": "skipped", "detail": "no free slot in horizon"})
+                continue
+        publish_at = to_rfc3339(publish_dt)
+        body = build_video_body(it, cfg, publish_at)
+
+        if dry_run:
+            pid = playlists.for_item(it)
+            summary.append({"item": name, "result": "would upload", "publish_at": publish_at, "playlist": pid})
+            continue
+
+        try:
+            log.info("Uploading %s for %s", name, publish_at)
+            video_id = yt.upload_video(it.video_path, body)
+        except Exception as e:  # noqa: BLE001 - record any failure on the item and move on
+            summary.append(_fail(it, f"upload failed: {e}", dry_run, now))
+            continue
+        # Save the id at once so a later crash can't cause a duplicate upload.
+        it.data.update(video_id=video_id, publish_at=publish_at, uploaded_at=to_rfc3339(now))
+        it.data.pop("error", None)
+        it.set_status("uploaded", f"video {video_id}, publishes {publish_at}", to_rfc3339(now))
+        it.save()
+
+        thumb = it.thumbnail_path()
+        if thumb:
+            try:
+                yt.set_thumbnail(video_id, thumb)
+            except Exception as e:  # noqa: BLE001
+                log.warning("Thumbnail failed for %s: %s (needs a verified channel)", name, e)
+                it.data["thumbnail_error"] = str(e)
+                it.save()
+        row = _add_playlist(it, yt, playlists, dry_run)
+        row.update(publish_at=publish_at, video_id=video_id)
+        summary.append(row)
+    return summary
+
+
+def _add_playlist(it: QueueItem, yt, playlists: PlaylistResolver, dry_run: bool) -> dict:
+    try:
+        pid = playlists.for_item(it)
+        if not dry_run:
+            yt.add_to_playlist(pid, it.data["video_id"])
+            it.data["playlist_id"] = pid
+            it.data.pop("playlist_error", None)
+            it.save()
+        return {"item": it.name, "result": "uploaded", "playlist": pid}
+    except Exception as e:  # noqa: BLE001
+        it.data["playlist_error"] = str(e)
+        if not dry_run:
+            it.save()
+        return {"item": it.name, "result": "uploaded, playlist failed (will retry)", "detail": str(e)}
+
+
+def _fail(it: QueueItem, reason: str, dry_run: bool, now: datetime) -> dict:
+    log.error("%s: %s", it.name, reason)
+    if not dry_run:
+        it.data["error"] = reason
+        it.set_status("failed", reason, to_rfc3339(now))
+        it.save()
+    return {"item": it.name, "result": "failed", "detail": reason}

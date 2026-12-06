@@ -37,9 +37,22 @@ greyed out). That works, with two catches:
 - Add the brand Gmail under **Google Auth Platform > Audience > Test users**.
 - The YouTube sign-in expires every 7 days. When it does, the upload step fails with
   "YouTube sign-in expired" and GitHub emails you about the failed run. The videos are
-  still in the run's downloads. To renew: run `python -m scheduler auth` on your computer,
-  sign in with the brand account, and paste the new token into the `YOUTUBE_REFRESH_TOKEN`
-  repository secret.
+  still in the run's downloads. To renew, get a new token in the browser (below).
+
+## Getting the YouTube refresh token in the browser (no computer setup)
+
+1. Google Cloud > **Google Auth Platform > Clients > Create client**, type **Web application**,
+   authorized redirect URI `https://developers.google.com/oauthplayground`. Put its ID and
+   secret in the `YOUTUBE_CLIENT_ID` and `YOUTUBE_CLIENT_SECRET` secrets.
+2. Open <https://developers.google.com/oauthplayground>, click the gear, tick
+   **Use your own OAuth credentials** and paste the same ID and secret. Skipping this gives a
+   token for Google's own client, which fails with "sign-in expired".
+3. Scopes: `https://www.googleapis.com/auth/youtube.upload https://www.googleapis.com/auth/youtube`,
+   then **Authorize APIs**, sign in with the brand account and pick the channel.
+4. **Exchange authorization code for tokens**, copy the **Refresh token** into the
+   `YOUTUBE_REFRESH_TOKEN` secret.
+
+(`python -m scheduler auth` on a computer also works, with a Desktop-app client.)
 
 ## YouTube API audit (important)
 

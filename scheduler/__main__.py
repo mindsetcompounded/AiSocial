@@ -23,9 +23,10 @@ def _load_dotenv(path: str = ".env") -> None:
 
 
 SIGN_IN_EXPIRED = (
-    "YouTube sign-in expired. On your computer run 'python -m scheduler auth' with the brand "
-    "account and paste the new token into the YOUTUBE_REFRESH_TOKEN repository secret. "
-    "Today's videos are in this run's downloads."
+    "YouTube sign-in expired or doesn't match the client. Get a new refresh token in the "
+    "OAuth Playground with 'Use your own OAuth credentials' (same client as the "
+    "YOUTUBE_CLIENT_ID secret) and paste it into the YOUTUBE_REFRESH_TOKEN repository secret "
+    "(see docs/automation.md). Today's videos are in this run's downloads."
 )
 
 

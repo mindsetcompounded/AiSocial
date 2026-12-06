@@ -53,3 +53,21 @@ def test_drop_repeated_sentences():
     from aisocial.pipeline import drop_repeated_sentences
     assert drop_repeated_sentences("It caps upside. Educational only, not financial advice.",
                                    "Educational only, not financial advice. Trading involves risk.") == "It caps upside."
+def test_daily_topic_default_and_override(tmp_path, monkeypatch):
+    import aisocial.__main__ as cli
+
+    seen = []
+    monkeypatch.setattr(cli, "make_video", lambda cfg, topic=None, log=print: seen.append(topic))
+    cfg = {"output_dir": str(tmp_path), "topic_mix": {"trading": 0.4, "health": 0.35, "personality": 0.25},
+           "daily": {"videos_per_run": 2, "topic": "trading"}}
+    assert cli.run_daily(cfg) == 0
+    assert seen == ["trading", "trading"]
+    seen.clear()
+    cli.run_daily(cfg, 1, "health")
+    assert seen == ["health"]
+    seen.clear()
+    cli.run_daily(cfg, 1, "mix")
+    assert seen == [None]
+    import pytest
+    with pytest.raises(SystemExit):
+        cli.run_daily(cfg, 1, "crypto")

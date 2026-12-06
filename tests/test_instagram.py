@@ -183,3 +183,10 @@ def test_system_user_token_finds_account_through_page():
                                                    {"id": "1784", "username": "mindsetcompounded"}}]}))
     assert InstagramClient("EAAtoken", session=s).me() == ("1784", "mindsetcompounded")
     assert "me/accounts" in s.calls[1][1]
+
+
+def test_caption_drops_repeated_disclaimer_sentence():
+    desc = ("Covered calls cap your upside. Educational only, not financial advice.\n\n"
+            "Educational only, not financial advice. Trading involves risk.")
+    cap = build_caption({"title": "T", "description": desc, "hashtags": []}, CFG)
+    assert cap.count("not financial advice") == 1 and "Trading involves risk." in cap

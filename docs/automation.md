@@ -1,0 +1,39 @@
+# Daily automation (GitHub Actions)
+
+`.github/workflows/daily-videos.yml` runs every day at 4 AM Central (and on demand from
+the **Actions** tab, **Daily videos > Run workflow**):
+
+1. makes the day's videos (`python -m aisocial daily`, 2 by default),
+2. uploads each to YouTube **as a private draft** in its series playlist
+   (`python -m scheduler run --drafts --all-pending`),
+3. keeps the MP4s, captions and metadata as a download on the run page for 14 days
+   (handy for Instagram and TikTok, or if the YouTube upload is off).
+
+**Review happens in YouTube Studio:** open the app, go to Content, watch each private
+draft, then schedule it, publish it, or delete it. Nothing goes public on its own.
+
+## One-time setup
+
+Repo **Settings > Secrets and variables > Actions > New repository secret**:
+
+| Secret | What | Needed |
+|---|---|---|
+| `ANTHROPIC_API_KEY` | writes the scripts (console.anthropic.com) | yes |
+| `YOUTUBE_CLIENT_ID`, `YOUTUBE_CLIENT_SECRET`, `YOUTUBE_REFRESH_TOKEN` | upload drafts; see docs/scheduler.md for how to get them | for YouTube upload |
+| `PEXELS_API_KEY` | stock footage, only if a pillar's style is `footage` | no |
+
+Without the YouTube secrets the workflow still makes the videos; they're only in the
+run's downloads.
+
+## YouTube API audit (important)
+
+YouTube locks every video uploaded through the API to **private** until the Google Cloud
+project passes YouTube's free API compliance audit. Drafts are private anyway, so review
+works from day one, but you can't make an API-uploaded video public until the audit is
+approved. Apply early with the [YouTube API Services form](https://support.google.com/youtube/contact/yt_api_form).
+Until then, download the video from the run page and post it by hand.
+
+## Cost
+
+GitHub Actions minutes are free for public repositories. Each video costs a few cents
+of Claude usage for the script. The voice (Kokoro) is free and runs inside the job.

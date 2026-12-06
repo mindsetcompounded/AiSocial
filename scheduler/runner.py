@@ -25,11 +25,11 @@ def playlist_title(item: QueueItem, cfg: Config) -> str:
     return item.data.get("playlist") or topic_of(item, cfg).playlist_title
 
 
-def build_video_body(item: QueueItem, cfg: Config, publish_at: str) -> dict:
+def build_video_body(item: QueueItem, cfg: Config, publish_at: str | None) -> dict:
     d = item.data
     topic = topic_of(item, cfg)
     tags = list(dict.fromkeys([*d.get("tags", []), *(topic.tags if topic else [])]))  # dedupe, keep order
-    return {
+    body = {
         "snippet": {
             "title": d["title"],
             "description": d.get("description", ""),
@@ -46,6 +46,9 @@ def build_video_body(item: QueueItem, cfg: Config, publish_at: str) -> dict:
             "containsSyntheticMedia": bool(d.get("contains_synthetic_media", cfg.default_contains_synthetic_media)),
         },
     }
+    if publish_at is None:  # draft: stays private until someone schedules it in YouTube Studio
+        del body["status"]["publishAt"]
+    return body
 
 
 class PlaylistResolver:
@@ -68,8 +71,13 @@ class PlaylistResolver:
         return self._by_title[title]
 
 
-def run_once(cfg: Config, yt, *, dry_run: bool = False, now: datetime | None = None) -> list[dict]:
-    """Returns a summary row per item it touched."""
+def run_once(cfg: Config, yt, *, dry_run: bool = False, now: datetime | None = None,
+             drafts: bool = False) -> list[dict]:
+    """Returns a summary row per item it touched.
+
+    drafts=True: upload as private with no publish time, so a person watches each
+    video in YouTube Studio and schedules or publishes it there (that is the review).
+    """
     now = now or datetime.now(timezone.utc)
     if cfg.channel_id and not dry_run:
         # Refuse to upload if the token was made for a different channel.
@@ -100,7 +108,9 @@ def run_once(cfg: Config, yt, *, dry_run: bool = False, now: datetime | None = N
         if problems:
             summary.append(_fail(it, "; ".join(problems), dry_run, now))
             continue
-        if it.data.get("publish_at"):
+        if drafts:
+            publish_dt = None
+        elif it.data.get("publish_at"):
             publish_dt = _parse(it.data["publish_at"])
             if publish_dt <= now:
                 summary.append(_fail(it, f"publish_at {it.data['publish_at']} is in the past", dry_run, now))
@@ -110,12 +120,13 @@ def run_once(cfg: Config, yt, *, dry_run: bool = False, now: datetime | None = N
             if publish_dt is None:
                 summary.append({"item": name, "result": "skipped", "detail": "no free slot in horizon"})
                 continue
-        publish_at = to_rfc3339(publish_dt)
+        publish_at = to_rfc3339(publish_dt) if publish_dt else None
         body = build_video_body(it, cfg, publish_at)
 
         if dry_run:
             pid = playlists.for_item(it)
-            summary.append({"item": name, "result": "would upload", "publish_at": publish_at, "playlist": pid})
+            summary.append({"item": name, "result": "would upload" + (" as draft" if drafts else ""),
+                            "publish_at": publish_at, "playlist": pid})
             continue
 
         try:
@@ -125,9 +136,12 @@ def run_once(cfg: Config, yt, *, dry_run: bool = False, now: datetime | None = N
             summary.append(_fail(it, f"upload failed: {e}", dry_run, now))
             continue
         # Save the id at once so a later crash can't cause a duplicate upload.
-        it.data.update(video_id=video_id, publish_at=publish_at, uploaded_at=to_rfc3339(now))
+        it.data.update(video_id=video_id, uploaded_at=to_rfc3339(now))
+        if publish_at:
+            it.data["publish_at"] = publish_at
         it.data.pop("error", None)
-        it.set_status("uploaded", f"video {video_id}, publishes {publish_at}", to_rfc3339(now))
+        it.set_status("uploaded", f"video {video_id}, " + (f"publishes {publish_at}" if publish_at
+                      else "private draft for review in YouTube Studio"), to_rfc3339(now))
         it.save()
 
         thumb = it.thumbnail_path()

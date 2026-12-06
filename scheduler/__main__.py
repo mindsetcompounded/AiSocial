@@ -26,6 +26,13 @@ def cmd_run(args) -> int:
     from .runner import run_once
 
     cfg = Config.load(args.config, args.queue)
+    if args.all_pending:
+        if not args.drafts:
+            raise ConfigError("--all-pending only works with --drafts, so nothing goes public unreviewed.")
+        for it in load_queue(cfg.queue_dir):
+            if it.status == "pending":
+                it.set_status("approved", "sent to YouTube Studio for review")
+                it.save()
     if args.dry_run:
         yt = None
     else:
@@ -35,7 +42,7 @@ def cmd_run(args) -> int:
     from .runner import ChannelMismatch
 
     try:
-        rows = run_once(cfg, yt, dry_run=args.dry_run)
+        rows = run_once(cfg, yt, dry_run=args.dry_run, drafts=args.drafts)
     except ChannelMismatch as e:
         print(f"Stopped: {e}", file=sys.stderr)
         return 3
@@ -103,6 +110,10 @@ def main(argv=None) -> int:
     sub = p.add_subparsers(dest="cmd", required=True)
     r = sub.add_parser("run", help="upload approved videos")
     r.add_argument("--dry-run", action="store_true", help="show what would happen, call nothing")
+    r.add_argument("--drafts", action="store_true",
+                   help="upload as private drafts with no publish time; review and schedule in YouTube Studio")
+    r.add_argument("--all-pending", action="store_true",
+                   help="treat pending items as approved (use with --drafts: YouTube Studio is the review)")
     r.set_defaults(func=cmd_run)
     sub.add_parser("status", help="list the queue").set_defaults(func=cmd_status)
     a = sub.add_parser("approve", help="mark sidecar JSON files approved after review")

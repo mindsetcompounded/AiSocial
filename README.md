@@ -15,6 +15,7 @@ pipeline (script -> voice -> video)  ->  data/queue/<id>/  ->  review queue (app
 | Script, voice and video pipeline | `aisocial/` | [docs/pipeline.md](docs/pipeline.md) |
 | Review queue (local web app) | `review_queue/` | [docs/review-queue.md](docs/review-queue.md) |
 | YouTube upload scheduler | `scheduler/` | [docs/scheduler.md](docs/scheduler.md) |
+| Daily run on GitHub Actions (drafts to YouTube Studio) | `.github/workflows/` | [docs/automation.md](docs/automation.md) |
 
 ## Setup
 

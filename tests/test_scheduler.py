@@ -250,3 +250,23 @@ def test_wrong_channel_stops_before_upload(cfg):
     yt.channel = ("UC_brand", "Brand")
     run_once(cfg, yt, now=NOW)
     assert len(yt.uploads) == 1
+
+
+def test_drafts_upload_private_without_publish_time(cfg):
+    add(cfg, "a"); add(cfg, "b")
+    yt = FakeYT()
+    run_once(cfg, yt, now=NOW, drafts=True)
+    assert len(yt.uploads) == 2
+    for _, body in yt.uploads:
+        assert body["status"]["privacyStatus"] == "private"
+        assert "publishAt" not in body["status"]
+    assert read(cfg, "a")["status"] == "uploaded"
+    assert "publish_at" not in read(cfg, "a")
+
+
+def test_all_pending_requires_drafts(cfg, tmp_path):
+    from scheduler.__main__ import main
+    add(cfg, "a", status="pending")
+    assert main(["--config", str(tmp_path / "schedule.json"), "--queue", str(cfg.queue_dir),
+                 "run", "--all-pending", "--dry-run"]) == 2
+    assert read(cfg, "a")["status"] == "pending"

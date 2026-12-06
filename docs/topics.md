@@ -2,6 +2,11 @@
 
 Every video starts from a topic. The daily run picks them in this order:
 
+> **Finance runs:** while `director.enabled` is true in `config/channel.yaml`, finance runs make
+> the options channel's weekly slot videos instead (see docs/options-director.md), so the
+> order below applies to health, personality and mix runs.
+
+
 1. **Your topic list**: `topics/my-topics.txt`. Anything you write there is made first, top to
    bottom, whatever the category of the run.
 2. **Trend discovery** (the default when your list is empty): the run looks at what people are

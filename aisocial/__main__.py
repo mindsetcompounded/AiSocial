@@ -9,7 +9,7 @@ from .pipeline import list_pending, make_video, set_status
 from .topics import Planner
 
 
-def run_daily(cfg, count=None, topic=None) -> int:
+def run_daily(cfg, count=None, topic=None, run="morning") -> int:
     """Meant for a scheduler (Windows Task Scheduler, cron, GitHub Actions)."""
     import datetime as dt
     import traceback
@@ -29,6 +29,17 @@ def run_daily(cfg, count=None, topic=None) -> int:
             print(line)
             logf.write(line + "\n")
             logf.flush()
+        if topic == "trading" and cfg.get("director", {}).get("enabled"):
+            # Options channel: one long video for today's slot, plus its Shorts.
+            from .options_pipeline import make_options_video
+            log(f"daily run: options director, {run} slot")
+            try:
+                make_options_video(cfg, run=run, log=log)
+                return 0
+            except Exception as e:
+                log(f"FAILED options video: {e}")
+                logf.write(traceback.format_exc())
+                return 1
         log(f"daily run: {n} video(s), topic {topic}")
         planner = Planner(cfg, topic=None if topic == "mix" else topic, log=log)
         for i in range(n):
@@ -51,6 +62,10 @@ def run_topics(cfg, args) -> int:
         print(f"Recorded {apply_record(cfg, Path(args.apply))} topic(s).")
         return 0
     topic = args.topic or cfg.get("daily", {}).get("topic") or "mix"
+    if topic == "trading" and cfg.get("director", {}).get("enabled"):
+        print("Note: scheduled finance runs use the options channel's weekly plan (director), "
+              "not these topics. These apply to manual finance runs with the director off, "
+              "and to health/personality runs.")
     waiting = read_list(list_path(cfg))
     print(f"Your topic list: {len(waiting)} waiting" + (f" (next: {waiting[0][1]})" if waiting else ""))
     planner = Planner(cfg, topic=None if topic == "mix" else topic)
@@ -78,6 +93,18 @@ def main(argv: list[str] | None = None) -> int:
     dl = sub.add_parser("daily", help="unattended run: make the day's videos, skip failures, log")
     dl.add_argument("-n", "--count", type=int, help="videos to make (default: daily.videos_per_run)")
     dl.add_argument("--topic", help="trading | health | personality | mix (default: daily.topic)")
+    dl.add_argument("--run", default="morning", choices=["morning", "evening"],
+                    help="which scheduled run (options channel: evening = Friday earnings recap)")
+
+    op = sub.add_parser("options", help="make one options-channel video (long + Shorts) for a slot")
+    op.add_argument("--run", default="morning", choices=["morning", "evening"])
+    op.add_argument("--pillar", help="override today's slot, e.g. csp | leaps | backtest | earnings_recap")
+    op.add_argument("--package", help="use this package.json instead of asking Claude")
+    op.add_argument("--offline", action="store_true", help="no network: silent voice, no market data")
+    op.add_argument("--no-shorts", action="store_true")
+    op.add_argument("--idea", help="an angle to build the video around")
+
+    ls = sub.add_parser("log-sync", help="copy uploaded YouTube video ids into the video log")
 
     tp = sub.add_parser("topics", help="show the next topics (topic list, then trends, then seed ideas)")
     tp.add_argument("-n", "--count", type=int, default=2)
@@ -100,7 +127,15 @@ def main(argv: list[str] | None = None) -> int:
             make_video(cfg, offline=args.offline, topic=args.topic, playlist=args.playlist,
                        script_file=args.script)
     elif args.cmd == "daily":
-        return run_daily(cfg, args.count, args.topic)
+        return run_daily(cfg, args.count, args.topic, args.run)
+    elif args.cmd == "options":
+        from .options_pipeline import make_options_video
+        make_options_video(cfg, run=args.run, pillar=args.pillar, package_file=args.package,
+                           offline=args.offline, shorts=not args.no_shorts, idea=args.idea)
+    elif args.cmd == "log-sync":
+        from pathlib import Path
+        from .options_pipeline import sync_log_video_ids
+        print(f"log entries updated: {sync_log_video_ids(Path(cfg.get('review_queue_dir', 'data/queue')))}")
     elif args.cmd == "topics":
         return run_topics(cfg, args)
     elif args.cmd == "review":

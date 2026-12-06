@@ -1,0 +1,231 @@
+import datetime as dt
+import json
+import math
+import random
+from pathlib import Path
+
+from aisocial import backtest, director, longform, optmath, rules
+from aisocial.director_settings import load_settings
+from aisocial.package import VideoPackage
+
+ROOT = Path(__file__).resolve().parent.parent
+SAMPLE = ROOT / "samples" / "options-csp-demo.json"
+
+SETTINGS = {
+    "universe": {"core": ["SPY", "QQQ", "TQQQ"], "members": ["AAPL", "XOM"], "multi_expiry": ["SPY", "QQQ", "AAPL"],
+                 "core_exempt_from_multi_expiry": True, "prefer": ["TQQQ"]},
+    "rotation": {"window": 10, "max_in_window": 2, "no_back_to_back": True},
+    "variety": {"look_window": 5, "format_window": 10, "format_max": 2},
+    "earnings": {"block_days": 7},
+    "schedule": {"morning": {"sun": "basics_rotation", "mon": "market_conditions", "tue": "csp", "wed": "backtest",
+                             "thu": "cc_or_wheel", "fri": "leaps", "sat": "earnings_week_ahead"},
+                 "evening": {"fri": "earnings_recap"}},
+    "rotations": {"basics_rotation": ["basics", "taxes_accounts", "psychology"], "cc_or_wheel": ["covered_calls", "wheel"]},
+    "lengths": {"default": 8},
+}
+
+
+def pkg():
+    return VideoPackage.model_validate_json(SAMPLE.read_text())
+
+
+def test_holidays_2026_2027():
+    h26 = rules.nyse_holidays(2026)
+    assert dt.date(2026, 4, 3) in h26          # Good Friday
+    assert dt.date(2026, 7, 3) in h26          # July 4 is a Saturday: observed Friday
+    assert dt.date(2026, 11, 26) in h26        # Thanksgiving
+    assert dt.date(2027, 12, 24) in rules.nyse_holidays(2027)  # Christmas on Saturday
+    assert dt.date(2026, 11, 27) in rules.half_days(2026)
+    assert not rules.is_trading_day(dt.date(2026, 12, 25))
+    assert rules.is_trading_day(dt.date(2026, 12, 11))
+
+
+def test_slots_and_rotations():
+    sat = dt.datetime(2026, 12, 12, 4)
+    assert rules.slot_for(SETTINGS, sat) == "earnings_week_ahead"
+    assert rules.slot_for(SETTINGS, dt.datetime(2026, 12, 11, 16), "evening") == "earnings_recap"
+    thu1, thu2 = dt.datetime(2026, 12, 10, 4), dt.datetime(2026, 12, 17, 4)
+    assert {rules.slot_for(SETTINGS, thu1), rules.slot_for(SETTINGS, thu2)} == {"covered_calls", "wheel"}
+
+
+def test_universe_and_rotation():
+    assert rules.universe(SETTINGS) == ["SPY", "QQQ", "TQQQ", "AAPL"]  # XOM: no multi-expiry
+    log = [{"ticker": "QQQ"}, {"ticker": "SPY"}, {"ticker": "QQQ"}, {"ticker": "AAPL"}]
+    assert not rules.rotation_ok("QQQ", log, SETTINGS)      # 2 of last 10
+    assert not rules.rotation_ok("AAPL", log, SETTINGS)     # back to back
+    assert rules.rotation_ok("SPY", log, SETTINGS)
+
+
+def test_earnings_filter():
+    today = dt.date(2026, 12, 7)
+    info = rules.TickerInfo("AAPL", next_earnings=dt.date(2026, 12, 12), earnings_confirmed=True, earnings_known=True)
+    assert not rules.earnings_rule("csp", info, today, SETTINGS)[0]          # within 7 days
+    assert not rules.earnings_rule("leaps", info, today, SETTINGS)[0]
+    assert rules.earnings_rule("backtest", info, today, SETTINGS)[0]          # exempt
+    info.next_earnings = dt.date(2026, 12, 22)
+    ok, latest, _ = rules.earnings_rule("csp", info, today, SETTINGS)
+    assert ok and latest == dt.date(2026, 12, 21)                            # expiry before earnings
+    info.earnings_confirmed = False
+    assert not rules.earnings_rule("csp", info, today, SETTINGS)[0]          # unconfirmed -> skip
+    assert not rules.earnings_rule("csp", rules.TickerInfo("SPY"), today, SETTINGS)[0]  # unknown -> skip
+
+
+def test_look_never_repeats_theme_or_palette_within_5():
+    log = []
+    rng = random.Random(1)
+    for _ in range(30):
+        look = rules.pick_look(log, SETTINGS, rng)
+        assert look["theme"] not in {e["theme"] for e in log[-5:]}
+        assert look["palette"] not in {e["palette"] for e in log[-5:]}
+        log.append(look)
+
+
+def test_formats_respect_log():
+    log = [{"format": "decision_tree"}, {"format": "myth_vs_reality"}, {"format": "decision_tree"},
+           {"format": "case_study"}]
+    f = rules.allowed_formats("csp", log, SETTINGS)
+    assert "case_study" not in f and "decision_tree" not in f and "earnings_recap" not in f
+    assert rules.allowed_formats("earnings_recap", log, SETTINGS) == ["earnings_recap"]
+
+
+def test_key_numbers_recalculated():
+    card = optmath.key_numbers(pkg().key_numbers)
+    rows = dict(card.rows)
+    assert rows["Breakeven"] == "$476.80"
+    assert rows["Capital required"] == "$48,000"
+    assert rows["Yield / annualized"] == "0.67% / 11.6%"
+
+
+def test_pmcc_rule_flagged():
+    kn = pkg().key_numbers.model_copy(update={"strategy": "pmcc", "strike": 450, "premium": 3,
+                                              "long_strike": 400, "long_premium": 60})
+    assert any("must be above" in p for p in optmath.key_numbers(kn).problems)
+
+
+def test_black_scholes_sane():
+    c = optmath.bs_price("call", 100, 100, 1, 0.2, r=0)
+    assert 7.9 < c < 8.0
+    k = optmath.strike_for_delta("put", 500, 0.20, 21 / 365, 0.2)
+    assert 470 < k < 490
+
+
+def _plan(**kw):
+    base = dict(today=dt.date(2026, 12, 8), now=dt.datetime(2026, 12, 8, 4), run="morning", pillar="csp",
+                playlist="CSP", minutes=2, wpm=150, log=[], look={"theme": "a", "palette": "b", "music": "c", "camera": "zoom",
+                                                        "transition": "cut", "font": "Montserrat"},
+                formats=["decision_tree", "strategy_breakdown"], hooks=["question"], tickers=[{"ticker": "QQQ"}],
+                has_live_data=False)
+    base.update(kw)
+    return director.Plan(**base)
+
+
+def test_sample_package_passes_checks():
+    problems, _ = rules.check_package(pkg(), _plan())
+    assert problems == [] or all("words" in p or "chapters" in p for p in problems), problems
+
+
+def test_check_catches_confidentiality_and_hype():
+    p = pkg()
+    p.scenes[0].voiceover += " This ticker passed our filter, so it is free money."
+    problems, _ = rules.check_package(p, _plan())
+    assert any("chosen" in x for x in problems)
+    assert any("hype" in x for x in problems)
+
+
+def test_check_catches_ticker_and_title():
+    p = pkg()
+    p.titles.title = "The one thing about puts nobody tells you about cash secured puts"
+    problems, _ = rules.check_package(p, _plan(tickers=[{"ticker": "SPY"}]))
+    assert any("not in the allowed list" in x for x in problems)
+    assert any("max 60" in x for x in problems)
+
+
+def test_title_skeleton_ignores_tickers_and_numbers():
+    a = rules.title_skeleton("Cash secured puts on QQQ: 3 ways to roll")
+    b = rules.title_skeleton("Covered calls on SPY: 5 ways to roll")
+    assert a == b
+
+
+def test_speakable():
+    assert longform.speakable("Sell the QQQ put at 0.20 delta, 5% yield") == "Sell the Q Q Q put at 0.20 delta, 5 percent yield"
+    assert "socks L" in longform.speakable("SOXL LEAPs")
+
+
+def test_backtest_short_put_on_synthetic_data():
+    days = [dt.date(2020, 1, 1) + dt.timedelta(days=i) for i in range(400) if (dt.date(2020, 1, 1) + dt.timedelta(days=i)).weekday() < 5]
+    closes = [100 * math.exp(0.0004 * i + 0.02 * math.sin(i / 9)) for i in range(len(days))]
+    vols = [20.0] * len(days)
+    curve, trades = backtest.short_put(days, closes, vols, 0.2, 7, 5)
+    st = backtest.stats(curve, trades, closes)
+    assert st["trades"] > 40 and 0 <= st["win_rate_pct"] <= 100 and st["max_drawdown_pct"] <= 0
+
+
+def test_backtest_rotation():
+    assert backtest.next_test([]) == backtest.TESTS[0][0]
+    assert backtest.next_test([{"backtest_id": backtest.TESTS[0][0]}]) == backtest.TESTS[1][0]
+
+
+def test_prompt_fills_placeholders():
+    s = director.system_prompt({"internal_rules": "RULES", "style_reference": "STYLE"})
+    assert "RULES" in s and "STYLE" in s and "{" + "internal_rules}" not in s
+
+
+def test_example_settings_load(monkeypatch):
+    monkeypatch.delenv("DIRECTOR_SETTINGS", raising=False)
+    s = load_settings()
+    assert s["universe"]["core"]
+    monkeypatch.setenv("DIRECTOR_SETTINGS", "universe: {core: [XYZ]}\n")
+    assert load_settings()["universe"]["core"] == ["XYZ"]
+
+
+def test_public_files_hold_no_confidential_rules():
+    text = (ROOT / "prompts" / "director.md").read_text() + (ROOT / "config" / "director.example.yaml").read_text()
+    for phrase in ("more than 2 of the last 10", "within the next 7 days", "Lean toward names known for high IV"):
+        assert phrase not in text
+
+
+def test_instagram_uses_written_caption():
+    from instagram.caption import build_caption
+    cap = build_caption({"instagram_caption": "Hook\n\nline\n\n#options", "title": "x"},
+                        {"caption_footer": "Educational content, not financial advice.", "extra_hashtags": ["mindsetcompounded"]})
+    assert cap.startswith("Hook") and "#mindsetcompounded" in cap and "Educational" in cap
+
+
+def test_short_description_links_parent(tmp_path):
+    from scheduler.queue import load_queue
+    from scheduler.runner import link_parent
+    for name, data in (("a", {"title": "long", "status": "uploaded", "video_id": "VID1"}),
+                       ("a-short1", {"title": "s", "status": "approved", "parent": "a",
+                                     "description": "Full video: {full_video_url}"})):
+        (tmp_path / name).mkdir()
+        (tmp_path / name / "item.json").write_text(json.dumps(data))
+        (tmp_path / name / "video.mp4").write_bytes(b"x")
+    items = load_queue(tmp_path)
+    short = next(i for i in items if i.name == "a-short1")
+    link_parent(short, items)
+    assert short.data["description"] == "Full video: https://youtu.be/VID1"
+
+
+def test_words_per_minute_follows_voice_speed():
+    assert director.words_per_minute({"voice": {"kokoro_speed": 0.95}}) == 150
+    assert director.words_per_minute({"voice": {"kokoro_speed": 1.19}}) == 188
+
+
+def test_no_live_data_swaps_earnings_slot(monkeypatch, tmp_path):
+    monkeypatch.setattr(rules, "LOG_PATH", tmp_path / "log.json")
+    cfg = {"director": {"live_data": False}, "voice": {"kokoro_speed": 1.19}}
+    plan = director.make_plan(SETTINGS, when=dt.datetime(2026, 12, 12, 4), offline=True, cfg=cfg)
+    assert plan.pillar == "basics" and plan.idea in director.EARNINGS_ANGLES
+    assert plan.wpm == 188
+
+
+def test_no_live_data_skips_evening_run():
+    from aisocial.options_pipeline import make_options_video
+    assert make_options_video({"director": {"live_data": False}}, run="evening", log=lambda m: None) is None
+
+
+def test_live_label_rejected_without_live_data():
+    p = pkg()
+    p.key_numbers.numbers_kind = "live"
+    problems, _ = rules.check_package(p, _plan())
+    assert any("live" in x for x in problems)

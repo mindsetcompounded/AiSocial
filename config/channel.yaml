@@ -95,6 +95,10 @@ captions:
   position: lower_middle          # lower_middle | middle
   margin_bottom: 44               # keeps captions above the app's buttons/title area
 
+seo:
+  always_hashtags: [MindsetCompounded]   # added to every video; #Shorts is added for vertical videos
+  max_hashtags: 15                       # YouTube ignores all hashtags past 60, keep it short
+
 daily:
   videos_per_run: 2               # GUESS: 1-2 Shorts a day per the plan
   topic: trading                  # trading (finance) | health | personality | mix (uses topic_mix)

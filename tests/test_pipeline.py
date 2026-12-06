@@ -67,3 +67,11 @@ def test_daily_topic_default_and_override(tmp_path, monkeypatch):
     import pytest
     with pytest.raises(SystemExit):
         cli.run_daily(cfg, 1, "crypto")
+
+
+def test_hashtag_list_adds_brand_and_shorts_and_caps():
+    from aisocial.pipeline import hashtag_list
+    cfg = {"channel": {"format": "short"}, "seo": {"always_hashtags": ["MindsetCompounded"], "max_hashtags": 5}}
+    tags = hashtag_list(["#Investing", "investing", "Stock Market", "ETFs", "Options", "Rates", "Bonds"], cfg)
+    assert tags == ["Investing", "StockMarket", "ETFs", "MindsetCompounded", "Shorts"]
+    assert hashtag_list(["A"], {"channel": {"format": "long"}}) == ["A"]

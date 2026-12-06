@@ -11,6 +11,26 @@ from . import captions, footage, motion, script, video, voice
 from .topics import Pick, pick_next
 
 
+def hashtag_list(tags: list[str], cfg: dict[str, Any]) -> list[str]:
+    """The video's hashtags plus the always-on ones (brand, #Shorts for vertical), deduped.
+    YouTube ignores every hashtag on a video that has more than 60, so cap at 15."""
+    seo = cfg.get("seo", {})
+    always = list(seo.get("always_hashtags", []))
+    if cfg["channel"].get("format") == "short":
+        always.append("Shorts")
+    out, seen = [], set()
+    for t in [*tags, *always]:
+        t = re.sub(r"[^\w]", "", str(t).lstrip("#"))
+        if t and t.lower() not in seen:
+            seen.add(t.lower())
+            out.append(t)
+    keep = int(seo.get("max_hashtags", 15))
+    if len(out) > keep:  # keep the always-on ones
+        extra = [t for t in out if t.lower() not in {a.lower() for a in always}]
+        out = extra[: max(keep - len(always), 0)] + [t for t in out if t.lower() in {a.lower() for a in always}]
+    return out
+
+
 def slugify(text: str) -> str:
     return re.sub(r"[^a-z0-9]+", "-", text.lower()).strip("-")[:50] or "video"
 
@@ -89,6 +109,9 @@ def make_video(cfg: dict[str, Any], offline: bool = False, topic: str | None = N
         description += f"\n\n{disclaimer}"
     if credits:
         description += "\n\nFootage: Pexels (" + ", ".join(sorted({c["author"] for c in credits})) + ")"
+    hashtags = hashtag_list(vs.hashtags, cfg)
+    if hashtags:  # YouTube shows the first three above the title and makes them searchable
+        description += "\n\n" + " ".join("#" + t for t in hashtags)
     meta = {
         "status": "pending_review",
         "created": dt.datetime.now().isoformat(timespec="seconds"),
@@ -99,7 +122,8 @@ def make_video(cfg: dict[str, Any], offline: bool = False, topic: str | None = N
         "idea": pick.idea,
         "title": vs.title,
         "description": description,
-        "hashtags": vs.hashtags,
+        "hashtags": hashtags,
+        "keywords": vs.keywords,
         "duration_seconds": round(video.probe_duration(final), 2),
         "style": style,
         "voice": cfg["voice"].get("provider"),
@@ -137,7 +161,9 @@ def enqueue_for_review(out_dir: Path, meta: dict, narration: str, queue_dir: Pat
         "title": meta["title"],
         "description": meta["description"],
         "script": narration,
-        "tags": meta["hashtags"],
+        # YouTube tags: search phrases first, then the hashtags as words.
+        "tags": list(dict.fromkeys([*meta.get("keywords", []), *meta["hashtags"]])),
+        "hashtags": meta["hashtags"],
         "topic": meta["topic"],
         "playlist": meta["playlist"],
         "format": meta["format"],

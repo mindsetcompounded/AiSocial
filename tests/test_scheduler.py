@@ -297,3 +297,10 @@ def test_expired_sign_in_stops_with_clear_message(cfg, tmp_path, monkeypatch, ca
     err = capsys.readouterr().err
     assert "::error::YouTube sign-in expired" in err
     assert read(cfg, "a")["status"] == "approved"
+
+
+def test_fit_tags_stays_under_youtube_limit():
+    from scheduler.runner import _fit_tags
+    tags = _fit_tags([f"long search phrase number {i}" for i in range(40)] + ["#Shorts"])
+    assert sum(len(t) + (2 if " " in t else 0) for t in tags) + len(tags) - 1 <= 500
+    assert all(not t.startswith("#") for t in tags)

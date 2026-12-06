@@ -68,7 +68,8 @@ def main(argv=None) -> int:
 
     from .poster import WrongAccount, check_account, run_auto
 
-    ig = InstagramClient(os.environ.get("INSTAGRAM_ACCESS_TOKEN", ""), cfg.get("graph_version", "v26.0"))
+    ig = InstagramClient(os.environ.get("INSTAGRAM_ACCESS_TOKEN", ""), cfg.get("graph_version", "v26.0"),
+                         account_id=os.environ.get("INSTAGRAM_ACCOUNT_ID", ""))
     try:
         if args.cmd == "check":
             check_account(ig, cfg)

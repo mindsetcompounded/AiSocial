@@ -175,3 +175,11 @@ def test_instagram_login_token_uses_instagram_host():
     s = Session(Resp(200, {"user_id": "9", "username": "mindsetcompounded"}))
     assert InstagramClient("IGAAtoken", session=s).me() == ("9", "mindsetcompounded")
     assert s.calls[0][1].startswith("https://graph.instagram.com/")
+
+
+def test_system_user_token_finds_account_through_page():
+    s = Session(Resp(200, {"data": []}),
+                Resp(200, {"data": [{"id": "p1"}, {"id": "p2", "instagram_business_account":
+                                                   {"id": "1784", "username": "mindsetcompounded"}}]}))
+    assert InstagramClient("EAAtoken", session=s).me() == ("1784", "mindsetcompounded")
+    assert "me/accounts" in s.calls[1][1]

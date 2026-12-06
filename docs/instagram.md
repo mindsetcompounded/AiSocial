@@ -30,6 +30,12 @@ code tells them apart). No Facebook Page is needed.
    (shown only once).
 4. Repo [Settings > Secrets and variables > Actions > New repository secret](https://github.com/mindsetcompounded/AiSocial/settings/secrets/actions/new):
    name `INSTAGRAM_ACCESS_TOKEN`, value = the token.
+   **If "Add account" fails** with "Unable to add a user with a role on the app's owning
+   business": make a free Facebook Page *Mindset Compounded*, link the Instagram account to
+   it, then in Business settings > Users > System users > Add (Admin), assign the app,
+   the Instagram account and the Page with full control, and **Generate token** (app:
+   Mindset Compounded Publisher, expiry Never, permissions instagram_basic,
+   instagram_content_publish, pages_show_list, pages_read_engagement). Use that token.
 5. Test: **Actions > Post to Instagram > Run workflow** with *Only show what would be posted*
    ticked. Then run it once without the tick to post for real.
 

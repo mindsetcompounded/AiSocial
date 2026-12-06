@@ -3,7 +3,9 @@
 `.github/workflows/daily-videos.yml` runs every day at 4 AM Central (and on demand from
 the **Actions** tab, **Daily videos > Run workflow**):
 
-1. makes the day's videos (`python -m aisocial daily`, 2 by default),
+1. makes the day's videos (`python -m aisocial daily`, 2 by default). Topics come from your
+   list in `topics/my-topics.txt` first, then trend discovery (see docs/topics.md), and the
+   topics used are committed back to the repo so they aren't repeated,
 2. uploads each to YouTube **as a private draft** in its series playlist
    (`python -m scheduler run --drafts --all-pending`),
 3. keeps the MP4s, captions and metadata as a download on the run page for 14 days

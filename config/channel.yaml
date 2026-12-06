@@ -21,6 +21,21 @@ topic_mix:
   health: 0.35                    # GUESS: health & wellness 40+
   personality: 0.25               # GUESS: personality development & mental growth
 
+# Where topics come from (docs/topics.md). In this order:
+#   1. topics/my-topics.txt: your own list, made first, top to bottom
+#   2. trend discovery: what's rising right now, turned into evergreen ideas (the default)
+#   3. the seed ideas under playlists below, if trend discovery is off or fails
+# Topics already made are kept in topics/used.json and never repeated.
+topic_sources:
+  use_list: true
+  list_file: topics/my-topics.txt
+  trends: true                    # false = skip trend discovery, use seed ideas
+  used_file: topics/used.json
+  # trend_sources:                # optional overrides; defaults are in aisocial/trends.py
+  #   google_trends: true
+  #   news_queries: {trading: ["stock market"], health: ["sleep research"], personality: ["habits"]}
+  #   reddit: {trading: [stocks], health: [nutrition], personality: [getdisciplined]}
+
 # Playlists: each video belongs to one. Ideas are seeds for the script writer;
 # when a playlist runs out of ideas the writer invents one in the same theme.
 playlists:

@@ -20,13 +20,17 @@ on:
         description: "Upload to YouTube Studio as private drafts"
         type: boolean
         default: true
+      topics_only:
+        description: "Only show which topics would be picked (makes no videos)"
+        type: boolean
+        default: false
 
 concurrency:
   group: daily-videos
   cancel-in-progress: false
 
 permissions:
-  contents: read
+  contents: write   # saves topics/used.json and ticks off topics/my-topics.txt after each run
 
 jobs:
   make:
@@ -65,7 +69,18 @@ jobs:
             exit 1
           fi
 
+      - name: Preview topics
+        if: github.event.inputs.topics_only == 'true'
+        env:
+          COUNT: ${{ github.event.inputs.count || '2' }}
+          CATEGORY: ${{ github.event.inputs.category || 'finance' }}
+        run: |
+          case "$CATEGORY" in finance) TOPIC=trading ;; *) TOPIC="$CATEGORY" ;; esac
+          python -m aisocial topics -n "$COUNT" --topic "$TOPIC" | tee topics.txt
+          { echo '### Next topics'; echo '```'; cat topics.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+
       - name: Make videos
+        if: github.event.inputs.topics_only != 'true'
         env:
           COUNT: ${{ github.event.inputs.count || '2' }}
           CATEGORY: ${{ github.event.inputs.category || 'finance' }}
@@ -74,7 +89,7 @@ jobs:
           python -m aisocial daily -n "$COUNT" --topic "$TOPIC"
 
       - name: Upload to YouTube Studio as private drafts
-        if: github.event_name == 'schedule' || github.event.inputs.upload == 'true'
+        if: github.event.inputs.topics_only != 'true' && (github.event_name == 'schedule' || github.event.inputs.upload == 'true')
         run: |
           if [ -z "$YOUTUBE_REFRESH_TOKEN" ]; then
             echo "::warning::YouTube secrets not set yet: videos are only in the run's downloads."
@@ -82,8 +97,34 @@ jobs:
           fi
           python -m scheduler run --drafts --all-pending
 
+      - name: Remember the topics used
+        if: always() && hashFiles('output/topics-run.json') != ''
+        env:
+          BRANCH: ${{ github.ref_name }}
+        run: |
+          python - <<'PY' >> "$GITHUB_STEP_SUMMARY"
+          import json
+          print("### Topics used")
+          for e in json.load(open("output/topics-run.json")):
+              print(f"- **{e['source']}** ({e['topic']} / {e['playlist']}): {e['idea']}")
+          PY
+          git config user.name "github-actions[bot]"
+          git config user.email "41898188+github-actions[bot]@users.noreply.github.com"
+          # Re-apply on the latest copy, so edits made to the topic list during the run are kept.
+          for attempt in 1 2 3 4; do
+            git fetch -q origin "$BRANCH"
+            git reset -q --hard "origin/$BRANCH"
+            python -m aisocial topics --apply output/topics-run.json
+            git add topics/
+            git diff --cached --quiet && exit 0
+            git commit -q -m "Record topics used by daily run ${{ github.run_number }}"
+            git push -q origin "HEAD:$BRANCH" && exit 0
+            sleep $((attempt * 5))
+          done
+          echo "::warning::Couldn't save topics/used.json; tomorrow's run may repeat a topic."
+
       - name: Keep the videos as a download (14 days)
-        if: always()
+        if: always() && github.event.inputs.topics_only != 'true'
         uses: actions/upload-artifact@v4
         with:
           name: videos-${{ github.run_number }}

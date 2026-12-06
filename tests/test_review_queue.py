@@ -70,6 +70,15 @@ class StoreTests(unittest.TestCase):
         item = self.store.reopen("v1")
         self.assertEqual((item["status"], item["video_id"]), ("pending", "abc123"))
 
+    def test_brand_guideline_warnings(self):
+        self.store.add("t1", title="T", topic="trading", script="A risk-free trade with guaranteed gains",
+                       description="Not financial advice.", sources=["https://example.com"])
+        w = self.store.get("t1")["warnings"]
+        self.assertTrue(any("risk-free" in x and "guaranteed" in x for x in w))
+        self.assertFalse(any("disclaimer" in x or "sources" in x for x in w))
+        self.store.add("p1", title="T", topic="personality", script="Small habits")
+        self.assertEqual(self.store.get("p1")["warnings"], ["No video file found in the folder"])
+
     def test_bad_ids_and_fields(self):
         for bad in ("../etc", "", "a/b", ".hidden"):
             with self.assertRaises(NotFound):

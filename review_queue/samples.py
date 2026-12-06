@@ -3,30 +3,32 @@
 from .store import Store
 
 SAMPLES = [
-    dict(id="2026-12-06-emergency-fund", topic="finance", playlist="Money Basics",
-         title="Why You Need an Emergency Fund (and How Big It Should Be)",
-         description="A 60-second guide to emergency funds: what they are, how many months to save, "
-                     "and where to keep them.\n\nDisclaimer: educational only, not financial advice.",
-         tags=["personal finance", "emergency fund", "saving money", "money tips"],
-         script="Most people are one surprise bill away from debt. An emergency fund fixes that.\n\n"
-                "Aim for three to six months of essential expenses. Keep it in a high-yield savings "
-                "account, separate from your spending money, so it is easy to reach but hard to raid.\n\n"
-                "Start small: even one month is a big win. Follow for more money basics."),
-    dict(id="2026-12-06-sleep-and-focus", topic="health", playlist="Everyday Health",
-         title="3 Sleep Habits That Improve Focus",
-         description="Simple, evidence-based sleep habits for sharper focus during the day.",
-         tags=["sleep", "health tips", "focus", "#wellness"],
-         script="Struggling to focus? Your sleep might be the reason.\n\n"
-                "One: keep the same wake-up time, even on weekends. Two: get daylight in the first hour "
-                "after waking. Three: stop caffeine eight hours before bed.\n\n"
-                "Small changes, big difference. Save this for tonight."),
-    dict(id="2026-12-06-compound-interest", topic="finance", playlist="Money Basics",
-         title="",
-         description="Compound interest explained in under a minute.",
-         tags=["investing", "compound interest"],
-         script="If you invest 200 dollars a month from age 25, you could have far more at 65 than "
-                "someone who starts at 35 with double the amount. That is compound interest.\n\n"
-                "Time in the market matters more than timing the market."),
+    dict(id="2026-12-06-200-day-average", topic="trading", playlist="Market Concepts", format="short",
+         title="Why Smart Investors Watch the 200-Day Moving Average",
+         description="What the 200-day moving average is, why big funds watch it, and how to read it "
+                     "without overreacting.\n\nDisclaimer: educational only, not financial advice.",
+         tags=["stock market", "moving average", "technical analysis", "investing"],
+         sources=["https://www.investopedia.com/terms/m/movingaverage.asp"],
+         script="One line on the chart gets more attention from big investors than almost any other.\n\n"
+                "The 200-day moving average is the average closing price over the last 200 trading days. "
+                "When price is above it, the long-term trend is usually up. Below it, caution.\n\n"
+                "It is not a signal on its own. It is context. Follow for more market concepts."),
+    dict(id="2026-12-06-walk-30-minutes", topic="health", playlist="Health After 40", format="short",
+         title="What Happens to Your Body When You Walk 30 Minutes Every Day",
+         description="Why a daily 30-minute walk is one of the best habits after 40.",
+         tags=["health after 40", "walking", "heart health", "#longevity"],
+         script="Thirty minutes. No gym. Here is what a daily walk does after 40.\n\n"
+                "Your heart gets stronger and your resting blood pressure tends to drop. Walking after "
+                "meals helps keep blood sugar steady. And it is a miracle for your mood.\n\n"
+                "Start with ten minutes after dinner. Follow for more health after 40."),
+    dict(id="2026-12-06-one-percent-rule", topic="personality", playlist="Discipline & Growth",
+         format="short", title="",
+         description="Why small daily improvements beat big bursts of motivation.",
+         tags=["discipline", "habits", "self improvement"],
+         script="Motivation fades. Systems stay.\n\n"
+                "Get one percent better each day and in a year you are not 365 percent better. You are "
+                "about 37 times better. That is the power of compounding habits.\n\n"
+                "Pick one tiny habit today. Follow for more on discipline and growth."),
 ]
 
 

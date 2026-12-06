@@ -33,7 +33,9 @@ def main(argv=None) -> int:
     a.add_argument("--script", required=True, help="script text, or @path/to/script.txt")
     a.add_argument("--description", default="", help="text, or @path/to/file.txt")
     a.add_argument("--tags", default="", help="comma separated")
-    a.add_argument("--topic", default="", help="e.g. finance, health")
+    a.add_argument("--topic", default="", help="trading, health or personality")
+    a.add_argument("--format", default="", choices=["", "short", "long"])
+    a.add_argument("--source", action="append", default=[], help="a source URL or citation; repeat for more")
     a.add_argument("--playlist", default="")
     a.add_argument("--video", help="path to the rendered video file")
 
@@ -58,7 +60,8 @@ def main(argv=None) -> int:
         elif args.cmd == "add":
             item = store.add(args.id, title=args.title, script=text(args.script),
                              description=text(args.description), tags=args.tags,
-                             topic=args.topic, playlist=args.playlist, video=args.video)
+                             topic=args.topic, playlist=args.playlist, video=args.video,
+                             sources=args.source, format=args.format)
             print(f"Added '{item['id']}' to the review queue")
         elif args.cmd == "list":
             json.dump(store.list(args.status), sys.stdout, indent=2, ensure_ascii=False)

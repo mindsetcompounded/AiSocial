@@ -24,11 +24,19 @@ from pathlib import Path
 STATUSES = ("pending", "approved", "rejected", "uploaded", "failed")
 VIDEO_EXTS = (".mp4", ".mov", ".webm", ".m4v")
 EDITABLE = ("title", "description", "tags", "script", "playlist")
+# Optional keys the pipeline may add: sources (list of URLs or citations), format ("short" or "long").
 ID_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_-]{0,99}$")
 
 # Limits taken from YouTube's documented upload limits (title 100 chars,
 # description 5000 chars, tags 500 chars total). GUESS: YouTube is channel #1.
 LIMITS = {"title": 100, "description": 5000, "tags_total": 500}
+
+
+# Pillars: trading/finance, health (40+), personality. Trading and health need a
+# disclaimer and sources; the brand guidelines rule out guaranteed returns and hype.
+ADVICE_TOPICS = ("trading", "finance", "health")
+HYPE_PHRASES = ("guaranteed", "guarantee you", "risk-free", "risk free", "can't lose",
+                "cannot lose", "get rich", "100% safe", "miracle", "cure ", "cures ")
 
 
 class NotFound(Exception):
@@ -69,10 +77,17 @@ def warnings_for(item: dict) -> list[str]:
         w.append(f"Tags are over {LIMITS['tags_total']} characters in total")
     if not item.get("video_file"):
         w.append("No video file found in the folder")
-    if item.get("topic") in ("finance", "health") and "disclaimer" not in (
-        item.get("description", "") + item.get("script", "")
-    ).lower():
-        w.append(f"{item['topic'].title()} video with no disclaimer in script or description")
+    text = (item.get("description", "") + " " + item.get("script", "")).lower()
+    topic = (item.get("topic") or "").lower()
+    if topic in ADVICE_TOPICS and "disclaimer" not in text and "not financial advice" not in text \
+            and "not medical advice" not in text:
+        w.append(f"{topic.title()} video with no disclaimer in script or description")
+    hype = [p for p in HYPE_PHRASES if p in text]
+    if hype:
+        # Brand guideline: no guaranteed returns or miracle claims.
+        w.append("Check wording: " + ", ".join(f'"{p}"' for p in hype))
+    if topic in ADVICE_TOPICS and not item.get("sources"):
+        w.append("No sources listed for fact-checking")
     return w
 
 
@@ -104,6 +119,7 @@ class Store:
         item["id"] = video_id
         item.setdefault("status", "pending")
         item.setdefault("tags", [])
+        item.setdefault("sources", [])
         for k in ("title", "description", "script", "topic", "playlist"):
             item.setdefault(k, "")
         vp = self.video_path(video_id)
@@ -186,7 +202,8 @@ class Store:
 
     # -- enqueue (used by the video pipeline) ------------------------------
     def add(self, video_id: str, *, title: str, script: str, description: str = "",
-            tags=None, topic: str = "", playlist: str = "", video: str | None = None) -> dict:
+            tags=None, topic: str = "", playlist: str = "", video: str | None = None,
+            sources=None, format: str = "") -> dict:
         if not ID_RE.match(video_id):
             raise InvalidInput("id may only use letters, numbers, '-' and '_'")
         d = self.root / video_id
@@ -201,7 +218,7 @@ class Store:
         item = {
             "title": title, "description": description, "script": script,
             "tags": _clean_tags(tags or []), "topic": topic, "playlist": playlist,
-            "status": "pending", "created_at": _now(),
+            "sources": list(sources or []), "format": format, "status": "pending", "created_at": _now(),
         }
         (d / "item.json").write_text(json.dumps(item, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
         return self.get(video_id)

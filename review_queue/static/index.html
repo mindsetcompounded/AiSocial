@@ -36,7 +36,12 @@
   section.detail { padding: 20px 28px 120px; max-width: 1100px; }
   .cols { display: grid; grid-template-columns: minmax(220px, 340px) 1fr; gap: 28px; align-items: start; }
   .video { background: #000; border-radius: 10px; overflow: hidden; aspect-ratio: 9/16; display: grid; place-items: center; color: #aaa; font-size: 14px; position: sticky; top: 77px; }
+  .video.wide { aspect-ratio: 16/9; }
+  .cols.wide { grid-template-columns: 1fr; }
+  .cols.wide .video { position: static; }
   .video video { width: 100%; height: 100%; object-fit: contain; }
+  .sources { margin: 0; padding-left: 18px; font-size: 14px; word-break: break-all; }
+  .sources a { color: var(--accent); }
   label { display: block; font-size: 13px; font-weight: 600; color: var(--muted); margin: 16px 0 4px; }
   label .c { font-weight: 400; float: right; font-variant-numeric: tabular-nums; }
   label .c.over { color: var(--bad); font-weight: 600; }
@@ -98,7 +103,9 @@ let status = "pending", items = [], counts = {}, selected = null, dirty = false;
 
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-const when = (iso) => iso ? new Date(iso).toLocaleString([], { dateStyle: "medium", timeStyle: "short" }) : "";
+// The channel runs on Central Time.
+const TZ = "America/Chicago";
+const when = (iso) => iso ? new Date(iso).toLocaleString("en-US", { dateStyle: "medium", timeStyle: "short", timeZone: TZ }) + " CT" : "";
 
 function toast(msg) { const t = $("toast"); t.textContent = msg; t.classList.add("show"); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove("show"), 2200); }
 
@@ -144,14 +151,15 @@ function select(id) {
   const i = selected, ro = i.status !== "pending" ? "readonly" : "";
   const tags = i.tags.join(", ");
   d.innerHTML = `
-    <div class="cols">
-      <div class="video">${i.video_file
+    <div class="cols ${i.format === "long" ? "wide" : ""}">
+      <div class="video ${i.format === "long" ? "wide" : ""}">${i.video_file
         ? `<video src="/media/${encodeURIComponent(i.id)}" controls preload="metadata" playsinline></video>`
         : "No video file yet"}</div>
       <div>
         <div class="meta">
           <span class="pill ${i.status}">${i.status}</span>
           ${i.topic ? `<span class="pill">${esc(i.topic)}</span>` : ""}
+          ${i.format ? `<span class="pill">${i.format === "long" ? "Long-form" : "Short"}</span>` : ""}
           ${i.playlist ? `<span class="pill">Playlist: ${esc(i.playlist)}</span>` : ""}
           <span class="pill">Added ${esc(when(i.created_at))}</span>
         </div>
@@ -168,6 +176,8 @@ function select(id) {
         <input type="text" id="f-tags" value="${esc(tags)}" ${ro}>
         <label>Script</label>
         <div class="script">${esc(i.script) || "<em>No script</em>"}</div>
+        ${i.sources.length ? `<label>Sources</label><ul class="sources">${i.sources.map((u) =>
+          /^https?:\/\//.test(u) ? `<li><a href="${esc(u)}" target="_blank" rel="noopener noreferrer">${esc(u)}</a></li>` : `<li>${esc(u)}</li>`).join("")}</ul>` : ""}
       </div>
     </div>`;
   for (const f of ["title", "description", "tags"]) {
@@ -178,6 +188,11 @@ function select(id) {
     });
   }
   $("reopen")?.addEventListener("click", () => act("reopen"));
+  // Long-form (16:9) and Shorts (9:16) both fit: follow the real video shape.
+  d.querySelector("video")?.addEventListener("loadedmetadata", (e) => {
+    const v = e.target, wide = v.videoWidth > v.videoHeight;
+    v.parentElement.classList.toggle("wide", wide); d.querySelector(".cols").classList.toggle("wide", wide);
+  });
 }
 
 function edits() {

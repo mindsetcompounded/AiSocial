@@ -1,6 +1,7 @@
 # AISocial
 
-Faceless, automated social videos (finance, health and more): AI script, AI voice,
+Knowledge. Discipline. Growth. A faceless educational video brand (trading, health 40+,
+personality development): AI script, AI voice,
 stock footage and a scheduler, with a quick human review before anything is posted.
 
 ## Review queue
@@ -23,27 +24,34 @@ Keyboard: `J`/`K` next and previous, `A` approve, `R` reject (type the reason, t
 Each video is a folder under `data/queue/` (change it with `--dir` or `REVIEW_QUEUE_DIR`):
 
 ```
-data/queue/2026-12-06-emergency-fund/
+data/queue/2026-12-06-200-day-average/
     video.mp4
-    item.json   # title, description, script, tags, topic, playlist, status
+    item.json   # title, description, script, tags, topic, playlist, sources, format, status
 ```
 
 The video pipeline can add one with:
 
 ```bash
-python -m review_queue add 2026-12-06-emergency-fund \
-  --title "Why You Need an Emergency Fund" \
+python -m review_queue add 2026-12-06-200-day-average \
+  --title "Why Smart Investors Watch the 200-Day Moving Average" \
   --script @out/script.txt --description @out/description.txt \
-  --tags "personal finance, saving money" --topic finance \
-  --playlist "Money Basics" --video out/final.mp4
+  --tags "stock market, investing" --topic trading --format short \
+  --source https://www.investopedia.com/terms/m/movingaverage.asp \
+  --playlist "Market Concepts" --video out/final.mp4
 ```
 
 The scheduler reads approved items with `python -m review_queue list --status approved`
 (JSON), or straight from the `item.json` files. Rejected items keep the reviewer's
 note and a history of decisions.
 
-The page also flags soft warnings: an empty or too-long title, description or tags
-(YouTube limits), a missing video file, and finance or health videos with no disclaimer.
+Topics follow the three pillars: `trading`, `health`, `personality`. The page flags
+soft warnings (they never block approval): an empty or too-long title, description or
+tags (YouTube limits), a missing video file, trading or health videos with no disclaimer
+or no sources, and hype wording the brand rules out ("guaranteed", "risk-free",
+"miracle" and similar). Times are shown in Central Time. Shorts (9:16) and long-form
+(16:9) videos both display at their real shape.
+
+The upload scheduler writes back `uploaded` or `failed`; those have their own tabs.
 
 ### Tests
 

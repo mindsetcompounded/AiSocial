@@ -1,0 +1,104 @@
+# Channel settings. Values marked GUESS are placeholders: change them to suit you.
+
+channel:
+  name: "Mindset Compounded"
+  tagline: "Knowledge. Discipline. Growth."
+  watermark: "MINDSET COMPOUNDED"  # small brand tag on every video; empty to hide
+  language: en-US
+  timezone: America/Chicago
+  audience: "Adults 25-55 in the US; health content aimed at people 40+."
+  format: short                   # short = 9:16 vertical, 30-90s (Shorts/Reels/TikTok)
+                                  # long  = 16:9 horizontal, 5-12 min
+  target_seconds: 55              # GUESS: spoken length the script aims for
+  disclaimer:
+    trading: "Educational only, not financial advice. Trading involves risk."
+    health: "Educational only, not medical advice. Talk to your doctor before making changes."
+    personality: ""
+
+# How often each pillar gets picked. Weights, they don't need to add to 1.
+topic_mix:
+  trading: 0.40                   # GUESS: trading & financial intelligence
+  health: 0.35                    # GUESS: health & wellness 40+
+  personality: 0.25               # GUESS: personality development & mental growth
+
+# Playlists: each video belongs to one. Ideas are seeds for the script writer;
+# when a playlist runs out of ideas the writer invents one in the same theme.
+playlists:
+  trading:
+    - name: "Market Mechanics"
+      ideas:
+        - "Why smart investors watch the 200-day moving average"
+        - "Why semiconductor stocks move together, and how sector rotation works"
+        - "What institutional money flows are and why they matter"
+    - name: "Options & ETFs Explained"
+      ideas:
+        - "Covered calls: how options income works, and its real risks"
+        - "Why leveraged ETFs lose value in choppy markets"
+    - name: "Trading Psychology"
+      ideas:
+        - "Why most traders cut winners early and hold losers too long"
+        - "Position sizing: the risk rule that keeps traders in the game"
+  health:
+    - name: "Strong After 40"
+      ideas:
+        - "Why muscle matters more after 40"
+        - "What happens to your body when you walk 30 minutes every day"
+    - name: "Metabolic Health"
+      ideas:
+        - "Blood sugar spikes explained simply"
+        - "Triglycerides: the cholesterol number people ignore"
+    - name: "Sleep & Longevity"
+      ideas:
+        - "Why sleep timing matters as much as sleep length"
+        - "What alcohol actually does to your sleep"
+  personality:
+    - name: "Discipline Over Motivation"
+      ideas:
+        - "The 1% rule: why small daily improvements change your life"
+        - "Why motivation fades and discipline doesn't"
+    - name: "Leadership & Mindset"
+      ideas:
+        - "How good leaders make decisions under uncertainty"
+        - "Emotional intelligence: the skill that outlasts IQ"
+
+llm:
+  model: claude-opus-5-5
+  effort: medium                  # low | medium | high
+
+voice:
+  provider: kokoro                # kokoro (free, runs on your computer) | edge (free, online) | elevenlabs (paid)
+  kokoro_voice: am_michael        # GUESS: mature US male. Others: am_fenrir, am_onyx, am_adam
+  kokoro_speed: 0.95              # a touch slower than default: calm, unhurried
+  kokoro_model_dir: models        # model downloads here on first run (~350 MB)
+  edge_voice: en-US-ChristopherNeural
+  rate: "-5%"
+  elevenlabs_voice_id: ""         # needed only for elevenlabs
+
+# Look of each pillar: motion (cinematic motion graphics), sketch (pencil-drawn),
+# or footage (Pexels stock clips; needs PEXELS_API_KEY).
+styles:
+  trading: motion
+  health: motion
+  personality: sketch
+
+footage:
+  provider: pexels
+  clips_per_video: 6
+  min_clip_seconds: 4
+
+captions:
+  words_per_caption: 3
+  font: "Montserrat"            # bundled in assets/fonts
+  font_size: 17                   # in subtitle units, scaled to the video height
+  primary_colour: "&H00FFFFFF"    # white (ASS &HAABBGGRR)
+  outline_colour: "&H00000000"    # black outline
+  position: lower_middle          # lower_middle | middle
+  margin_bottom: 44               # keeps captions above the app's buttons/title area
+
+daily:
+  videos_per_run: 2               # GUESS: 1-2 Shorts a day per the plan
+
+output_dir: output
+# Finished videos are also copied here for the review queue app
+# (python -m review_queue). Remove this line to skip.
+review_queue_dir: data/queue

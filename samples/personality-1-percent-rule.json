@@ -1,0 +1,124 @@
+{
+  "_meta": {
+    "topic": "personality",
+    "playlist": "Discipline Over Motivation",
+    "idea": "The 1% rule: why small daily improvements change your life"
+  },
+  "title": "The 1% Rule: Small Daily Improvements Change Your Life",
+  "hook": "What if getting just one percent better each day changed everything?",
+  "scenes": [
+    {
+      "narration": "Here's the math. Improve by one percent a day, and after a year you're nearly thirty-eight times better.",
+      "visual": {
+        "kind": "stat",
+        "headline": "1% better every day",
+        "value": "37.8x",
+        "items": [
+          "after one year"
+        ],
+        "numbers": [],
+        "note": "1.01 to the power of 365"
+      },
+      "footage_query": "sunrise"
+    },
+    {
+      "narration": "Get one percent worse each day, and you end up close to zero.",
+      "visual": {
+        "kind": "bars",
+        "headline": "After 365 days",
+        "value": "",
+        "items": [
+          "1% better",
+          "1% worse"
+        ],
+        "numbers": [
+          37.8,
+          0.03
+        ],
+        "note": ""
+      },
+      "footage_query": "road"
+    },
+    {
+      "narration": "Real life isn't that neat. But the lesson holds. Small actions, repeated, compound over time.",
+      "visual": {
+        "kind": "line_chart",
+        "headline": "Small gains compound",
+        "value": "",
+        "items": [],
+        "numbers": [
+          1.0,
+          1.16,
+          1.35,
+          1.56,
+          1.82,
+          2.11,
+          2.45,
+          2.84,
+          3.3,
+          3.83,
+          4.45,
+          5.16,
+          6.0,
+          6.96,
+          8.08,
+          9.38,
+          10.89,
+          12.65,
+          14.68,
+          17.04,
+          19.79,
+          22.97,
+          26.67,
+          30.97,
+          35.95
+        ],
+        "note": "Illustrative: 1% a day"
+      },
+      "footage_query": "notebook writing"
+    },
+    {
+      "narration": "That's why discipline beats motivation. Motivation is a feeling that comes and goes. Discipline is a system you show up for.",
+      "visual": {
+        "kind": "compare",
+        "headline": "What actually lasts",
+        "value": "",
+        "items": [
+          "Motivation",
+          "Discipline",
+          "A feeling",
+          "A system"
+        ],
+        "numbers": [],
+        "note": ""
+      },
+      "footage_query": "running at dawn"
+    },
+    {
+      "narration": "So pick one tiny habit. Ten pushups. One page. Five minutes of planning. Then protect it every single day.",
+      "visual": {
+        "kind": "list",
+        "headline": "Start tiny",
+        "value": "",
+        "items": [
+          "10 pushups",
+          "1 page a day",
+          "5 minutes of planning"
+        ],
+        "numbers": [],
+        "note": ""
+      },
+      "footage_query": "desk planner"
+    }
+  ],
+  "call_to_action": "Small steps, every day. Follow Mindset Compounded for more on discipline and growth.",
+  "description": "The math behind getting 1% better every day, and how to turn it into a habit.",
+  "hashtags": [
+    "discipline",
+    "selfimprovement",
+    "habits",
+    "growthmindset",
+    "motivation",
+    "productivity"
+  ]
+}

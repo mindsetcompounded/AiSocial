@@ -229,3 +229,13 @@ def test_live_label_rejected_without_live_data():
     p.key_numbers.numbers_kind = "live"
     problems, _ = rules.check_package(p, _plan())
     assert any("live" in x for x in problems)
+
+
+def test_parse_package_accepts_fenced_json_and_rejects_bad():
+    import json
+    import pytest
+    from aisocial.director import parse_package
+    data = json.loads(Path("samples/options-csp-demo.json").read_text())
+    assert parse_package("```json\n" + json.dumps(data) + "\n```").titles
+    with pytest.raises(ValueError):
+        parse_package('{"titles": 1}')

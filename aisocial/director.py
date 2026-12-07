@@ -196,40 +196,76 @@ def user_message(plan: Plan) -> str:
             + json.dumps(data, indent=1, default=str) + "\n```")
 
 
-def _call(client, model, effort, system, messages) -> VideoPackage:
+def _schema_text() -> str:
+    """The package's JSON schema, given to Claude as text.
+
+    Strict structured output can't be used: the package schema is too big for the API's
+    grammar compiler ("compiled grammar is too large"), so Claude writes plain JSON and
+    pydantic checks it here."""
+    return json.dumps(VideoPackage.model_json_schema(), separators=(",", ":"))
+
+
+def _extract_json(text: str) -> str:
+    text = text.strip()
+    if text.startswith("```"):
+        text = text.split("\n", 1)[1] if "\n" in text else text[3:]
+        if text.rstrip().endswith("```"):
+            text = text.rstrip()[:-3]
+    start, end = text.find("{"), text.rfind("}")
+    if start == -1 or end < start:
+        raise ValueError("no JSON object in the reply")
+    return text[start:end + 1]
+
+
+def _call(client, model, effort, system, messages) -> str:
     # Long output (a 6-12 minute script): stream so the request never hits the HTTP timeout.
     # Server-side fallback re-runs a declined request on another model instead of failing.
     with client.beta.messages.stream(
         model=model, max_tokens=64000, system=system, messages=messages,
-        output_format=VideoPackage, output_config={"effort": effort},
+        output_config={"effort": effort},
         betas=["server-side-fallback-2026-07-01"], fallbacks="default",
     ) as stream:
         response = stream.get_final_message()
     if response.stop_reason == "refusal":
         raise RuntimeError(f"Package request was declined: {getattr(response, 'stop_details', '')}")
-    if response.parsed_output is None:
+    text = "".join(b.text for b in response.content if getattr(b, "type", "") == "text")
+    if not text.strip():
         raise RuntimeError(f"No package returned (stop_reason={response.stop_reason})")
-    return response.parsed_output
+    if response.stop_reason == "max_tokens":
+        raise RuntimeError("Package reply was cut off at the token limit")
+    return text
+
+
+def parse_package(text: str) -> VideoPackage:
+    """Raises ValueError (pydantic's ValidationError is one) when the reply isn't a valid package."""
+    return VideoPackage.model_validate_json(_extract_json(text))
 
 
 def write_package(plan: Plan, cfg: dict, settings: dict | None = None, logf=print) -> tuple[VideoPackage, list[str]]:
-    """Returns (package, warnings for the reviewer). Raises if the rules still fail after a retry."""
+    """Returns (package, warnings for the reviewer). Raises if the rules still fail after retries."""
     import anthropic
 
     settings = settings or load_settings()
     client = anthropic.Anthropic()
     llm = cfg.get("director", {}).get("llm", cfg["llm"])
     model, effort = llm.get("model", "claude-opus-5-5"), llm.get("effort", "high")
-    system = system_prompt(settings)
+    system = (system_prompt(settings)
+              + "\n\n# Reply format\nReply with one JSON object and nothing else (no prose, no code fence). "
+                "It must validate against this JSON schema:\n" + _schema_text())
     messages = [{"role": "user", "content": user_message(plan)}]
-    pkg = None
-    for attempt in range(2):
-        pkg = _call(client, model, effort, system, messages)
-        problems, warnings = rules.check_package(pkg, plan)
-        if not problems:
-            return pkg, warnings
+    problems: list[str] = []
+    for attempt in range(3):
+        text = _call(client, model, effort, system, messages)
+        try:
+            pkg = parse_package(text)
+        except ValueError as e:
+            problems = [f"The reply is not valid JSON for the schema: {str(e)[:2000]}"]
+        else:
+            problems, warnings = rules.check_package(pkg, plan)
+            if not problems:
+                return pkg, warnings
         logf(f"   Package check found {len(problems)} problem(s); asking for a fix: {problems}")
-        messages += [{"role": "assistant", "content": pkg.model_dump_json()},
-                     {"role": "user", "content": "Fix these problems and return the whole package again:\n- "
-                                                 + "\n- ".join(problems)}]
-    raise RuntimeError(f"Package still breaks the rules after a retry: {problems}")
+        messages += [{"role": "assistant", "content": text},
+                     {"role": "user", "content": "Fix these problems and return the whole package again, "
+                                                 "as one JSON object only:\n- " + "\n- ".join(problems)}]
+    raise RuntimeError(f"Package still breaks the rules after retries: {problems}")

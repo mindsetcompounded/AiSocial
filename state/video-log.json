@@ -1,0 +1,29 @@
+[
+  {
+    "id": "20261206-181817-wash-sale-rule-for-options-the-december-put-trap",
+    "date": "2026-12-06",
+    "pillar": "taxes_accounts",
+    "format": "mistake_autopsy",
+    "ticker": "QQQ",
+    "theme": "notebook doodles",
+    "palette": "cream and charcoal",
+    "music": "ambient",
+    "camera": "parallax",
+    "transition": "cut",
+    "font": "Caveat",
+    "hook_type": "mistake_warning",
+    "title": "Wash Sale Rule for Options: The December Put Trap",
+    "title_skeleton": "wash sale rule for : the december trap",
+    "opening_line": "Selling a put in December can wipe a tax loss right off this year's return.",
+    "outro_line": "Track the window, know your basis, and I'll see you in the next one.",
+    "original": "A worked year-end wash sale autopsy. It traces a cash-secured put assignment through the full cost basis math (475 minus 6 plus 40 equals 509), shows that the total is the same but lands in different years, then compares the taxable outcome with the IRA outcome where the loss is permanent. It covers backward-window and cross-account triggers and ends with a four-path decision tree.",
+    "summary": "Taxes and accounts slot (Basics playlist): mistake_autopsy on the wash sale rule triggered by a cash-secured put assignment after a December loss sale. QQQ example numbers (buy 520, sell 480, short 475 put for 6.00, assigned day 16, new basis 509), taxable vs IRA outcome, backward-window and cross-account triggers, and a four-path decision tree. Hook: mistake_warning. Look: notebook doodles, cream and charcoal, ambient. Timed to year-end tax-loss season.",
+    "analytics_change": "none (no analytics provided; log empty)",
+    "shorts": [
+      "20261206-181817-wash-sale-rule-for-options-the-december-put-trap-short1",
+      "20261206-181817-wash-sale-rule-for-options-the-december-put-trap-short2",
+      "20261206-181817-wash-sale-rule-for-options-the-december-put-trap-short3"
+    ],
+    "video_id": "OfsCJSLCHeg"
+  }
+]

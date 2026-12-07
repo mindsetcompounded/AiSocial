@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import logging
+import time
 from datetime import datetime, timezone
 
 from .config import Config
@@ -114,8 +115,12 @@ def run_once(cfg: Config, yt, *, dry_run: bool = False, now: datetime | None = N
                                 publish_days=cfg.publish_days, publish_times=cfg.publish_times,
                                 min_lead_hours=cfg.min_lead_hours))
 
+    capped = False  # YouTube's daily upload limit was hit: no point trying more today
     for it in approved:
         name = it.name
+        if capped:
+            summary.append(_defer(it, dry_run, now))
+            continue
         problems = validate(it, set(cfg.topics), cfg.fallback_topic)
         if problems:
             summary.append(_fail(it, "; ".join(problems), dry_run, now))
@@ -148,6 +153,11 @@ def run_once(cfg: Config, yt, *, dry_run: bool = False, now: datetime | None = N
         except Exception as e:  # noqa: BLE001 - record any failure on the item and move on
             if type(e).__name__ == "RefreshError":
                 raise  # sign-in expired: stop the run, the item stays approved
+            if is_upload_limit(e):
+                capped = True
+                log.warning("YouTube's upload limit was reached; leaving %s and the rest for the next run", name)
+                summary.append(_defer(it, dry_run, now))
+                continue
             summary.append(_fail(it, f"upload failed: {e}", dry_run, now))
             continue
         # Save the id at once so a later crash can't cause a duplicate upload.
@@ -173,11 +183,39 @@ def run_once(cfg: Config, yt, *, dry_run: bool = False, now: datetime | None = N
     return summary
 
 
+def is_upload_limit(e: Exception) -> bool:
+    """YouTube's per-channel upload cap ("uploadLimitExceeded"). It resets within a day."""
+    return "uploadLimitExceeded" in str(e)
+
+
+# A playlist made a moment ago often answers 409 SERVICE_UNAVAILABLE at first.
+PLAYLIST_RETRY_DELAYS = (5, 15, 45)
+
+
+def _with_retries(fn, what: str):
+    for delay in (*PLAYLIST_RETRY_DELAYS, None):
+        try:
+            return fn()
+        except Exception as e:  # noqa: BLE001
+            if delay is None:
+                raise
+            log.warning("%s failed (%s); trying again in %ss", what, e, delay)
+            time.sleep(delay)
+
+
+def _defer(it: QueueItem, dry_run: bool, now: datetime) -> dict:
+    reason = "YouTube's daily upload limit was reached; will upload on a later run"
+    if not dry_run:
+        it.data["error"] = reason
+        it.save()  # status stays "approved"
+    return {"item": it.name, "result": "deferred", "detail": reason}
+
+
 def _add_playlist(it: QueueItem, yt, playlists: PlaylistResolver, dry_run: bool) -> dict:
     try:
         pid = playlists.for_item(it)
         if not dry_run:
-            yt.add_to_playlist(pid, it.data["video_id"])
+            _with_retries(lambda: yt.add_to_playlist(pid, it.data["video_id"]), f"Adding {it.name} to a playlist")
             it.data["playlist_id"] = pid
             it.data.pop("playlist_error", None)
             it.save()

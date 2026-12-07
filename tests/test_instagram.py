@@ -197,3 +197,11 @@ def test_tag_for_drops_trailing_dash():
     t = tag_for("20261206-174201-covered-calls-explained-the-income-and-the-hidden-")
     assert t.startswith("ig-20261206-174201-covered-calls") and not t.endswith("-") and len(t) <= 63
     assert not tag_for("a--b c-").endswith("-") and tag_for("a--b c-") == "ig-a-b-c"
+
+
+def test_access_blocked_is_its_own_error_with_trace_id():
+    from instagram.client import AccessBlocked
+    ig = InstagramClient("EAAtoken", session=Session(Resp(400, {"error": {
+        "message": "API access blocked.", "type": "OAuthException", "code": 200, "fbtrace_id": "Abc"}})))
+    with pytest.raises(AccessBlocked, match="fbtrace_id Abc"):
+        ig.me()

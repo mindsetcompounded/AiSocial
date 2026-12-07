@@ -25,5 +25,31 @@
       "20261206-181817-wash-sale-rule-for-options-the-december-put-trap-short3"
     ],
     "video_id": "OfsCJSLCHeg"
+  },
+  {
+    "id": "20261207-050227-selling-options-in-fed-week-read-the-market-regime",
+    "date": "2026-12-07",
+    "pillar": "market_conditions",
+    "format": "market_regime_map",
+    "ticker": "SPY",
+    "theme": "dark trading terminal",
+    "palette": "white and teal",
+    "music": "upbeat electronic",
+    "camera": "pan",
+    "transition": "swipe",
+    "font": "Montserrat",
+    "hook_type": "question",
+    "title": "Selling Options in Fed Week: Read the Market Regime",
+    "title_skeleton": "selling in fed week: read the market regime",
+    "opening_line": "Fed on Wednesday, CPI on Thursday. Which market regime are you actually trading?",
+    "outro_line": "Regime first, expiry day second. Until next time.",
+    "original": "A five-regime map read through trend, breadth, VIX level and term structure, laid over a real Fed-plus-CPI week. It adds a new worked example comparing a put that expires the day before the Fed, a put that expires after CPI, and selling after both events. The example is stress-tested against the historical September 13, 2022 CPI drop. The video closes with the Christmas and New Year holiday expiration calendar.",
+    "summary": "2026-12-07 Market Conditions: market_regime_map on SPY, example numbers only (no live data; nothing labelled live). A five-regime map read through trend, breadth, VIX level and term structure, tied to the published Fed decision on Dec 9 and CPI on Dec 10. The worked example compares a Tuesday 594 put (1 DTE, $0.55) with a Friday 588 put (4 DTE, $1.40) and a sell-after-CPI path, stress-tested against the Sept 13, 2022 CPI drop. Closes with the Christmas and New Year holiday expiry calendar. Hook: question. Opening: 'Fed on Wednesday, CPI on Thursday. Which market regime are you actually trading?' Outro: 'Regime first, expiry day second. Until next time.' Look: dark trading terminal / white and teal / upbeat electronic. Title skeleton: 'selling options in [event] week: read the market regime'.",
+    "analytics_change": "none (no analytics provided)",
+    "shorts": [
+      "20261207-050227-selling-options-in-fed-week-read-the-market-regime-short1",
+      "20261207-050227-selling-options-in-fed-week-read-the-market-regime-short2",
+      "20261207-050227-selling-options-in-fed-week-read-the-market-regime-short3"
+    ]
   }
 ]

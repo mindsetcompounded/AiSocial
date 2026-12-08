@@ -352,7 +352,7 @@ def render_long(pkg: VideoPackage, look: dict, cfg: dict, out_dir: Path, offline
     srt = out_dir / "captions.srt"
     captions.write_srt(chunks, srt)
     ass = work / "captions.ass"
-    ccfg = {**cfg, "captions": {**cfg["captions"], "font_size": 13, "margin_bottom": 16}}
+    ccfg = {**cfg, "captions": {**cfg["captions"], "font_size": 8, "margin_bottom": 16}}  # 60% of 13 (Andy 2026-12-08)
     captions.write_ass(chunks, ass, ccfg, W, H, "sketch" if th["surface"] == "light" else "motion")
     final = out_dir / "video.mp4"
     video.finish(joined, audio, ass, final, work)
@@ -398,7 +398,7 @@ def render_short(pkg: VideoPackage, clip_idx: int, look: dict, cfg: dict, out_di
     render_timeline(segs, joined, W, H)
     chunks = captions.chunk_words(words, cfg["captions"].get("words_per_caption", 3))
     ass = work / "captions.ass"
-    captions.write_ass(chunks, ass, {**cfg, "captions": {**cfg["captions"], "font_size": 19}}, W, H,
+    captions.write_ass(chunks, ass, {**cfg, "captions": {**cfg["captions"], "font_size": 11}}, W, H,
                        "sketch" if th["surface"] == "light" else "motion")
     final = out_dir / "video.mp4"
     video.finish(joined, audio, ass, final, work)

@@ -61,6 +61,8 @@ def load_config(path: str | Path | None = None, channel: str | None = None) -> d
             cfg = merge(cfg, yaml.safe_load(f) or {})
         cfg["_parent"] = parent_name
     cfg["_channel_key"] = channel or "main"
+    from . import brand
+    brand.use_mark(cfg["channel"].get("logo"))
     fmt = cfg["channel"].get("format", "short")
     if fmt not in FORMATS:
         raise ValueError(f"channel.format must be one of {list(FORMATS)}, got {fmt!r}")

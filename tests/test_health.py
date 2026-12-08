@@ -1,0 +1,72 @@
+"""Health Compounded: calendar, schedule and the safety checks on scripts."""
+import datetime as dt
+
+from aisocial import health
+from aisocial.config import load_config
+
+
+def row(fmt="SHORT", code="HRT"):
+    return health.Row(1, "Launch", code, "Heart", fmt, "Blood pressure basics", "Explainer", "BP")
+
+
+def test_calendar_is_clean():
+    rows = health.load_calendar()
+    assert len(rows) == 730
+    assert sum(r.format == "LONG" for r in rows) == 105
+    assert not [r for r in rows if "pregnan" in r.topic.lower()]
+
+
+def test_next_rows_keep_separate_places():
+    rows = health.load_calendar()
+    p = {"next_short": 0, "next_long": 0}
+    s = health.next_rows(rows, p, "SHORT", 2)
+    assert [r.day for r in s] == [1, 2]
+    assert health.next_rows(rows, p, "LONG", 1)[0].day == 6
+    health.advance(p, "SHORT", 2)
+    assert health.next_rows(rows, p, "SHORT", 1)[0].day == 3
+
+
+def test_schedule_waits_for_start_date():
+    cfg = load_config(channel="health")
+    assert cfg["health"]["start_date"] == ""
+    assert health.todays_plan(cfg, dt.date(2026, 12, 9)) == {}
+    cfg["health"]["start_date"] = "2026-12-09"
+    assert health.todays_plan(cfg, dt.date(2026, 12, 8)) == {}
+    assert health.todays_plan(cfg, dt.date(2026, 12, 9)) == {"SHORT": 2, "LONG": 1}   # Wednesday
+    assert health.todays_plan(cfg, dt.date(2026, 12, 10)) == {"SHORT": 2}              # Thursday
+
+
+def test_sample_script_passes_checks():
+    assert health.check_script(health.sample_script(row()), row()) == []
+
+
+def test_checks_catch_rule_breaks():
+    s = health.sample_script(row())
+    s.scenes[0].voiceover = "Take metformin and this tea cures it. 73% of people agree."
+    s.scenes[4].visual.kind = "title"
+    s.disclaimer_spoken = "Thanks for watching."
+    s.facts_used.append("ZZ9")
+    out = " | ".join(health.check_script(s, row()))
+    for want in ("metformin", "cure", "73", "ZZ9", "not medical advice", "alert"):
+        assert want in out, want
+
+
+def test_exercise_and_mood_rules():
+    s = health.sample_script(row(code="MOVE"))
+    out = " | ".join(health.check_script(s, row(code="MOVE")))
+    assert "check with your doctor" in out
+    s = health.sample_script(row())
+    s.scenes[3].voiceover += " Low mood can follow."
+    assert any("988" in p for p in health.check_script(s, row()))
+
+
+def test_prompt_has_rules_and_facts():
+    sp = health.system_prompt()
+    assert "Health Compounded" in sp and "BP2" in sp and "HARD RULES" in sp
+    assert "[A]" not in health.fact_bank()  # every added fact has been checked
+
+
+def test_no_ordering_viewers():
+    s = health.sample_script(row())
+    s.scenes[4].visual.headline = "This is an emergency"
+    assert any("orders the viewer" in p for p in health.check_script(s, row()))

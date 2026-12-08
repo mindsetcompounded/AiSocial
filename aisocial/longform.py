@@ -17,7 +17,7 @@ from typing import Any
 
 from PIL import Image, ImageDraw
 
-from . import captions, video, voice
+from . import brand, captions, video, voice
 from .looks import draw_background, theme as look_theme
 from .motion import FPS, Renderer, ease, fit_font, font, wrap
 from .optmath import key_numbers
@@ -116,6 +116,9 @@ class BrandCards:
         k = ease(t / 0.5)
         f = fit_font(d, self.t, self.watermark, int(self.W * 0.8), 1, int(110 * self.s))
         cy = self.H // 2
+        m = brand.mark(int(min(self.W, self.H) * 0.2))
+        if m:  # logo above the name, fading in with it
+            brand.paste(img, m, self.W / 2 - m.width / 2, cy - f.size * 0.8 - m.height, k)
         w = d.textlength(self.watermark, font=f)
         d.rectangle([self.W / 2 - w / 2 * k, cy + f.size * 0.7, self.W / 2 + w / 2 * k, cy + f.size * 0.7 + 8 * self.s],
                     fill=self.t["accent"])
@@ -170,8 +173,8 @@ class BrandCards:
         for line in wrap(d, DISCLAIMER, fs, int(self.W * 0.9)):
             d.text((self.W / 2, yy), line, font=fs, fill=self.t["muted"], anchor="mt")
             yy += fs.size * 1.25
-        d.text((self.W / 2, int(self.H * 0.045)), self.watermark, font=font(self.t, int(30 * s)),
-               fill=self.t["accent"], anchor="mt")
+        brand.tag(img, d, self.watermark, font(self.t, int(30 * s)), self.t["accent"],
+                  self.W / 2, int(self.H * 0.045))
         return img
 
 

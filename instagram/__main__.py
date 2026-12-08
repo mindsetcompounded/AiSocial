@@ -13,12 +13,18 @@ import sys
 from pathlib import Path
 
 from .caption import build_caption
-from .client import InstagramClient, InstagramError, TokenExpired
+from .client import AccessBlocked, InstagramClient, InstagramError, TokenExpired
 
 CONFIG = Path(__file__).resolve().parent.parent / "config" / "instagram.json"
 TOKEN_HELP = ("Instagram sign-in expired or invalid. In the Meta app dashboard open Use cases > "
               "Customize > API setup with Unified login, click Generate token next to "
               "mindsetcompounded, and paste it into the INSTAGRAM_ACCESS_TOKEN repository secret.")
+
+
+ACCESS_BLOCKED_HELP = ("Meta has blocked this app's API access (a restriction on Meta's side, not "
+                       "an expired token). Nothing was posted. Check the app's dashboard at "
+                       "developers.facebook.com/apps for a restriction or required action, and "
+                       "Account Quality at business.facebook.com for the portfolio and account.")
 
 
 def load_cfg(path=CONFIG) -> dict:
@@ -69,7 +75,8 @@ def main(argv=None) -> int:
     from .poster import WrongAccount, check_account, run_auto
 
     ig = InstagramClient(os.environ.get("INSTAGRAM_ACCESS_TOKEN", ""), cfg.get("graph_version", "v26.0"),
-                         account_id=os.environ.get("INSTAGRAM_ACCOUNT_ID", ""))
+                         account_id=os.environ.get("INSTAGRAM_ACCOUNT_ID", ""),
+                         username=cfg.get("username", ""))
     try:
         if args.cmd == "check":
             check_account(ig, cfg)
@@ -93,6 +100,9 @@ def main(argv=None) -> int:
     except TokenExpired:
         print("::error::" + TOKEN_HELP, file=sys.stderr)
         return 4
+    except AccessBlocked as e:
+        print(f"::error::{ACCESS_BLOCKED_HELP} Meta said: {e}", file=sys.stderr)
+        return 5
     except WrongAccount as e:
         print(f"::error::{e}", file=sys.stderr)
         return 3
@@ -118,6 +128,9 @@ class _DryRunGitHub:
     def host_video(self, item_id, video):
         return None, f"(public link for {video.name})"
 
+    def host_file(self, release_id, path, name, content_type):
+        return f"(public link for {name})"
+
     def remove_release(self, release_id):
         pass
 
@@ -129,7 +142,8 @@ class _DryRunIG:
     def __getattr__(self, name):
         return getattr(self.ig, name)
 
-    def create_reel(self, ig_id, url, caption, share_to_feed=True):
+    def create_reel(self, ig_id, url, caption, share_to_feed=True, cover_url=None, thumb_offset_ms=None):
+        print(f"[dry run] cover: {'cover.jpg' if cover_url else f'frame at {thumb_offset_ms} ms'}")
         print(f"[dry run] would post with caption:\n{caption}\n")
         return "dry-run"
 

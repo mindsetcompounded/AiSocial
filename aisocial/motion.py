@@ -15,6 +15,7 @@ from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
+from . import brand
 from .script import Scene, Visual
 
 FONTS = Path(__file__).resolve().parent.parent / "assets" / "fonts"
@@ -220,8 +221,8 @@ class Renderer:
         getattr(self, f"_{kind}")(img, d, v, t, p, index)
         if self.watermark:
             fw = font(self.t, int(30 * self.s), bold=True)
-            d.text((self.W // 2, int(self.H * 0.045)), self.watermark, font=fw,
-                   fill=self.t["accent"] if self.style == "motion" else self.t["muted"], anchor="mt")
+            brand.tag(img, d, self.watermark, fw, self.t["accent"] if self.style == "motion" else self.t["muted"],
+                      self.W // 2, int(self.H * 0.045))
         self._overlays(img, d, scene, t)
         if v.note:
             f = font(self.t, int(30 * self.s), bold=False)
@@ -237,7 +238,10 @@ class Renderer:
             x = px * self.W
             y = ((py - t * sp) % 1.0) * self.H
             a = 0.35 + 0.25 * math.sin(t * 2 + px * 10)
-            c = tuple(int(bg + (ac - bg) * a) for bg, ac in zip(self.t["bg_bottom"], self.t["accent2"]))
+            tint = self.t["accent"] if self.t.get("surface") == "light" else self.t["accent2"]
+            if self.t.get("surface") == "light":
+                a *= 0.5  # faint on paper
+            c = tuple(int(bg + (ac - bg) * a) for bg, ac in zip(self.t["bg_bottom"], tint))
             rr = r * self.s
             d.ellipse([x - rr, y - rr, x + rr, y + rr], fill=c)
 
@@ -286,7 +290,18 @@ class Renderer:
             shown = v.value
         f = fit_font(d, self.t, v.value + "0", int(self.W * 0.85), 1, int(300 * self.s))
         cy = (y + self.bottom) // 2 - int(40 * self.s)
-        self.text(img, d, (self.W // 2, cy), shown, f, self.t["accent"], reveal=(t - 0.2) / 0.4, anchor="mm")
+        band = getattr(v, "band", "")
+        self.text(img, d, (self.W // 2, cy), shown, f, self._band_colour(band) if band else self.t["accent"],
+                  reveal=(t - 0.2) / 0.4, anchor="mm")
+        if band:  # word label pill under the number (rule: colour always with a word)
+            word = {"green": "NORMAL", "amber": "BORDERLINE", "red": "HIGH"}.get(band.lower(), band.upper())
+            fp = font(self.t, int(40 * self.s))
+            tw = d.textlength(word, font=fp)
+            py = cy - int(f.size * 0.75)
+            if t > 0.8:
+                self._card(img, [self.W / 2 - tw / 2 - 26 * self.s, py - 34 * self.s, self.W / 2 + tw / 2 + 26 * self.s,
+                                 py + 34 * self.s], self._band_colour(band), radius=34 * self.s)
+                d.text((self.W / 2, py), word, font=fp, fill=(255, 255, 255), anchor="mm")
         if self.style == "sketch":  # scribbled circle around the number
             bw = d.textlength(v.value, font=f) / 2 + 60 * self.s
             bh = f.size * 0.75
@@ -435,6 +450,99 @@ class Renderer:
         self.text(img, d, (self.W / 2, cy), "vs", fvs, self.t["muted"], reveal=(t - 1.0) / 0.4, anchor="mm")
 
 
+
+    # ---------- health kinds (green / amber / red bands, myth vs fact, emergency card) ----------
+
+    def _band_colour(self, band: str):
+        b = (band or "").lower()
+        return {"green": self.t.get("good", self.t["accent"]), "amber": self.t.get("amber", (232, 150, 0)),
+                "red": self.t.get("warn", (224, 49, 49))}.get(b, self.t["accent"])
+
+    def _card(self, img, box, fill, alpha=255, radius=None, outline=None):
+        layer = Image.new("RGBA", img.size, (0, 0, 0, 0))
+        ImageDraw.Draw(layer).rounded_rectangle(box, radius=int(radius or 28 * self.s), fill=fill + (alpha,),
+                                                outline=(outline + (255,)) if outline else None,
+                                                width=int(4 * self.s))
+        img.paste(layer, (0, 0), layer)
+
+    def _range(self, img, d, v, t, p, idx):
+        y = self._headline(img, d, v, t, size=84)
+        items = v.items[:4] or ["Normal", "Borderline", "High"]
+        cols = {2: ["green", "red"], 3: ["green", "amber", "red"], 4: ["green", "amber", "red", "red"]}[max(len(items), 2)]
+        space = (self.bottom - y) / len(items)
+        step = max(0.5, (self.dur * 0.6 - 0.5) / len(items))
+        x0, x1 = int(self.W * 0.08), int(self.W * 0.92)
+        for i, item in enumerate(items):
+            ti = t - 0.5 - step * i
+            if ti <= 0:
+                continue
+            k = ease(ti / 0.4)
+            cy = y + space * (i + 0.5)
+            h = min(space * 0.78, 190 * self.s)
+            col = self._band_colour(cols[i])
+            self._card(img, [x0, cy - h / 2, x0 + (x1 - x0) * k, cy + h / 2], col, alpha=int(235 * k))
+            if k > 0.5:
+                f = fit_font(d, self.t, item, int((x1 - x0) * 0.86), 2, int(64 * self.s))
+                lines = wrap(d, item, f, int((x1 - x0) * 0.86))
+                lh = int(f.size * 1.1)
+                for j, line in enumerate(lines):
+                    d.text(((x0 + x1) / 2, cy - len(lines) * lh / 2 + j * lh + lh / 2), line, font=f,
+                           fill=(255, 255, 255), anchor="mm")
+
+    def _myth_fact(self, img, d, v, t, p, idx):
+        y = self._headline(img, d, v, t, size=80)
+        myth, fact = (v.items + ["", ""])[:2]
+        x0, x1 = int(self.W * 0.07), int(self.W * 0.93)
+        gap = 40 * self.s
+        h = (self.bottom - y - gap) / 2
+        half = max(self.dur * 0.4, 1.2)
+        for i, (label, text, col) in enumerate((("MYTH", myth, self.t.get("warn", (224, 49, 49))),
+                                                ("FACT", fact, self.t.get("good", self.t["accent"])))):
+            ti = t - 0.4 - half * i
+            if ti <= 0:
+                continue
+            k = ease(ti / 0.4)
+            top = y + i * (h + gap)
+            self._card(img, [x0, top, x1, top + h], col, alpha=int(40 * k), outline=col)
+            fl = font(self.t, int(48 * self.s))
+            d.text((x0 + 36 * self.s, top + 30 * self.s), label, font=fl, fill=col, anchor="la")
+            if i == 0 and t > 0.4 + half:  # strike through the myth once the fact appears
+                d.line([(x0 + 30 * self.s, top + 58 * self.s), (x0 + 200 * self.s, top + 58 * self.s)],
+                       fill=col, width=int(6 * self.s))
+            f = fit_font(d, self.t, text, int((x1 - x0) * 0.86), 4, int(64 * self.s), bold=(i == 1))
+            lines = wrap(d, text, f, int((x1 - x0) * 0.86))
+            lh = int(f.size * 1.15)
+            ty = top + 110 * self.s
+            for j, line in enumerate(lines):
+                self.text(img, d, (x0 + 36 * self.s, ty + j * lh), line, f, self.t["ink"],
+                          reveal=(ti - 0.2) / 0.4, anchor="la")
+
+    def _alert(self, img, d, v, t, p, idx):
+        red = self.t.get("warn", (224, 49, 49))
+        x0, x1 = int(self.W * 0.06), int(self.W * 0.94)
+        f = fit_font(d, self.t, v.headline or "When to get help", int((x1 - x0) * 0.86), 3, int(96 * self.s))
+        f2 = fit_font(d, self.t, max(v.items or [""], key=len) or " ", int((x1 - x0) * 0.84), 3, int(60 * self.s))
+        need = (len(wrap(d, v.headline or "When to get help", f, int((x1 - x0) * 0.86))) * f.size * 1.12
+                + sum(len(wrap(d, it, f2, int((x1 - x0) * 0.84))) * f2.size * 1.2 + 20 * self.s for it in v.items[:4])
+                + 190 * self.s)
+        mid = (self.top + self.bottom) / 2
+        top, bot = max(self.top, mid - need / 2), min(self.bottom, mid + need / 2)
+        pulse = 0.5 + 0.5 * math.sin(t * 5)
+        self._card(img, [x0, top, x1, bot], red, alpha=235)
+        self._card(img, [x0 - 6 * self.s, top - 6 * self.s, x1 + 6 * self.s, bot + 6 * self.s], red,
+                   alpha=int(60 * pulse), radius=34 * self.s)
+        lines = wrap(d, v.headline or "When to get help", f, int((x1 - x0) * 0.86))
+        lh = int(f.size * 1.12)
+        y = top + 70 * self.s
+        for j, line in enumerate(lines):
+            self.text(img, d, (self.W // 2, y + j * lh), line, f, (255, 255, 255), reveal=t / 0.3, anchor="mt")
+        y += len(lines) * lh + 50 * self.s
+        for i, item in enumerate(v.items[:4]):
+            for line in wrap(d, item, f2, int((x1 - x0) * 0.84)):
+                self.text(img, d, (self.W // 2, y), line, f2, (255, 255, 255), reveal=(t - 0.4 - 0.3 * i) / 0.4,
+                          anchor="mt")
+                y += int(f2.size * 1.2)
+            y += int(20 * self.s)
 
     # ---------- overlays (brand constants: lower third, on-screen text tag) ----------
 
@@ -635,9 +743,9 @@ def _point_at(pts, progress):
 
 
 def render_scenes(scenes: list[Scene], spans: list[float], out: Path, style: str,
-                  width: int, height: int, watermark: str = "") -> None:
-    """Render all scenes into one silent MP4 (no captions, no audio)."""
-    r = Renderer(style, width, height, watermark=watermark)
+                  width: int, height: int, watermark: str = "", look: dict | None = None) -> None:
+    """Render all scenes into one silent MP4 (no captions, no audio). look: looks.theme() result."""
+    r = Renderer(style, width, height, watermark=watermark, look=look)
     proc = subprocess.Popen(
         ["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24",
          "-s", f"{width}x{height}", "-r", str(FPS), "-i", "-",

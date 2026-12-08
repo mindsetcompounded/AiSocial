@@ -229,3 +229,45 @@ def test_live_label_rejected_without_live_data():
     p.key_numbers.numbers_kind = "live"
     problems, _ = rules.check_package(p, _plan())
     assert any("live" in x for x in problems)
+
+
+def test_parse_package_accepts_fenced_json_and_rejects_bad():
+    import json
+    import pytest
+    from aisocial.director import parse_package
+    data = json.loads(Path("samples/options-csp-demo.json").read_text())
+    assert parse_package("```json\n" + json.dumps(data) + "\n```").titles
+    with pytest.raises(ValueError):
+        parse_package('{"titles": 1}')
+
+
+def test_thumbnail_is_1280x720_jpg_under_2mb(tmp_path):
+    from PIL import Image
+    from aisocial.thumbnail import render_thumbnail
+    for theme in ("chalkboard", "blueprint grid"):
+        out = render_thumbnail("Wheel Beats Holding?", {"theme": theme, "palette": "navy and gold"},
+                               tmp_path / f"{theme}.jpg", ticker="QQQ", brand="Mindset Compounded")
+        assert Image.open(out).size == (1280, 720) and out.stat().st_size < 2 * 1024 * 1024
+
+
+def test_reel_cover_is_1080x1920_jpg(tmp_path):
+    from PIL import Image
+    from aisocial.thumbnail import render_cover
+    for theme in ("chalkboard", "blueprint grid"):
+        out = render_cover("Most traders sell covered calls at the wrong strike #shorts",
+                           {"theme": theme, "palette": "navy and gold"}, tmp_path / f"{theme}.jpg",
+                           ticker="SPY", brand="Mindset Compounded")
+        assert Image.open(out).size == (1080, 1920)
+
+
+def test_every_video_gets_topic_tags_plus_two_constant_tags():
+    from aisocial.options_pipeline import short_description, video_tags, with_tags, youtube_description
+    from aisocial.package import VideoPackage
+    pkg = VideoPackage.model_validate_json(Path("samples/options-csp-demo.json").read_text())
+    tags = video_tags(pkg, ["MindsetCompounded", "OptionsTrading"], 12)
+    assert tags[-2:] == ["MindsetCompounded", "OptionsTrading"] and len(tags) >= 5
+    assert len({t.lower() for t in tags}) == len(tags)
+    assert "#OptionsTrading" in youtube_description(pkg, [(0, "Intro")], "d")
+    assert "#MindsetCompounded" in short_description(pkg, "hook", "d")
+    cap = with_tags("Hook line #optionstrading", tags)
+    assert cap.lower().count("#optionstrading") == 1 and "#MindsetCompounded" in cap

@@ -4,7 +4,8 @@ Every video starts from a topic. The daily run picks them in this order:
 
 > **Finance runs:** while `director.enabled` is true in `config/channel.yaml`, finance runs make
 > the options channel's weekly slot videos instead (see docs/options-director.md), so the
-> order below applies to health, personality and mix runs.
+> order below applies to health, personality and mix runs of the Mindset Compounded channel.
+> The Health Compounded channel follows its own 730-day calendar and doesn't use this list.
 
 
 1. **Your topic list**: `topics/my-topics.txt`. Anything you write there is made first, top to

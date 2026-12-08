@@ -23,12 +23,19 @@ class TokenExpired(InstagramError):
     pass
 
 
+class AccessBlocked(InstagramError):
+    """Meta error 200 'API access blocked': Meta has restricted the app or account, not a code bug."""
+
+
 class InstagramClient:
-    def __init__(self, token: str, version: str = "v26.0", session=None, account_id: str = ""):
+    def __init__(self, token: str, version: str = "v26.0", session=None, account_id: str = "",
+                 username: str = ""):
+        """username: the account to post to when one token can see several (one per channel)."""
         if not token:
             raise InstagramError("INSTAGRAM_ACCESS_TOKEN is not set.")
         self.token = token
         self.account_id = account_id
+        self.username = username.lower().lstrip("@")
         self.instagram_login = token.startswith("IG")
         host = "graph.instagram.com" if self.instagram_login else "graph.facebook.com"
         self.base = f"https://{host}/{version}"
@@ -46,8 +53,13 @@ class InstagramClient:
         if r.status_code >= 400 or "error" in data:
             err = data.get("error", {}) if isinstance(data, dict) else {}
             msg = err.get("error_user_msg") or err.get("message") or f"HTTP {r.status_code}"
+            detail = ", ".join(f"{k} {err[k]}" for k in ("code", "error_subcode", "fbtrace_id") if err.get(k))
+            if detail:
+                msg = f"{msg} ({detail})"
             if err.get("code") == 190:  # invalid / expired token
                 raise TokenExpired(msg)
+            if err.get("code") == 200 and "blocked" in str(err.get("message", "")).lower():
+                raise AccessBlocked(msg)
             raise InstagramError(msg)
         return data
 
@@ -60,19 +72,30 @@ class InstagramClient:
             return self.account_id, self._call("GET", self.account_id, fields="username").get("username", "")
         try:  # Unified-login token
             accounts = self._call("GET", "me/assigned_instagram_accounts").get("data", [])
-        except TokenExpired:
+        except (TokenExpired, AccessBlocked):
             raise
         except InstagramError:
             accounts = []
-        if accounts:
-            ig_id = str(accounts[0]["id"])
-            return ig_id, self._call("GET", ig_id, fields="username").get("username", "")
-        # System-user / Facebook-login token: the Instagram account linked to a Facebook Page.
-        pages = self._call("GET", "me/accounts", fields="instagram_business_account{id,username}").get("data", [])
-        for page in pages:
-            ig = page.get("instagram_business_account")
-            if ig:
-                return str(ig["id"]), ig.get("username", "")
+        found = []
+        for a in accounts:
+            ig_id = str(a["id"])
+            found.append((ig_id, a.get("username") or self._call("GET", ig_id, fields="username").get("username", "")))
+        if not found or (self.username and all(n.lower() != self.username for _, n in found)):
+            # System-user / Facebook-login token: the Instagram accounts linked to its Facebook Pages.
+            try:
+                pages = self._call("GET", "me/accounts", fields="instagram_business_account{id,username}").get("data", [])
+            except (TokenExpired, AccessBlocked):
+                raise
+            except InstagramError:
+                pages = []
+            found += [(str(p["instagram_business_account"]["id"]), p["instagram_business_account"].get("username", ""))
+                      for p in pages if p.get("instagram_business_account")]
+        if found:
+            # One token serves every channel's account: take the one this channel posts as.
+            for ig_id, name in found:
+                if self.username and name.lower() == self.username:
+                    return ig_id, name
+            return found[0]
         raise InstagramError("This token can't see any Instagram account. Check the account is assigned "
                              "to it (and linked to the Facebook Page for system-user tokens).")
 
@@ -91,9 +114,14 @@ class InstagramClient:
         except (InstagramError, KeyError, IndexError, ValueError):
             return None
 
-    def create_reel(self, ig_id: str, video_url: str, caption: str, share_to_feed: bool = True) -> str:
+    def create_reel(self, ig_id: str, video_url: str, caption: str, share_to_feed: bool = True,
+                    cover_url: str | None = None, thumb_offset_ms: int | None = None) -> str:
+        """cover_url: a public JPG for the Reel's cover (and grid tile). Without one, thumb_offset_ms
+        picks the frame to use; otherwise Instagram uses the first frame."""
+        extra = {"cover_url": cover_url} if cover_url else (
+            {"thumb_offset": str(thumb_offset_ms)} if thumb_offset_ms is not None else {})
         d = self._call("POST", f"{ig_id}/media", media_type="REELS", video_url=video_url,
-                       caption=caption, share_to_feed="true" if share_to_feed else "false")
+                       caption=caption, share_to_feed="true" if share_to_feed else "false", **extra)
         return d["id"]
 
     def container_status(self, container_id: str) -> tuple[str, str]:

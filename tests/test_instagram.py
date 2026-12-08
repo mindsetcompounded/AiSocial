@@ -80,8 +80,9 @@ class FakeIG:
     def me(self):
         return "42", self.username
 
-    def create_reel(self, ig_id, url, caption, share_to_feed=True):
+    def create_reel(self, ig_id, url, caption, share_to_feed=True, cover_url=None, thumb_offset_ms=None):
         self.created.append(url)
+        self.covers = getattr(self, "covers", []) + [cover_url or thumb_offset_ms]
         return url
 
     def wait_until_ready(self, container, max_minutes=10):
@@ -100,8 +101,8 @@ class FakeGH:
     def __init__(self, folder, posted=()):
         self.folder, self.tags, self.releases = folder, set(posted), []
 
-    def recent_video_artifacts(self, max_age_hours):
-        return [{"name": "videos-1"}]
+    def recent_video_artifacts(self, max_age_hours, prefix="videos-"):
+        return [{"name": prefix + "1"}]
 
     def download_artifact(self, art, dest):
         return self.folder
@@ -122,6 +123,9 @@ class FakeGH:
 
     def remove_release(self, rid):
         self.releases.pop()
+
+    def host_file(self, rid, path, name, ctype):
+        return f"https://github.com/r/releases/download/x/{name}"
 
     def direct_link(self, url):
         return url + "?signed"
@@ -197,3 +201,28 @@ def test_tag_for_drops_trailing_dash():
     t = tag_for("20261206-174201-covered-calls-explained-the-income-and-the-hidden-")
     assert t.startswith("ig-20261206-174201-covered-calls") and not t.endswith("-") and len(t) <= 63
     assert not tag_for("a--b c-").endswith("-") and tag_for("a--b c-") == "ig-a-b-c"
+
+
+def test_access_blocked_is_its_own_error_with_trace_id():
+    from instagram.client import AccessBlocked
+    ig = InstagramClient("EAAtoken", session=Session(Resp(400, {"error": {
+        "message": "API access blocked.", "type": "OAuthException", "code": 200, "fbtrace_id": "Abc"}})))
+    with pytest.raises(AccessBlocked, match="fbtrace_id Abc"):
+        ig.me()
+
+
+def test_cover_jpg_is_sent_as_cover_url(tmp_path):
+    folder = make_run(tmp_path, "a", "b")
+    (folder / "a" / "cover.jpg").write_bytes(b"jpg")
+    ig = FakeIG()
+    run_auto(ig, FakeGH(folder), CFG, "sha", count=2)
+    assert ig.covers == ["https://github.com/r/releases/download/x/cover.jpg", 2500]
+
+
+def test_create_reel_sends_cover_or_frame():
+    s = Session(Resp(200, {"id": "c1"}), Resp(200, {"id": "c2"}))
+    ig = InstagramClient("tok", session=s)
+    ig.create_reel("42", "v", "cap", cover_url="https://x/c.jpg")
+    ig.create_reel("42", "v", "cap", thumb_offset_ms=2500)
+    assert s.calls[0][2]["data"]["cover_url"] == "https://x/c.jpg" and "thumb_offset" not in s.calls[0][2]["data"]
+    assert s.calls[1][2]["data"]["thumb_offset"] == "2500"

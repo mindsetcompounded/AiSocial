@@ -81,6 +81,8 @@ playlists:
 # DIRECTOR_SETTINGS secret. Set enabled: false to go back to the old 2-Shorts-a-day finance videos.
 director:
   enabled: true
+  # Added to every video (YouTube tags + description, Shorts, Instagram caption) after its own topic tags
+  constant_tags: [MindsetCompounded, OptionsTrading]
   # false = no live quotes, option chains or earnings calendar: videos use labelled example numbers
   # and free historical data only. The earnings filter can't be checked, so no current trade is
   # presented; Saturday/Friday earnings slots become evergreen earnings-concept videos.
@@ -96,7 +98,7 @@ llm:
 voice:
   provider: kokoro                # kokoro (free, runs on your computer) | edge (free, online) | elevenlabs (paid)
   kokoro_voice: am_michael        # GUESS: mature US male. Others: am_fenrir, am_onyx, am_adam
-  kokoro_speed: 1.045             # 1.1x the original 0.95 (Andy, 2026-12-06)
+  kokoro_speed: 1.14              # 1.2x the original 0.95 (Andy, 2026-12-07), ~180 words a minute
   kokoro_model_dir: models        # model downloads here on first run (~350 MB)
   edge_voice: en-US-ChristopherNeural
   rate: "-5%"

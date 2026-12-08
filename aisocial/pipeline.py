@@ -80,7 +80,7 @@ def make_video(cfg: dict[str, Any], offline: bool = False, topic: str | None = N
     if style in ("motion", "sketch"):
         log(f"4/5 Drawing {style} visuals...")
         motion.render_scenes(vs.scenes, spans, joined, style, fmt["width"], fmt["height"],
-                             watermark=cfg["channel"].get("watermark", ""))
+                             watermark=cfg["channel"].get("watermark", ""), look=channel_look(cfg, style))
     else:
         log("4/5 Getting stock footage...")
         cache = Path("cache/pexels")
@@ -115,7 +115,7 @@ def make_video(cfg: dict[str, Any], offline: bool = False, topic: str | None = N
         "trend": pick.angle,
         "title": vs.title,
         "description": description,
-        "hashtags": vs.hashtags,
+        "hashtags": with_constant_tags(vs.hashtags, cfg.get("constant_tags") or []),
         "duration_seconds": round(video.probe_duration(final), 2),
         "style": style,
         "voice": cfg["voice"].get("provider"),
@@ -124,6 +124,10 @@ def make_video(cfg: dict[str, Any], offline: bool = False, topic: str | None = N
         "offline_test": offline,
     }
     (out_dir / "metadata.json").write_text(json.dumps(meta, indent=2))
+    if not offline:
+        from .topics import record_idea
+        record_idea(cfg, {"date": meta["created"][:10], "playlist": pick.playlist,
+                          "idea": pick.idea, "title": vs.title})
     if planner is not None and not offline and not script_file:
         planner.record(pick, vs.title)
     queue_dir = cfg.get("review_queue_dir")
@@ -133,6 +137,31 @@ def make_video(cfg: dict[str, Any], offline: bool = False, topic: str | None = N
     log(f"Done: {final}  ({meta['duration_seconds']}s) - review, then run: "
         f"python -m aisocial approve {out_dir}")
     return out_dir
+
+
+def channel_look(cfg: dict[str, Any], style: str) -> dict | None:
+    """A channel's fixed look (channel.look: background + palette) for motion videos, else the default."""
+    look = (cfg.get("channel") or {}).get("look")
+    if not look or style != "motion":
+        return None
+    from .looks import theme
+    return theme(look["background"], look["palette"])
+
+
+def with_constant_tags(tags: list[str], constant: list[str], limit: int = 10) -> list[str]:
+    """The script's own tags, then the channel's constant tags (always kept). No duplicates."""
+    if not constant:
+        return list(tags)
+    clean = lambda t: re.sub(r"[^A-Za-z0-9]", "", str(t))  # noqa: E731
+    const = [clean(t) for t in constant if clean(t)]
+    seen = {t.lower() for t in const}
+    own = []
+    for t in tags:
+        c = clean(t)
+        if c and c.lower() not in seen:
+            seen.add(c.lower())
+            own.append(c)
+    return own[: max(limit - len(const), 0)] + const
 
 
 def _sidecar(script_file: str) -> dict:

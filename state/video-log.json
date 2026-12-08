@@ -1,0 +1,82 @@
+[
+  {
+    "id": "20261206-181817-wash-sale-rule-for-options-the-december-put-trap",
+    "date": "2026-12-06",
+    "pillar": "taxes_accounts",
+    "format": "mistake_autopsy",
+    "ticker": "QQQ",
+    "theme": "notebook doodles",
+    "palette": "cream and charcoal",
+    "music": "ambient",
+    "camera": "parallax",
+    "transition": "cut",
+    "font": "Caveat",
+    "hook_type": "mistake_warning",
+    "title": "Wash Sale Rule for Options: The December Put Trap",
+    "title_skeleton": "wash sale rule for : the december trap",
+    "opening_line": "Selling a put in December can wipe a tax loss right off this year's return.",
+    "outro_line": "Track the window, know your basis, and I'll see you in the next one.",
+    "original": "A worked year-end wash sale autopsy. It traces a cash-secured put assignment through the full cost basis math (475 minus 6 plus 40 equals 509), shows that the total is the same but lands in different years, then compares the taxable outcome with the IRA outcome where the loss is permanent. It covers backward-window and cross-account triggers and ends with a four-path decision tree.",
+    "summary": "Taxes and accounts slot (Basics playlist): mistake_autopsy on the wash sale rule triggered by a cash-secured put assignment after a December loss sale. QQQ example numbers (buy 520, sell 480, short 475 put for 6.00, assigned day 16, new basis 509), taxable vs IRA outcome, backward-window and cross-account triggers, and a four-path decision tree. Hook: mistake_warning. Look: notebook doodles, cream and charcoal, ambient. Timed to year-end tax-loss season.",
+    "analytics_change": "none (no analytics provided; log empty)",
+    "shorts": [
+      "20261206-181817-wash-sale-rule-for-options-the-december-put-trap-short1",
+      "20261206-181817-wash-sale-rule-for-options-the-december-put-trap-short2",
+      "20261206-181817-wash-sale-rule-for-options-the-december-put-trap-short3"
+    ],
+    "video_id": "OfsCJSLCHeg"
+  },
+  {
+    "id": "20261207-050227-selling-options-in-fed-week-read-the-market-regime",
+    "date": "2026-12-07",
+    "pillar": "market_conditions",
+    "format": "market_regime_map",
+    "ticker": "SPY",
+    "theme": "dark trading terminal",
+    "palette": "white and teal",
+    "music": "upbeat electronic",
+    "camera": "pan",
+    "transition": "swipe",
+    "font": "Montserrat",
+    "hook_type": "question",
+    "title": "Selling Options in Fed Week: Read the Market Regime",
+    "title_skeleton": "selling in fed week: read the market regime",
+    "opening_line": "Fed on Wednesday, CPI on Thursday. Which market regime are you actually trading?",
+    "outro_line": "Regime first, expiry day second. Until next time.",
+    "original": "A five-regime map read through trend, breadth, VIX level and term structure, laid over a real Fed-plus-CPI week. It adds a new worked example comparing a put that expires the day before the Fed, a put that expires after CPI, and selling after both events. The example is stress-tested against the historical September 13, 2022 CPI drop. The video closes with the Christmas and New Year holiday expiration calendar.",
+    "summary": "2026-12-07 Market Conditions: market_regime_map on SPY, example numbers only (no live data; nothing labelled live). A five-regime map read through trend, breadth, VIX level and term structure, tied to the published Fed decision on Dec 9 and CPI on Dec 10. The worked example compares a Tuesday 594 put (1 DTE, $0.55) with a Friday 588 put (4 DTE, $1.40) and a sell-after-CPI path, stress-tested against the Sept 13, 2022 CPI drop. Closes with the Christmas and New Year holiday expiry calendar. Hook: question. Opening: 'Fed on Wednesday, CPI on Thursday. Which market regime are you actually trading?' Outro: 'Regime first, expiry day second. Until next time.' Look: dark trading terminal / white and teal / upbeat electronic. Title skeleton: 'selling options in [event] week: read the market regime'.",
+    "analytics_change": "none (no analytics provided)",
+    "shorts": [
+      "20261207-050227-selling-options-in-fed-week-read-the-market-regime-short1",
+      "20261207-050227-selling-options-in-fed-week-read-the-market-regime-short2",
+      "20261207-050227-selling-options-in-fed-week-read-the-market-regime-short3"
+    ]
+  },
+  {
+    "id": "20261208-045259-cash-secured-puts-on-tqqq-which-strike-survives",
+    "date": "2026-12-08",
+    "pillar": "csp",
+    "format": "strike_picker_challenge",
+    "ticker": "TQQQ",
+    "theme": "blueprint grid",
+    "palette": "red/green heat map",
+    "music": "cinematic tension",
+    "camera": "parallax",
+    "transition": "cut",
+    "font": "Montserrat",
+    "hook_type": "quick_quiz",
+    "title": "Cash Secured Puts on TQQQ: Which Strike Survives?",
+    "title_skeleton": "on t: which strike survives?",
+    "opening_line": "Three TQQQ puts, one expiry. Which one would you sell?",
+    "outro_line": "Size for the bad week, then pick your delta. Catch you next time.",
+    "original": "New worked example: three TQQQ cash-secured puts at the same 14 DTE, stress-tested in a flat week, a 15 percent drop and a 25 percent drop. Adds a 'wins erased per bad week' metric, a two-day leverage-decay example after assignment, expiry-day choice around a Fed decision and CPI on back-to-back days, and a tested-put decision tree with defensive-exit prices.",
+    "summary": "2026-12-08 CSP slot. strike_picker_challenge on TQQQ with example numbers ($50, 14 DTE): 47/45/43 puts at 0.30/0.20/0.10 delta, stress-tested flat, down 15% and down 25%; wins-erased metric; two-day leverage-decay example after assignment; Fed Wednesday / CPI Thursday expiry-day framing; tested-put decision tree with defensive-exit prices. Theme blueprint grid, palette red/green heat map, music cinematic tension, hook quick_quiz. Title skeleton 'cash secured puts on : which strike survives?'. Opening: 'Three TQQQ puts, one expiry. Which one would you sell?' Outro: 'Size for the bad week, then pick your delta. Catch you next time.' Revision: removed the word 'guarantee' from the viewer-facing notes in scenes 21 and 22 (now 'Common guideline only'), changed 'frees the cash' to 'releases the cash' in scene 23, and rewrote the roll and close paths in scenes 21 and 22 as descriptions of choices rather than instructions.",
+    "analytics_change": "none (no analytics provided)",
+    "shorts": [
+      "20261208-045259-cash-secured-puts-on-tqqq-which-strike-survives-short1",
+      "20261208-045259-cash-secured-puts-on-tqqq-which-strike-survives-short2",
+      "20261208-045259-cash-secured-puts-on-tqqq-which-strike-survives-short3"
+    ],
+    "video_id": "SGHQ2kd6wh4"
+  }
+]

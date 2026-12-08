@@ -42,17 +42,20 @@ class GitHub:
         return r
 
     # --- the daily videos ---
-    def recent_video_artifacts(self, max_age_hours: float, now: datetime | None = None) -> list[dict]:
+    def recent_video_artifacts(self, max_age_hours: float, now: datetime | None = None,
+                               prefix: str = "videos-") -> list[dict]:
+        """prefix: which channel's run downloads (videos-<n> = Mindset Compounded, health-videos-<n>...)."""
         now = now or datetime.now(timezone.utc)
         data = self._req("GET", "actions/artifacts", params={"per_page": 50}).json()
         out = []
         for a in data.get("artifacts", []):
-            if a.get("expired") or not a.get("name", "").startswith("videos-"):
+            if a.get("expired") or not a.get("name", "").startswith(prefix):
                 continue
             created = datetime.fromisoformat(a["created_at"].replace("Z", "+00:00"))
             if now - created <= timedelta(hours=max_age_hours):
                 out.append(a)
-        return sorted(out, key=lambda a: a["created_at"])  # oldest first: post in the order made
+        # Newest run first, so Instagram keeps up with today's videos instead of a backlog.
+        return sorted(out, key=lambda a: a["created_at"], reverse=True)
 
     def download_artifact(self, artifact: dict, dest: Path) -> Path:
         r = self._req("GET", f"actions/artifacts/{artifact['id']}/zip")
@@ -89,6 +92,14 @@ class GitHub:
             asset = self._req("POST", upload, params={"name": "video.mp4"},
                               headers={"Content-Type": "video/mp4"}, data=f).json()
         return rel["id"], asset["browser_download_url"]
+
+    def host_file(self, release_id: int, path: Path, name: str, content_type: str) -> str:
+        """Add another file (e.g. the cover image) to the temporary release."""
+        rel = self._req("GET", f"releases/{release_id}").json()
+        with open(path, "rb") as f:
+            asset = self._req("POST", rel["upload_url"].split("{")[0], params={"name": name},
+                              headers={"Content-Type": content_type}, data=f).json()
+        return asset["browser_download_url"]
 
     def remove_release(self, release_id: int) -> None:
         self._req("DELETE", f"releases/{release_id}", ok=(204, 404))

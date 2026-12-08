@@ -80,11 +80,16 @@ class InstagramClient:
         for a in accounts:
             ig_id = str(a["id"])
             found.append((ig_id, a.get("username") or self._call("GET", ig_id, fields="username").get("username", "")))
-        if not found:
-            # System-user / Facebook-login token: the Instagram account linked to a Facebook Page.
-            pages = self._call("GET", "me/accounts", fields="instagram_business_account{id,username}").get("data", [])
-            found = [(str(p["instagram_business_account"]["id"]), p["instagram_business_account"].get("username", ""))
-                     for p in pages if p.get("instagram_business_account")]
+        if not found or (self.username and all(n.lower() != self.username for _, n in found)):
+            # System-user / Facebook-login token: the Instagram accounts linked to its Facebook Pages.
+            try:
+                pages = self._call("GET", "me/accounts", fields="instagram_business_account{id,username}").get("data", [])
+            except (TokenExpired, AccessBlocked):
+                raise
+            except InstagramError:
+                pages = []
+            found += [(str(p["instagram_business_account"]["id"]), p["instagram_business_account"].get("username", ""))
+                      for p in pages if p.get("instagram_business_account")]
         if found:
             # One token serves every channel's account: take the one this channel posts as.
             for ig_id, name in found:

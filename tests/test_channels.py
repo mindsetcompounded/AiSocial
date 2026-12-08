@@ -116,3 +116,10 @@ def test_artifacts_by_channel_prefix():
     t = datetime(2026, 12, 8, 11, tzinfo=timezone.utc)
     assert [a["name"] for a in gh.recent_video_artifacts(36, t)] == ["videos-5"]
     assert [a["name"] for a in gh.recent_video_artifacts(36, t, prefix="health-videos-")] == ["health-videos-3"]
+
+
+def test_assigned_list_without_channel_falls_back_to_pages():
+    pages = {"data": [{"instagram_business_account": {"id": "2", "username": "healthcompounded"}}]}
+    s = FakeSession({"me/assigned_instagram_accounts": {"data": [{"id": "1", "username": "mindsetcompounded"}]},
+                     "me/accounts": pages})
+    assert InstagramClient("EAAtoken", session=s, username="healthcompounded").me()[0] == "2"

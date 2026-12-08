@@ -64,3 +64,9 @@ def test_prompt_has_rules_and_facts():
     sp = health.system_prompt()
     assert "Health Compounded" in sp and "BP2" in sp and "HARD RULES" in sp
     assert "[A]" not in health.fact_bank()  # every added fact has been checked
+
+
+def test_no_ordering_viewers():
+    s = health.sample_script(row())
+    s.scenes[4].visual.headline = "This is an emergency"
+    assert any("orders the viewer" in p for p in health.check_script(s, row()))

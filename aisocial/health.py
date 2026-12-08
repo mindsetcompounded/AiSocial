@@ -32,8 +32,11 @@ DISCLAIMER_SCREEN = "General information, not medical advice. Talk to your docto
 DISCLAIMER_DESC = ("For general awareness only, not medical advice. Always consult a qualified health "
                    "professional about your own health. In an emergency call 911 (US/Canada), "
                    "999 (UK) or 112 (India).")
-EMERGENCY_LINE = ("This is an emergency. Call your local emergency number now: 911 in the US and "
+EMERGENCY_LINE = ("If you think it's an emergency, call your local emergency number: 911 in the US and "
                   "Canada, 999 in the UK, 112 in India.")
+# Andy 2026-12-08: inform, don't order. The viewer decides whether to call.
+COMMAND_WORDS = re.compile(r"this is an emergency|call (911|999|112|your local emergency number) now|"
+                           r"you must call|call immediately|immediately call", re.I)
 CRISIS_LINE = ("If you're thinking about harming yourself, you're not alone. Call or text 988 (US, "
                "Canada), call 116 123 (UK) or call 14416 (India), or your local emergency number.")
 
@@ -237,6 +240,10 @@ def check_script(s: HealthScript, row: Row) -> list[str]:
                             "with 911, 999 and 112 (rule 6)")
         if not any(x.visual.kind == "alert" for x in s.scenes):
             problems.append("mentions emergency signs: add an 'alert' scene showing the emergency numbers (rule 6)")
+    m = COMMAND_WORDS.search(spoken + " " + screen)
+    if m:
+        problems.append(f"'{m.group(0)}' orders the viewer: say \"If you think it's an emergency, call...\" "
+                        "and leave the decision to them")
     if MOOD_WORDS.search(spoken) and "988" not in spoken:
         problems.append("mood topic: the spoken script must include the crisis line with 988, 116 123, 14416 (rule 10)")
     if row.pillar_code == "MOVE" or any(x.visual.kind == "footage" and re.search(
@@ -618,9 +625,9 @@ def sample_script(row: Row) -> HealthScript:
         HScene(voiceover="Myth: you'd feel it if your pressure was high. Fact: measuring is the only way to know.",
                visual=v(kind="myth_fact", headline="Myth vs fact",
                         items=["You'd feel high blood pressure", "Measuring is the only way to know"])),
-        HScene(voiceover="180 over 120 with chest pain or trouble speaking is an emergency. Call 911 in the US "
-                         "and Canada, 999 in the UK, 112 in India.",
-               visual=v(kind="alert", headline="This is an emergency",
+        HScene(voiceover="180 over 120 with chest pain or trouble speaking can be an emergency. If you think it "
+                         "is, call your local emergency number: 911 in the US and Canada, 999 in the UK, 112 in India.",
+               visual=v(kind="alert", headline="If you think it's an emergency",
                         items=["Call 911 (US, Canada)", "999 (UK) · 112 (India)"]),
                chapter="When to get help" if long else ""),
         HScene(voiceover="Try one home reading this week, and write it down.",

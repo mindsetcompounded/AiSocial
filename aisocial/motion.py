@@ -519,9 +519,9 @@ class Renderer:
     def _alert(self, img, d, v, t, p, idx):
         red = self.t.get("warn", (224, 49, 49))
         x0, x1 = int(self.W * 0.06), int(self.W * 0.94)
-        f = fit_font(d, self.t, v.headline or "Call for help now", int((x1 - x0) * 0.86), 3, int(96 * self.s))
+        f = fit_font(d, self.t, v.headline or "When to get help", int((x1 - x0) * 0.86), 3, int(96 * self.s))
         f2 = fit_font(d, self.t, max(v.items or [""], key=len) or " ", int((x1 - x0) * 0.84), 3, int(60 * self.s))
-        need = (len(wrap(d, v.headline or "Call for help now", f, int((x1 - x0) * 0.86))) * f.size * 1.12
+        need = (len(wrap(d, v.headline or "When to get help", f, int((x1 - x0) * 0.86))) * f.size * 1.12
                 + sum(len(wrap(d, it, f2, int((x1 - x0) * 0.84))) * f2.size * 1.2 + 20 * self.s for it in v.items[:4])
                 + 190 * self.s)
         mid = (self.top + self.bottom) / 2
@@ -530,7 +530,7 @@ class Renderer:
         self._card(img, [x0, top, x1, bot], red, alpha=235)
         self._card(img, [x0 - 6 * self.s, top - 6 * self.s, x1 + 6 * self.s, bot + 6 * self.s], red,
                    alpha=int(60 * pulse), radius=34 * self.s)
-        lines = wrap(d, v.headline or "Call for help now", f, int((x1 - x0) * 0.86))
+        lines = wrap(d, v.headline or "When to get help", f, int((x1 - x0) * 0.86))
         lh = int(f.size * 1.12)
         y = top + 70 * self.s
         for j, line in enumerate(lines):

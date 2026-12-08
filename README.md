@@ -18,6 +18,7 @@ pipeline (script -> voice -> video)  ->  data/queue/<id>/  ->  review queue (app
 | YouTube upload scheduler | `scheduler/` | [docs/scheduler.md](docs/scheduler.md) |
 | Daily run on GitHub Actions (drafts to YouTube Studio) | `.github/workflows/` | [docs/automation.md](docs/automation.md) |
 | Instagram Reels auto-posting (7 AM, 12 PM, 6 PM Central) | `instagram/` | [docs/instagram.md](docs/instagram.md) |
+| Channels: Mindset Compounded parent + child channels (Health Compounded) | `config/channels/` | [docs/channels.md](docs/channels.md) |
 
 ## Setup
 

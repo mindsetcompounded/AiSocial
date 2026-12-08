@@ -15,8 +15,31 @@ class Pick:
     idea: str | None    # None = let the writer invent one for the playlist
 
 
-def _used_ideas(output_dir: Path) -> set[str]:
-    used = set()
+def idea_log_path(cfg: dict[str, Any]) -> Path | None:
+    """state/<file>: seed ideas already used, committed by the workflow so later runs skip them."""
+    name = cfg.get("idea_log")
+    return Path(__file__).resolve().parent.parent / "state" / name if name else None
+
+
+def load_idea_log(cfg: dict[str, Any]) -> list[dict]:
+    path = idea_log_path(cfg)
+    try:
+        return json.loads(path.read_text(encoding="utf-8")) if path else []
+    except (OSError, json.JSONDecodeError):
+        return []
+
+
+def record_idea(cfg: dict[str, Any], entry: dict) -> None:
+    path = idea_log_path(cfg)
+    if not path:
+        return
+    log = load_idea_log(cfg) + [entry]
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(log[-500:], indent=2), encoding="utf-8")
+
+
+def _used_ideas(output_dir: Path, cfg: dict[str, Any] | None = None) -> set[str]:
+    used = {e["idea"] for e in load_idea_log(cfg or {}) if e.get("idea")}
     for meta in output_dir.glob("*/metadata.json"):
         try:
             meta_data = json.loads(meta.read_text())
@@ -42,6 +65,6 @@ def pick_next(cfg: dict[str, Any], rng: random.Random | None = None,
     if playlist:
         lists = [p for p in lists if p["name"] == playlist] or lists
     chosen = rng.choice(lists)
-    used = _used_ideas(Path(cfg.get("output_dir", "output")))
+    used = _used_ideas(Path(cfg.get("output_dir", "output")), cfg)
     fresh = [i for i in chosen.get("ideas", []) if i not in used]
     return Pick(topic=topic, playlist=chosen["name"], idea=rng.choice(fresh) if fresh else None)

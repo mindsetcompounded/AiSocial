@@ -28,7 +28,7 @@ def run_daily(cfg, count=None, topic=None, run="morning") -> int:
             print(line)
             logf.write(line + "\n")
             logf.flush()
-        if topic == "trading" and cfg.get("director", {}).get("enabled"):
+        if topic == "trading" and (cfg.get("director") or {}).get("enabled"):
             # Options channel: one long video for today's slot, plus its Shorts.
             from .options_pipeline import make_options_video
             log(f"daily run: options director, {run} slot")
@@ -54,6 +54,8 @@ def run_daily(cfg, count=None, topic=None, run="morning") -> int:
 def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(prog="aisocial")
     p.add_argument("--config", help="path to channel.yaml (default config/channel.yaml)")
+    p.add_argument("--channel", help="child channel in config/channels/, e.g. health "
+                                     "(default: AISOCIAL_CHANNEL, else the parent brand)")
     sub = p.add_subparsers(dest="cmd", required=True)
 
     m = sub.add_parser("make", help="make one video and leave it for review")
@@ -78,6 +80,15 @@ def main(argv: list[str] | None = None) -> int:
     op.add_argument("--no-shorts", action="store_true")
     op.add_argument("--idea", help="an angle to build the video around")
 
+    hp = sub.add_parser("health", help="Health Compounded videos from the 730-day calendar (use --channel health)")
+    hp.add_argument("--test", action="store_true",
+                    help="make one video from the next calendar row without moving the calendar on "
+                         "(never posted to Instagram)")
+    hp.add_argument("--format", action="append", choices=["short", "long"],
+                    help="make this format (repeat for both); implies a one-off run")
+    hp.add_argument("--day", type=int, help="make this calendar day's video (one-off)")
+    hp.add_argument("--offline", action="store_true", help="no API calls: canned script, silent voice")
+
     ls = sub.add_parser("log-sync", help="copy uploaded YouTube video ids into the video log")
 
     sub.add_parser("review", help="list videos waiting for review")
@@ -88,7 +99,7 @@ def main(argv: list[str] | None = None) -> int:
 
     args = p.parse_args(argv)
     load_env()
-    cfg = load_config(args.config)
+    cfg = load_config(args.config, args.channel)
 
     if args.cmd == "make":
         for _ in range(args.count):
@@ -100,6 +111,12 @@ def main(argv: list[str] | None = None) -> int:
         from .options_pipeline import make_options_video
         make_options_video(cfg, run=args.run, pillar=args.pillar, package_file=args.package,
                            offline=args.offline, shorts=not args.no_shorts, idea=args.idea)
+    elif args.cmd == "health":
+        from . import health
+        if cfg.get("_channel_key") != "health":
+            raise SystemExit("Run with --channel health (or AISOCIAL_CHANNEL=health).")
+        return health.run(cfg, test=args.test, offline=args.offline, day=args.day,
+                          formats=[f.upper() for f in args.format] if args.format else None)
     elif args.cmd == "log-sync":
         from pathlib import Path
         from .options_pipeline import sync_log_video_ids

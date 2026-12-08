@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import datetime as dt
 import json
+import re
 import shutil
 from pathlib import Path
 from typing import Any
@@ -15,15 +16,42 @@ from .pipeline import slugify
 STATUS = "NEEDS HUMAN REVIEW"
 
 
-def youtube_description(pkg: VideoPackage, chapters: list[tuple[float, str]], disclaimer: str) -> str:
+DEFAULT_CONSTANT_TAGS = ["MindsetCompounded", "OptionsTrading"]
+
+
+def _clean(tag: str) -> str:
+    return re.sub(r"[^\w]", "", str(tag).lstrip("#"))
+
+
+def video_tags(pkg: VideoPackage, constant: list[str] | None = None, limit: int = 12) -> list[str]:
+    """The video's own topic tags (from the package), then the channel's constant tags. No duplicates."""
+    constant = [_clean(t) for t in (DEFAULT_CONSTANT_TAGS if constant is None else constant) if _clean(t)]
+    seen = {t.lower() for t in constant}
+    topic = []
+    for h in pkg.publishing.hashtags:
+        t = _clean(h)
+        if t and t.lower() not in seen:
+            seen.add(t.lower())
+            topic.append(t)
+    return topic[: max(limit - len(constant), 0)] + constant
+
+
+def with_tags(text: str, tags: list[str]) -> str:
+    """Adds any of the tags the text doesn't already carry, as hashtags at the end."""
+    missing = [t for t in tags if not re.search(r"#" + re.escape(t) + r"\b", text, re.I)]
+    return (text.rstrip() + " " + " ".join("#" + t for t in missing)).strip() if missing else text
+
+
+def youtube_description(pkg: VideoPackage, chapters: list[tuple[float, str]], disclaimer: str,
+                        constant: list[str] | None = None) -> str:
     body = pkg.publishing.description.strip()
     lines = [body, "", "Chapters:"] + [f"{longform.fmt_ts(t)} {name}" for t, name in chapters]
-    lines += ["", disclaimer, "", " ".join("#" + h.lstrip("#").replace(" ", "") for h in pkg.publishing.hashtags[:12])]
+    lines += ["", disclaimer, "", " ".join("#" + t for t in video_tags(pkg, constant, 12))]
     return "\n".join(lines).strip()
 
 
-def short_description(pkg: VideoPackage, hook: str, disclaimer: str) -> str:
-    tags = [h.lstrip("#").replace(" ", "") for h in pkg.publishing.hashtags[:6]] + ["shorts"]
+def short_description(pkg: VideoPackage, hook: str, disclaimer: str, constant: list[str] | None = None) -> str:
+    tags = video_tags(pkg, constant, 7) + ["shorts"]
     return (f"{hook}\n\nFull video: {{full_video_url}}\n\n{disclaimer}\n\n"
             + " ".join("#" + t for t in tags))
 
@@ -66,7 +94,8 @@ def make_options_video(cfg: dict[str, Any], run: str = "morning", pillar: str | 
     disclaimer = longform.DISCLAIMER
     if plan.pillar == "taxes_accounts":
         disclaimer += " General information, not tax advice. Check with a tax professional."
-    desc = youtube_description(pkg, long.chapters, disclaimer)
+    constant = (cfg.get("director") or {}).get("constant_tags", DEFAULT_CONSTANT_TAGS)
+    desc = youtube_description(pkg, long.chapters, disclaimer, constant)
     from .thumbnail import render_thumbnail
     render_thumbnail(pkg.thumbnail.text, plan.look, out_dir / "thumbnail.jpg",
                      ticker=pkg.fingerprint.ticker, brand=cfg["channel"]["name"])
@@ -85,7 +114,7 @@ def make_options_video(cfg: dict[str, Any], run: str = "morning", pillar: str | 
         "format": "long", "topic": "finance", "pillar": plan.pillar, "playlist": pkg.publishing.playlist,
         "title": pkg.titles.title, "alternate_titles": pkg.titles.alternates,
         "thumbnail": pkg.thumbnail.model_dump(), "description": desc,
-        "pinned_comment": pkg.publishing.pinned_comment, "hashtags": pkg.publishing.hashtags,
+        "pinned_comment": pkg.publishing.pinned_comment, "hashtags": video_tags(pkg, constant, 15),
         "chapters": [[longform.fmt_ts(t), n] for t, n in long.chapters],
         "duration_seconds": round(long.duration, 2), "style": f"{plan.look['theme']} / {plan.look['palette']}",
         "voice": cfg["voice"].get("provider"), "contains_synthetic_media": True,
@@ -114,8 +143,9 @@ def make_options_video(cfg: dict[str, Any], run: str = "morning", pillar: str | 
                 log(f"   Short {i + 1} cover failed: {e}")
             from .video import probe_duration
             smeta = {**meta, "format": "short", "title": _short_title(clip.hook_line, pkg),
-                     "description": short_description(pkg, clip.hook_line, disclaimer),
-                     "instagram": True, "instagram_caption": pkg.publishing.instagram_caption,
+                     "description": short_description(pkg, clip.hook_line, disclaimer, constant),
+                     "hashtags": video_tags(pkg, constant, 7) + ["shorts"], "instagram": True,
+                     "instagram_caption": with_tags(pkg.publishing.instagram_caption, video_tags(pkg, constant, 8)),
                      "duration_seconds": round(probe_duration(path), 2), "parent": item_id, "item_id": sid,
                      "chapters": [], "clip": clip.model_dump()}
             (sdir / "metadata.json").write_text(json.dumps(smeta, indent=2), encoding="utf-8")

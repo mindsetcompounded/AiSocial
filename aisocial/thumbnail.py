@@ -10,6 +10,7 @@ from pathlib import Path
 
 from PIL import Image, ImageDraw
 
+from .brand import tag as brand_tag
 from .looks import draw_background, theme as look_theme
 from .motion import fit_font, font, wrap
 
@@ -72,7 +73,7 @@ def render_thumbnail(text: str, look: dict, out: Path, ticker: str = "", brand: 
 
     if brand:
         bf = font(t, 30, bold=False)
-        d.text((W - 40, H - 34), brand, font=bf, fill=t["muted"], anchor="rs")
+        brand_tag(img, d, brand, bf, t["muted"], W - 40, H - 34 - bf.size * 1.1, align="right")
 
     out = Path(out)
     for q in (92, 85, 75, 65):
@@ -130,7 +131,7 @@ def render_cover(text: str, look: dict, out: Path, ticker: str = "", brand: str 
 
     if brand:
         bf = font(t, 40, bold=False)
-        d.text((CW // 2, bottom - 70), brand, font=bf, fill=t["muted"], anchor="ms")
+        brand_tag(img, d, brand, bf, t["muted"], CW // 2, bottom - 70 - bf.size * 1.1)
 
     out = Path(out)
     for q in (90, 82, 72):

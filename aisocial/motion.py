@@ -15,6 +15,7 @@ from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
+from . import brand
 from .script import Scene, Visual
 
 FONTS = Path(__file__).resolve().parent.parent / "assets" / "fonts"
@@ -220,8 +221,8 @@ class Renderer:
         getattr(self, f"_{kind}")(img, d, v, t, p, index)
         if self.watermark:
             fw = font(self.t, int(30 * self.s), bold=True)
-            d.text((self.W // 2, int(self.H * 0.045)), self.watermark, font=fw,
-                   fill=self.t["accent"] if self.style == "motion" else self.t["muted"], anchor="mt")
+            brand.tag(img, d, self.watermark, fw, self.t["accent"] if self.style == "motion" else self.t["muted"],
+                      self.W // 2, int(self.H * 0.045))
         self._overlays(img, d, scene, t)
         if v.note:
             f = font(self.t, int(30 * self.s), bold=False)

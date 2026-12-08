@@ -61,6 +61,21 @@ playlists:
         - "How good leaders make decisions under uncertainty"
         - "Emotional intelligence: the skill that outlasts IQ"
 
+# Options channel director (selling options + LEAPs). When enabled, daily finance runs make one
+# long 16:9 video for the day's slot plus 2-3 Shorts, from prompts/director.md and the private
+# DIRECTOR_SETTINGS secret. Set enabled: false to go back to the old 2-Shorts-a-day finance videos.
+director:
+  enabled: true
+  # Added to every video (YouTube tags + description, Shorts, Instagram caption) after its own topic tags
+  constant_tags: [MindsetCompounded, OptionsTrading]
+  # false = no live quotes, option chains or earnings calendar: videos use labelled example numbers
+  # and free historical data only. The earnings filter can't be checked, so no current trade is
+  # presented; Saturday/Friday earnings slots become evergreen earnings-concept videos.
+  live_data: false
+  llm:
+    model: claude-opus-5-5
+    effort: high
+
 llm:
   model: claude-opus-5-5
   effort: medium                  # low | medium | high
@@ -68,7 +83,7 @@ llm:
 voice:
   provider: kokoro                # kokoro (free, runs on your computer) | edge (free, online) | elevenlabs (paid)
   kokoro_voice: am_michael        # GUESS: mature US male. Others: am_fenrir, am_onyx, am_adam
-  kokoro_speed: 0.95              # a touch slower than default: calm, unhurried
+  kokoro_speed: 1.14              # 1.2x the original 0.95 (Andy, 2026-12-07), ~180 words a minute
   kokoro_model_dir: models        # model downloads here on first run (~350 MB)
   edge_voice: en-US-ChristopherNeural
   rate: "-5%"
@@ -94,10 +109,6 @@ captions:
   outline_colour: "&H00000000"    # black outline
   position: lower_middle          # lower_middle | middle
   margin_bottom: 44               # keeps captions above the app's buttons/title area
-
-seo:
-  always_hashtags: [MindsetCompounded]   # added to every video; #Shorts is added for vertical videos
-  max_hashtags: 15                       # YouTube ignores all hashtags past 60, keep it short
 
 daily:
   videos_per_run: 2               # GUESS: 1-2 Shorts a day per the plan

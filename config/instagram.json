@@ -4,6 +4,9 @@
   "share_to_feed": true,
   "max_wait_minutes": 10,
   "max_hashtags": 5,
-  "extra_hashtags": ["mindsetcompounded"],
-  "caption_footer": "Educational content, not financial or medical advice."
+  "extra_hashtags": [
+    "mindsetcompounded"
+  ],
+  "caption_footer": "Educational content, not financial or medical advice.",
+  "max_age_hours": 72
 }

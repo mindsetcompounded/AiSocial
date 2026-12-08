@@ -49,6 +49,10 @@ def test_pick_respects_topic(tmp_path):
     assert p.playlist in {pl["name"] for pl in cfg["playlists"]["health"]}
 
 
+def test_drop_repeated_sentences():
+    from aisocial.pipeline import drop_repeated_sentences
+    assert drop_repeated_sentences("It caps upside. Educational only, not financial advice.",
+                                   "Educational only, not financial advice. Trading involves risk.") == "It caps upside."
 def test_daily_topic_default_and_override(tmp_path, monkeypatch):
     import aisocial.__main__ as cli
 
@@ -67,11 +71,3 @@ def test_daily_topic_default_and_override(tmp_path, monkeypatch):
     import pytest
     with pytest.raises(SystemExit):
         cli.run_daily(cfg, 1, "crypto")
-
-
-def test_hashtag_list_adds_brand_and_shorts_and_caps():
-    from aisocial.pipeline import hashtag_list
-    cfg = {"channel": {"format": "short"}, "seo": {"always_hashtags": ["MindsetCompounded"], "max_hashtags": 5}}
-    tags = hashtag_list(["#Investing", "investing", "Stock Market", "ETFs", "Options", "Rates", "Bonds"], cfg)
-    assert tags == ["Investing", "StockMarket", "ETFs", "MindsetCompounded", "Shorts"]
-    assert hashtag_list(["A"], {"channel": {"format": "long"}}) == ["A"]

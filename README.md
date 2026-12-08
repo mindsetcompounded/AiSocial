@@ -13,10 +13,12 @@ pipeline (script -> voice -> video)  ->  data/queue/<id>/  ->  review queue (app
 | Part | Folder | Guide |
 |---|---|---|
 | Script, voice and video pipeline | `aisocial/` | [docs/pipeline.md](docs/pipeline.md) |
+| Options channel director (daily long video + Shorts, rules, data sources) | `aisocial/director.py`, `prompts/` | [docs/options-director.md](docs/options-director.md) |
 | Review queue (local web app) | `review_queue/` | [docs/review-queue.md](docs/review-queue.md) |
 | YouTube upload scheduler | `scheduler/` | [docs/scheduler.md](docs/scheduler.md) |
 | Daily run on GitHub Actions (drafts to YouTube Studio) | `.github/workflows/` | [docs/automation.md](docs/automation.md) |
-| Instagram Reels auto-posting (7 AM + 6 PM Central) | `instagram/` | [docs/instagram.md](docs/instagram.md) |
+| Instagram Reels auto-posting (7 AM, 12 PM, 6 PM Central) | `instagram/` | [docs/instagram.md](docs/instagram.md) |
+| Channels: Mindset Compounded parent + child channels (Health Compounded) | `config/channels/` | [docs/channels.md](docs/channels.md) |
 
 ## Setup
 

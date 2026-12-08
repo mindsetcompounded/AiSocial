@@ -1,0 +1,41 @@
+# Macro events the director ties market-conditions videos to. Times are Eastern.
+# Sources: federalreserve.gov FOMC calendar (2027 dates are tentative), bls.gov release schedules.
+# Checked 2026-12-06. Add 2028 dates when the Fed and BLS publish them.
+fomc:   # decision on the second day, 2 PM ET
+  - 2026-12-09
+  - 2027-01-27
+  - 2027-03-17
+  - 2027-04-28
+  - 2027-06-09
+  - 2027-07-28
+  - 2027-09-15
+  - 2027-10-27   # listed as a "Monetary Policy Strategy Meeting"
+  - 2027-11-17
+cpi:    # 8:30 AM ET
+  - 2026-12-10
+  - 2027-01-13
+  - 2027-02-11
+  - 2027-03-10
+  - 2027-04-13
+  - 2027-05-12
+  - 2027-06-10
+  - 2027-07-14
+  - 2027-08-11
+  - 2027-09-14
+  - 2027-10-14
+  - 2027-11-10
+  - 2027-12-10
+jobs:   # Employment Situation, 8:30 AM ET
+  - 2026-12-04
+  - 2027-01-08
+  - 2027-02-05
+  - 2027-03-05
+  - 2027-04-02
+  - 2027-05-07
+  - 2027-06-04
+  - 2027-07-02
+  - 2027-08-06
+  - 2027-09-03
+  - 2027-10-08
+  - 2027-11-05
+  - 2027-12-03

@@ -12,6 +12,15 @@ def _tag(t: str) -> str:
 
 
 def build_caption(item: dict, cfg: dict) -> str:
+    if item.get("instagram_caption"):  # written for Instagram already (hook, short lines, hashtags)
+        body = item["instagram_caption"].strip()
+        footer = (cfg.get("caption_footer") or "").strip()
+        if footer and not re.search(r"\b(advice|educational)\b", body, re.I):
+            body += "\n\n" + footer
+        for t in cfg.get("extra_hashtags", []):
+            if _tag(t) not in body.lower():
+                body += " " + _tag(t)
+        return body[:MAX_CAPTION]
     title = (item.get("title") or "").strip()
     desc = (item.get("description") or "").strip()
     # YouTube descriptions sometimes carry their own hashtag lines; keep the prose only.
@@ -27,6 +36,18 @@ def build_caption(item: dict, cfg: dict) -> str:
         brand = [_tag(t) for t in cfg.get("extra_hashtags", [])]
         tags = [t for t in tags if t not in brand][: max(limit - len(brand), 0)] + brand[:limit]
 
+    # Drop sentences said twice (e.g. a disclaimer in the script and again appended).
+    seen, paras = set(), []
+    for para in desc.split("\n\n"):
+        kept = []
+        for sent in re.split(r"(?<=[.!?])\s+", para.strip()):
+            key = re.sub(r"\W+", " ", sent).strip().lower()
+            if key and key not in seen:
+                seen.add(key)
+                kept.append(sent)
+        if kept:
+            paras.append(" ".join(kept))
+    desc = "\n\n".join(paras)
     parts = [p for p in (title, desc) if p]
     footer = (cfg.get("caption_footer") or "").strip()
     if footer and not re.search(r"\b(advice|educational)\b", desc, re.I):

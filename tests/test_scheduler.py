@@ -45,6 +45,11 @@ class FakeYT:
         self.added.append((pid, vid))
 
 
+@pytest.fixture(autouse=True)
+def no_retry_wait(monkeypatch):
+    monkeypatch.setattr("scheduler.runner.PLAYLIST_RETRY_DELAYS", (0, 0, 0))
+
+
 @pytest.fixture
 def cfg(tmp_path):
     (tmp_path / "q").mkdir()
@@ -304,3 +309,35 @@ def test_fit_tags_stays_under_youtube_limit():
     tags = _fit_tags([f"long search phrase number {i}" for i in range(40)] + ["#Shorts"])
     assert sum(len(t) + (2 if " " in t else 0) for t in tags) + len(tags) - 1 <= 500
     assert all(not t.startswith("#") for t in tags)
+def test_upload_limit_defers_rest_without_failing(cfg):
+    for n in ("a", "b", "c"):
+        add(cfg, n)
+
+    class Capped(FakeYT):
+        def upload_video(self, path, body):
+            if self.uploads:
+                raise RuntimeError("uploadLimitExceeded: The user has exceeded the number of videos")
+            return super().upload_video(path, body)
+
+    yt = Capped()
+    rows = run_once(cfg, yt, now=NOW, drafts=True)
+    assert [r["result"] for r in rows] == ["uploaded", "deferred", "deferred"]
+    assert len(yt.uploads) == 1                       # stopped trying after the cap
+    assert read(cfg, "b")["status"] == "approved" and read(cfg, "c")["status"] == "approved"
+
+
+def test_playlist_add_retried_within_run(cfg):
+    add(cfg, "a")
+
+    class Flaky(FakeYT):
+        tries = 0
+
+        def add_to_playlist(self, pid, vid):
+            self.tries += 1
+            if self.tries < 3:
+                raise RuntimeError("409 SERVICE_UNAVAILABLE")
+            super().add_to_playlist(pid, vid)
+
+    yt = Flaky()
+    rows = run_once(cfg, yt, now=NOW, drafts=True)
+    assert rows[0]["result"] == "uploaded" and yt.added == [("PL_Money", "vid1")]

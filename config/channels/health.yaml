@@ -1,0 +1,95 @@
+# Health Compounded: a child channel of Mindset Compounded (the parent brand, config/channel.yaml).
+# Only what differs from the parent is listed here; everything else (LLM, captions, footage,
+# accounts) is inherited. Values marked GUESS are placeholders: change them to suit you.
+
+channel:
+  name: "Health Compounded"
+  tagline: "Small habits. Big returns. Health after 40."      # GUESS
+  watermark: "HEALTH COMPOUNDED"
+  audience: "Women and men 40+ worldwide (mainly US, UK, Canada and India)."
+  about: >-
+    You write scripts for Health Compounded, a faceless educational health channel for adults 40+
+    (part of the Mindset Compounded family). Topics: heart health, blood sugar and lipids,
+    nutrition, strength after 40, sleep and longevity. The theme is compounding: small daily habits
+    that add up over years. Base every claim on well-established research or major health bodies
+    (AHA, ADA, CDC, NIH, WHO); when evidence is mixed, say so. Never diagnose, never give doses or
+    tell anyone to change medication, and point people to their doctor for personal decisions.
+  look:                       # Andy's kit colours: emerald #00a86b, navy #0a2540, heart red for warnings
+    background: clinical ECG
+    palette: emerald and navy
+  disclaimer:
+    health: "Educational only, not medical advice. Talk to your doctor before making changes."
+
+topic_mix:
+  health: 1
+
+# Each video belongs to one playlist; ideas are seeds, used once each (state/health-ideas.json),
+# then the writer invents fresh ones in the same theme.
+playlists:
+  health:
+    - name: "Heart Health After 40"
+      ideas:
+        - "Resting heart rate: what your number says about your heart"
+        - "Blood pressure explained: what the two numbers actually mean"
+        - "Why walking after meals is good for your heart"
+    - name: "Blood Sugar & Cholesterol"
+      ideas:
+        - "Blood sugar spikes explained simply"
+        - "Triglycerides: the cholesterol number people ignore"
+        - "HDL vs LDL: good and bad cholesterol in plain English"
+        - "What A1C measures and why it matters after 40"
+    - name: "Eat Smart After 40"
+      ideas:
+        - "Why protein needs go up after 40"
+        - "Fiber: the nutrient most adults don't get enough of"
+        - "Ultra-processed food: what it is and why it matters"
+    - name: "Strong After 40"
+      ideas:
+        - "Why muscle matters more after 40"
+        - "Grip strength: a surprising sign of healthy aging"
+        - "What happens to your body when you walk 30 minutes every day"
+    - name: "Sleep & Recovery"
+      ideas:
+        - "Why sleep timing matters as much as sleep length"
+        - "What alcohol actually does to your sleep"
+        - "Deep sleep: why it shrinks with age and how to protect it"
+    - name: "Longevity Habits"
+      ideas:
+        - "VO2 max: the fitness number linked to living longer"
+        - "Zone 2 cardio explained simply"
+        - "The compounding effect of small daily health habits"
+
+styles:
+  health: motion
+
+captions:                     # navy words, white outline: reads on the light clinical background
+  sketch_primary_colour: "&H0040250A"
+  sketch_outline_colour: "&H00FFFFFF"
+  margin_bottom: 30           # a little lower, clear of the on-screen text pill
+
+# Added to every video's tags (YouTube) and hashtags (Instagram) after its own topic tags. GUESS.
+constant_tags: [HealthCompounded, HealthOver40, HealthAfter40]
+
+# Videos come from Andy's kit: prompts/health/master.md + fact-bank.md and config/health-calendar.csv
+# (python -m aisocial --channel health health). Shorts and long videos each follow the calendar
+# in order; progress is kept in state/health-progress.json.
+health:
+  start_date: ""              # YYYY-MM-DD = calendar day 1. Empty: scheduled runs make nothing yet
+  shorts_per_day: 2           # Andy 2026-12-08: 2 Shorts a day...
+  long_days: [wed, sat]       # ...and 2 long (16:9, 5-8 min) videos a week
+  music_volume: 0.35          # soft generated pad under the voice; 0 = no music
+  llm:
+    model: claude-opus-5-5
+    effort: high
+
+# The options director is a Mindset Compounded (finance) feature only.
+director:
+  enabled: false
+
+daily:
+  videos_per_run: 2           # only for the older "daily" command; the calendar run uses health.shorts_per_day
+  topic: health
+
+idea_log: health-ideas.json
+output_dir: output/health
+review_queue_dir: data/queue-health

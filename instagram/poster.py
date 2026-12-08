@@ -31,7 +31,7 @@ def videos_in(folder: Path) -> list[Video]:
         if not video.exists():
             continue
         meta = json.loads(meta_path.read_text(encoding="utf-8"))
-        if meta.get("offline_test") or meta.get("status") == "rejected":
+        if meta.get("offline_test") or meta.get("status") == "rejected" or meta.get("instagram") is False:
             continue
         out.append(Video(meta_path.parent.name, video, meta))
     return out
@@ -53,12 +53,16 @@ def publish_video(ig: InstagramClient, gh, ig_id: str, video: Video, cfg: dict, 
     published = False
     try:
         release_id, url = gh.host_video(video.item_id, video.path)
+        cover = video.path.parent / "cover.jpg"
+        cover_url = gh.host_file(release_id, cover, "cover.jpg", "image/jpeg") if cover.exists() else None
         last = None
         for attempt_url in (url, None):  # second try: the direct storage link
             if attempt_url is None:
                 attempt_url = gh.direct_link(url)
             try:
-                container = ig.create_reel(ig_id, attempt_url, caption, cfg.get("share_to_feed", True))
+                container = ig.create_reel(ig_id, attempt_url, caption, cfg.get("share_to_feed", True),
+                                           cover_url=cover_url,
+                                           thumb_offset_ms=cfg.get("cover_frame_ms", 2500))
                 ig.wait_until_ready(container, cfg.get("max_wait_minutes", 10))
                 break
             except InstagramError as e:
@@ -80,7 +84,8 @@ def run_auto(ig: InstagramClient, gh, cfg: dict, sha: str, count: int = 1) -> li
     ig_id = check_account(ig, cfg)
     posted = []
     with tempfile.TemporaryDirectory() as tmp:
-        for art in gh.recent_video_artifacts(cfg.get("max_age_hours", 36)):
+        for art in gh.recent_video_artifacts(cfg.get("max_age_hours", 36),
+                                               prefix=cfg.get("artifact_prefix", "videos-")):
             if len(posted) >= count:
                 break
             folder = gh.download_artifact(art, Path(tmp))

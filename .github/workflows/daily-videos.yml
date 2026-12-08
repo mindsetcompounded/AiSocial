@@ -6,6 +6,7 @@ name: Daily videos
 on:
   schedule:
     - cron: "0 10 * * *"   # 10:00 UTC = 4 AM Central (5 AM during daylight time)
+    - cron: "30 22 * * 5"  # Fridays 22:30 UTC = 4:30 PM Central: Earnings Recap after the close
   workflow_dispatch:
     inputs:
       count:
@@ -20,24 +21,29 @@ on:
         description: "Upload to YouTube Studio as private drafts"
         type: boolean
         default: true
+      slot:
+        description: "Options channel: make this slot instead of today's (e.g. csp, leaps, backtest, earnings_recap)"
+        default: ""
 
 concurrency:
   group: daily-videos
   cancel-in-progress: false
 
 permissions:
-  contents: read
+  contents: write   # commits the video log (state/) so the next run knows what was made
 
 jobs:
   make:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 120
     env:
       ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
       PEXELS_API_KEY: ${{ secrets.PEXELS_API_KEY }}
       YOUTUBE_CLIENT_ID: ${{ secrets.YOUTUBE_CLIENT_ID }}
       YOUTUBE_CLIENT_SECRET: ${{ secrets.YOUTUBE_CLIENT_SECRET }}
       YOUTUBE_REFRESH_TOKEN: ${{ secrets.YOUTUBE_REFRESH_TOKEN }}
+      DIRECTOR_SETTINGS: ${{ secrets.DIRECTOR_SETTINGS }}   # private: the brief's confidential rules
+      FMP_API_KEY: ${{ secrets.FMP_API_KEY }}               # optional: earnings calendar
     steps:
       - uses: actions/checkout@v4
 
@@ -69,9 +75,15 @@ jobs:
         env:
           COUNT: ${{ github.event.inputs.count || '2' }}
           CATEGORY: ${{ github.event.inputs.category || 'finance' }}
+          SLOT: ${{ github.event.inputs.slot || '' }}
+          RUN: ${{ github.event.schedule == '30 22 * * 5' && 'evening' || 'morning' }}
         run: |
           case "$CATEGORY" in finance) TOPIC=trading ;; *) TOPIC="$CATEGORY" ;; esac
-          python -m aisocial daily -n "$COUNT" --topic "$TOPIC"
+          if [ -n "$SLOT" ] && [ "$TOPIC" = "trading" ]; then
+            python -m aisocial options --pillar "$SLOT"
+          else
+            python -m aisocial daily -n "$COUNT" --topic "$TOPIC" --run "$RUN"
+          fi
 
       - name: Upload to YouTube Studio as private drafts
         if: github.event_name == 'schedule' || github.event.inputs.upload == 'true'
@@ -81,6 +93,17 @@ jobs:
             exit 0
           fi
           python -m scheduler run --drafts --all-pending
+          python -m aisocial log-sync
+
+      - name: Save the video log
+        if: always()
+        run: |
+          git add state/ 2>/dev/null || true
+          if git diff --cached --quiet; then exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Update video log"
+          for i in 1 2 3; do git pull --rebase -q && git push -q && break; sleep 5; done
 
       - name: Keep the videos as a download (14 days)
         if: always()
@@ -90,6 +113,8 @@ jobs:
           path: |
             output/*/video.mp4
             output/*/metadata.json
+            output/*/thumbnail.jpg
+            output/*/cover.jpg
             output/*/captions.srt
             output/daily.log
           retention-days: 14

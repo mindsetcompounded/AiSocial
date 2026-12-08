@@ -94,10 +94,10 @@ class FakeSession:
         return R()
 
 
-@pytest.mark.parametrize("want,expect", [("healthcompouded", "2"), ("mindsetcompounded", "1")])
+@pytest.mark.parametrize("want,expect", [("healthcompounded", "2"), ("mindsetcompounded", "1")])
 def test_one_token_picks_channel_account(want, expect):
     pages = {"data": [{"instagram_business_account": {"id": "1", "username": "mindsetcompounded"}},
-                      {"instagram_business_account": {"id": "2", "username": "healthcompouded"}}]}
+                      {"instagram_business_account": {"id": "2", "username": "healthcompounded"}}]}
     s = FakeSession({"me/assigned_instagram_accounts": {"data": []}, "me/accounts": pages})
     ig = InstagramClient("EAAtoken", session=s, username=want)
     assert ig.me()[0] == expect

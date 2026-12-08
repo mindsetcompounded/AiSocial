@@ -65,6 +65,9 @@ def cmd_run(args) -> int:
         print(json.dumps(r))
     if not rows:
         print("Nothing approved to upload.")
+    if any(r.get("thumbnail") == "failed" for r in rows):
+        print("::warning::YouTube refused the custom thumbnail. Custom thumbnails need a phone-verified "
+              "channel (youtube.com/verify). The thumbnail.jpg is in the run's download to upload by hand.")
     deferred = sum(r["result"] == "deferred" for r in rows)
     if deferred:
         print(f"::warning::YouTube's daily upload limit was reached: {deferred} video(s) not uploaded. "

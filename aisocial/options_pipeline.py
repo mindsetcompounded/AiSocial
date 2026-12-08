@@ -67,6 +67,9 @@ def make_options_video(cfg: dict[str, Any], run: str = "morning", pillar: str | 
     if plan.pillar == "taxes_accounts":
         disclaimer += " General information, not tax advice. Check with a tax professional."
     desc = youtube_description(pkg, long.chapters, disclaimer)
+    from .thumbnail import render_thumbnail
+    render_thumbnail(pkg.thumbnail.text, plan.look, out_dir / "thumbnail.jpg",
+                     ticker=pkg.fingerprint.ticker, brand=cfg["channel"]["name"])
 
     internal = {  # never uploaded: sections 1, 2, 5 (earnings checks), 13, 14 and the rule checks
         "status": STATUS, "fingerprint": pkg.fingerprint.model_dump(), "originality": pkg.originality.model_dump(),
@@ -139,6 +142,9 @@ def enqueue(out_dir: Path, queue_dir: Path, pkg: VideoPackage) -> Path:
     dest = queue_dir / out_dir.name
     dest.mkdir(parents=True, exist_ok=True)
     shutil.copy2(out_dir / "video.mp4", dest / "video.mp4")
+    has_thumb = (out_dir / "thumbnail.jpg").exists()
+    if has_thumb:
+        shutil.copy2(out_dir / "thumbnail.jpg", dest / "thumbnail.jpg")
     item = {
         "title": meta["title"], "description": meta["description"],
         "script": " ".join(pkg.narration_parts()) if meta["format"] == "long" else meta.get("clip", {}).get("hook_line", ""),
@@ -147,6 +153,8 @@ def enqueue(out_dir: Path, queue_dir: Path, pkg: VideoPackage) -> Path:
         "pinned_comment": meta.get("pinned_comment"), "sources": [], "status": "pending",
         "created_at": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"),
     }
+    if has_thumb:
+        item["thumbnail"] = "thumbnail.jpg"  # the scheduler sets it as the YouTube thumbnail
     (dest / "item.json").write_text(json.dumps(item, indent=2), encoding="utf-8")
     return dest
 

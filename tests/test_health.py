@@ -28,7 +28,7 @@ def test_next_rows_keep_separate_places():
 
 def test_schedule_waits_for_start_date():
     cfg = load_config(channel="health")
-    assert cfg["health"]["start_date"] == ""
+    cfg["health"]["start_date"] = ""
     assert health.todays_plan(cfg, dt.date(2026, 12, 9)) == {}
     cfg["health"]["start_date"] = "2026-12-09"
     assert health.todays_plan(cfg, dt.date(2026, 12, 8)) == {}

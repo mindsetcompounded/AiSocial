@@ -66,6 +66,8 @@ playlists:
 # DIRECTOR_SETTINGS secret. Set enabled: false to go back to the old 2-Shorts-a-day finance videos.
 director:
   enabled: true
+  # Added to every video (YouTube tags + description, Shorts, Instagram caption) after its own topic tags
+  constant_tags: [MindsetCompounded, OptionsTrading]
   # false = no live quotes, option chains or earnings calendar: videos use labelled example numbers
   # and free historical data only. The earnings filter can't be checked, so no current trade is
   # presented; Saturday/Friday earnings slots become evergreen earnings-concept videos.

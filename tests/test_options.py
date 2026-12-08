@@ -258,3 +258,16 @@ def test_reel_cover_is_1080x1920_jpg(tmp_path):
                            {"theme": theme, "palette": "navy and gold"}, tmp_path / f"{theme}.jpg",
                            ticker="SPY", brand="Mindset Compounded")
         assert Image.open(out).size == (1080, 1920)
+
+
+def test_every_video_gets_topic_tags_plus_two_constant_tags():
+    from aisocial.options_pipeline import short_description, video_tags, with_tags, youtube_description
+    from aisocial.package import VideoPackage
+    pkg = VideoPackage.model_validate_json(Path("samples/options-csp-demo.json").read_text())
+    tags = video_tags(pkg, ["MindsetCompounded", "OptionsTrading"], 12)
+    assert tags[-2:] == ["MindsetCompounded", "OptionsTrading"] and len(tags) >= 5
+    assert len({t.lower() for t in tags}) == len(tags)
+    assert "#OptionsTrading" in youtube_description(pkg, [(0, "Intro")], "d")
+    assert "#MindsetCompounded" in short_description(pkg, "hook", "d")
+    cap = with_tags("Hook line #optionstrading", tags)
+    assert cap.lower().count("#optionstrading") == 1 and "#MindsetCompounded" in cap

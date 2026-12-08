@@ -10,7 +10,16 @@ from pathlib import Path
 
 from PIL import Image
 
-MARK = Path(__file__).resolve().parent.parent / "assets" / "brand" / "logo-mark.png"
+ROOT = Path(__file__).resolve().parent.parent
+MARK = ROOT / "assets" / "brand" / "logo-mark.png"
+
+
+def use_mark(path: str | Path | None) -> None:
+    """Switch to a channel's own mark (channel.logo in its config, relative to the repo)."""
+    global MARK
+    if path:
+        MARK = ROOT / path
+        mark.cache_clear()
 
 
 @lru_cache(maxsize=32)

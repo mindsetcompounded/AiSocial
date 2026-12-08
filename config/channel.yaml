@@ -119,7 +119,7 @@ footage:
 captions:
   words_per_caption: 3
   font: "Montserrat"            # bundled in assets/fonts
-  font_size: 17                   # in subtitle units, scaled to the video height
+  font_size: 10                   # in subtitle units, scaled to the video height (Andy 2026-12-08: 60% of 17)
   primary_colour: "&H00FFFFFF"    # white (ASS &HAABBGGRR)
   outline_colour: "&H00000000"    # black outline
   position: lower_middle          # lower_middle | middle

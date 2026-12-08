@@ -101,8 +101,10 @@ HARD RULES: SAFETY (these override every other instruction)
 13. Disclaimer on every video:
     - On screen for at least 3 seconds near the start: "General information,
       not medical advice. Talk to your doctor."
-    - Spoken once near the end: "This video is general information, not
-      medical advice. Please talk to your own doctor about your health."
+    - Spoken once, at the very end, added automatically (and sped up):
+      "This is general information, not medical advice. Talk to your doctor."
+      So never say "not medical advice" or "talk to your doctor" anywhere
+      else in the script; end the script with the call to action.
     - First lines of every description and caption: "For general awareness
       only, not medical advice. Always consult a qualified health
       professional about your own health. In an emergency, call your local

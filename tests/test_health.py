@@ -44,10 +44,10 @@ def test_checks_catch_rule_breaks():
     s = health.sample_script(row())
     s.scenes[0].voiceover = "Take metformin and this tea cures it. 73% of people agree."
     s.scenes[4].visual.kind = "title"
-    s.disclaimer_spoken = "Thanks for watching."
+    s.call_to_action = "This is not medical advice, so talk to your own doctor."
     s.facts_used.append("ZZ9")
     out = " | ".join(health.check_script(s, row()))
-    for want in ("metformin", "cure", "73", "ZZ9", "not medical advice", "alert"):
+    for want in ("metformin", "cure", "73", "ZZ9", "rule 13", "alert"):
         assert want in out, want
 
 
@@ -88,3 +88,10 @@ def test_kit_files_are_neutral():
     rule17 = text.split("17. Neutral on geography")[1].split("18. When a rule")[0]
     hits = {m.group(0) for m in health.NOT_NEUTRAL.finditer(text.replace(rule17, ""))}
     assert not hits, hits
+
+
+def test_disclaimer_spoken_once_at_the_end():
+    s = health.sample_script(row())
+    assert health.REPEAT_WARNING.search(" ".join(s.narration_parts())) is None
+    assert s.full_narration().endswith(health.DISCLAIMER_SPOKEN)
+    assert "your own doctor" not in health.DISCLAIMER_SPOKEN

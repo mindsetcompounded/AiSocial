@@ -6,6 +6,7 @@ channel:
   name: "Health Compounded"
   tagline: "Small habits. Big returns. Health after 40."      # GUESS
   watermark: "HEALTH COMPOUNDED"
+  logo: assets/brand/health-mark.png   # Pulse Heart mark (Andy 2026-12-08), instead of the parent's spiral
   audience: "Women and men 40+ worldwide (mainly US, UK, Canada and India)."
   about: >-
     You write scripts for Health Compounded, a faceless educational health channel for adults 40+

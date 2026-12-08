@@ -84,7 +84,8 @@ def run_auto(ig: InstagramClient, gh, cfg: dict, sha: str, count: int = 1) -> li
     ig_id = check_account(ig, cfg)
     posted = []
     with tempfile.TemporaryDirectory() as tmp:
-        for art in gh.recent_video_artifacts(cfg.get("max_age_hours", 36)):
+        for art in gh.recent_video_artifacts(cfg.get("max_age_hours", 36),
+                                               prefix=cfg.get("artifact_prefix", "videos-")):
             if len(posted) >= count:
                 break
             folder = gh.download_artifact(art, Path(tmp))

@@ -635,9 +635,9 @@ def _point_at(pts, progress):
 
 
 def render_scenes(scenes: list[Scene], spans: list[float], out: Path, style: str,
-                  width: int, height: int, watermark: str = "") -> None:
-    """Render all scenes into one silent MP4 (no captions, no audio)."""
-    r = Renderer(style, width, height, watermark=watermark)
+                  width: int, height: int, watermark: str = "", look: dict | None = None) -> None:
+    """Render all scenes into one silent MP4 (no captions, no audio). look: looks.theme() result."""
+    r = Renderer(style, width, height, watermark=watermark, look=look)
     proc = subprocess.Popen(
         ["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24",
          "-s", f"{width}x{height}", "-r", str(FPS), "-i", "-",

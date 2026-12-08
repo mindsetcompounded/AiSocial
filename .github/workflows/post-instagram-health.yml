@@ -1,0 +1,57 @@
+# Posts Health Compounded videos (health-videos-<n> downloads) to the Health Compounded Instagram
+# as Reels at 8 AM, 1 PM and 7 PM Central, newest first. Same Meta token as Mindset Compounded
+# (the "publisher" system user), but a different Instagram account, picked by the username in
+# config/instagram-health.json (or the optional repo variable INSTAGRAM_ACCOUNT_ID_HEALTH).
+# Pause: repo variable INSTAGRAM_HEALTH_AUTO_POST = off.
+name: Post Health Compounded to Instagram
+
+on:
+  schedule:
+    - cron: "17 14 * * *"   # 8 AM Central
+    - cron: "17 19 * * *"   # 1 PM Central
+    - cron: "17 1 * * *"    # 7 PM Central
+  workflow_dispatch:
+    inputs:
+      count:
+        description: "How many videos to post now"
+        default: "1"
+      dry_run:
+        description: "Only show what would be posted"
+        type: boolean
+        default: false
+
+concurrency:
+  group: post-instagram-health
+  cancel-in-progress: false
+
+permissions:
+  contents: write   # temporary release (public link for Instagram) + ig-<id> "posted" tags
+  actions: read     # download the daily videos
+
+jobs:
+  post:
+    if: github.event_name != 'schedule' || vars.INSTAGRAM_HEALTH_AUTO_POST != 'off'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      INSTAGRAM_ACCESS_TOKEN: ${{ secrets.INSTAGRAM_ACCESS_TOKEN }}
+      INSTAGRAM_ACCOUNT_ID: ${{ vars.INSTAGRAM_ACCOUNT_ID_HEALTH }}
+      GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - run: pip install -q "requests>=2.31"
+
+      - name: Post
+        run: |
+          if [ -z "$INSTAGRAM_ACCESS_TOKEN" ]; then
+            echo "::warning::Add the INSTAGRAM_ACCESS_TOKEN secret first (see docs/instagram.md)."
+            exit 0
+          fi
+          python -m instagram --config config/instagram-health.json auto \
+            -n "${{ github.event.inputs.count || '1' }}" \
+            ${{ github.event.inputs.dry_run == 'true' && '--dry-run' || '' }}

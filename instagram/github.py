@@ -42,12 +42,14 @@ class GitHub:
         return r
 
     # --- the daily videos ---
-    def recent_video_artifacts(self, max_age_hours: float, now: datetime | None = None) -> list[dict]:
+    def recent_video_artifacts(self, max_age_hours: float, now: datetime | None = None,
+                               prefix: str = "videos-") -> list[dict]:
+        """prefix: which channel's run downloads (videos-<n> = Mindset Compounded, health-videos-<n>...)."""
         now = now or datetime.now(timezone.utc)
         data = self._req("GET", "actions/artifacts", params={"per_page": 50}).json()
         out = []
         for a in data.get("artifacts", []):
-            if a.get("expired") or not a.get("name", "").startswith("videos-"):
+            if a.get("expired") or not a.get("name", "").startswith(prefix):
                 continue
             created = datetime.fromisoformat(a["created_at"].replace("Z", "+00:00"))
             if now - created <= timedelta(hours=max_age_hours):

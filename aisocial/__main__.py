@@ -28,7 +28,7 @@ def run_daily(cfg, count=None, topic=None, run="morning") -> int:
             print(line)
             logf.write(line + "\n")
             logf.flush()
-        if topic == "trading" and cfg.get("director", {}).get("enabled"):
+        if topic == "trading" and (cfg.get("director") or {}).get("enabled"):
             # Options channel: one long video for today's slot, plus its Shorts.
             from .options_pipeline import make_options_video
             log(f"daily run: options director, {run} slot")
@@ -54,6 +54,8 @@ def run_daily(cfg, count=None, topic=None, run="morning") -> int:
 def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(prog="aisocial")
     p.add_argument("--config", help="path to channel.yaml (default config/channel.yaml)")
+    p.add_argument("--channel", help="child channel in config/channels/, e.g. health "
+                                     "(default: AISOCIAL_CHANNEL, else the parent brand)")
     sub = p.add_subparsers(dest="cmd", required=True)
 
     m = sub.add_parser("make", help="make one video and leave it for review")
@@ -88,7 +90,7 @@ def main(argv: list[str] | None = None) -> int:
 
     args = p.parse_args(argv)
     load_env()
-    cfg = load_config(args.config)
+    cfg = load_config(args.config, args.channel)
 
     if args.cmd == "make":
         for _ in range(args.count):

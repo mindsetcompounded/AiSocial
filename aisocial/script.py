@@ -50,9 +50,11 @@ class VideoScript(BaseModel):
         return " ".join(p.strip() for p in parts if p.strip())
 
 
-SYSTEM = """You write scripts for Mindset Compounded, a faceless educational video brand \
+SYSTEM_INTRO = """You write scripts for Mindset Compounded, a faceless educational video brand \
 ("Knowledge. Discipline. Growth.") with three pillars: trading & financial intelligence, health & wellness for people 40+, \
-and personality development. Rules:
+and personality development."""
+
+SYSTEM = SYSTEM_INTRO + """ Rules:
 - Trends, not news: if the idea starts from a market move or a headline, explain the underlying \
 concept so the video stays useful long after today.
 - Voice: calm, confident, mature narrator. Spoken American English, short sentences, plain \
@@ -65,6 +67,12 @@ short list, a comparison). Charts with made-up numbers must say 'Illustrative da
 - Footage queries describe generic stock footage (charts, city, gym, food, nature, people from \
 behind or at a distance); no faces needed.
 - No emojis or stage directions in narration; it is read aloud verbatim by a TTS voice."""
+
+
+def system_prompt(cfg: dict[str, Any]) -> str:
+    """The parent brand's intro, or a child channel's own (channel.about), then the shared rules."""
+    about = (cfg.get("channel") or {}).get("about", "").strip()
+    return SYSTEM.replace(SYSTEM_INTRO, about, 1) if about else SYSTEM
 
 
 def build_prompt(pick: Pick, cfg: dict[str, Any]) -> str:
@@ -88,7 +96,7 @@ def write_script(pick: Pick, cfg: dict[str, Any]) -> VideoScript:
     response = client.beta.messages.parse(
         model=llm.get("model", "claude-opus-5-5"),
         max_tokens=16000,
-        system=SYSTEM,
+        system=system_prompt(cfg),
         messages=[{"role": "user", "content": build_prompt(pick, cfg)}],
         output_format=VideoScript,
         output_config={"effort": llm.get("effort", "medium")},

@@ -1,0 +1,102 @@
+# Health Compounded (child channel of Mindset Compounded): makes the day's health Shorts and
+# sends them to the Health Compounded YouTube channel as private drafts. Settings:
+# config/channels/health.yaml (video) and config/schedule-health.json (YouTube).
+# Needs the YOUTUBE_REFRESH_TOKEN_HEALTH secret: a sign-in where you picked the Health Compounded
+# channel (see docs/channels.md). The other secrets are shared with the parent brand.
+name: Health Compounded videos
+
+on:
+  schedule:
+    - cron: "30 10 * * *"   # 10:30 UTC = 4:30 AM Central, after the Mindset Compounded run
+  workflow_dispatch:
+    inputs:
+      count:
+        description: "How many videos to make"
+        default: "2"
+      upload:
+        description: "Upload to YouTube Studio as private drafts"
+        type: boolean
+        default: true
+
+concurrency:
+  group: health-videos
+  cancel-in-progress: false
+
+permissions:
+  contents: write   # commits state/health-ideas.json so seed ideas aren't reused
+
+jobs:
+  make:
+    if: github.event_name != 'schedule' || vars.HEALTH_DAILY != 'off'
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      AISOCIAL_CHANNEL: health
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+      PEXELS_API_KEY: ${{ secrets.PEXELS_API_KEY }}
+      YOUTUBE_CLIENT_ID: ${{ secrets.YOUTUBE_CLIENT_ID }}
+      YOUTUBE_CLIENT_SECRET: ${{ secrets.YOUTUBE_CLIENT_SECRET }}
+      YOUTUBE_REFRESH_TOKEN: ${{ secrets.YOUTUBE_REFRESH_TOKEN_HEALTH }}
+      SCHEDULER_CONFIG: config/schedule-health.json
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install ffmpeg and Python packages
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg
+          pip install -r requirements.txt
+
+      - name: Cache the voice model
+        uses: actions/cache@v4
+        with:
+          path: models
+          key: kokoro-v1.0
+
+      - name: Check secrets
+        run: |
+          if [ -z "$ANTHROPIC_API_KEY" ]; then
+            echo "::error::Add the ANTHROPIC_API_KEY secret (repo Settings > Secrets and variables > Actions)."
+            exit 1
+          fi
+
+      - name: Make videos
+        run: python -m aisocial daily -n "${{ github.event.inputs.count || '2' }}" --topic health
+
+      - name: Upload to Health Compounded YouTube as private drafts
+        if: github.event_name == 'schedule' || github.event.inputs.upload == 'true'
+        run: |
+          if [ -z "$YOUTUBE_REFRESH_TOKEN" ]; then
+            echo "::warning::Add the YOUTUBE_REFRESH_TOKEN_HEALTH secret: videos are only in the run's downloads for now."
+            exit 0
+          fi
+          python -m scheduler run --drafts --all-pending
+
+      - name: Save the idea log
+        if: always()
+        run: |
+          git add state/ 2>/dev/null || true
+          if git diff --cached --quiet; then exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Update Health Compounded idea log"
+          for i in 1 2 3; do git pull --rebase -q && git push -q && break; sleep 5; done
+
+      # Named health-videos-<n>: the Health Compounded Instagram job posts only these.
+      - name: Keep the videos as a download (14 days)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: health-videos-${{ github.run_number }}
+          path: |
+            output/health/*/video.mp4
+            output/health/*/metadata.json
+            output/health/*/captions.srt
+            output/health/daily.log
+          retention-days: 14
+          if-no-files-found: warn

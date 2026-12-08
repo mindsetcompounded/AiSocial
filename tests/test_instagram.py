@@ -101,8 +101,8 @@ class FakeGH:
     def __init__(self, folder, posted=()):
         self.folder, self.tags, self.releases = folder, set(posted), []
 
-    def recent_video_artifacts(self, max_age_hours):
-        return [{"name": "videos-1"}]
+    def recent_video_artifacts(self, max_age_hours, prefix="videos-"):
+        return [{"name": prefix + "1"}]
 
     def download_artifact(self, art, dest):
         return self.folder

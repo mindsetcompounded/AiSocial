@@ -28,11 +28,14 @@ class AccessBlocked(InstagramError):
 
 
 class InstagramClient:
-    def __init__(self, token: str, version: str = "v26.0", session=None, account_id: str = ""):
+    def __init__(self, token: str, version: str = "v26.0", session=None, account_id: str = "",
+                 username: str = ""):
+        """username: the account to post to when one token can see several (one per channel)."""
         if not token:
             raise InstagramError("INSTAGRAM_ACCESS_TOKEN is not set.")
         self.token = token
         self.account_id = account_id
+        self.username = username.lower().lstrip("@")
         self.instagram_login = token.startswith("IG")
         host = "graph.instagram.com" if self.instagram_login else "graph.facebook.com"
         self.base = f"https://{host}/{version}"
@@ -73,15 +76,21 @@ class InstagramClient:
             raise
         except InstagramError:
             accounts = []
-        if accounts:
-            ig_id = str(accounts[0]["id"])
-            return ig_id, self._call("GET", ig_id, fields="username").get("username", "")
-        # System-user / Facebook-login token: the Instagram account linked to a Facebook Page.
-        pages = self._call("GET", "me/accounts", fields="instagram_business_account{id,username}").get("data", [])
-        for page in pages:
-            ig = page.get("instagram_business_account")
-            if ig:
-                return str(ig["id"]), ig.get("username", "")
+        found = []
+        for a in accounts:
+            ig_id = str(a["id"])
+            found.append((ig_id, a.get("username") or self._call("GET", ig_id, fields="username").get("username", "")))
+        if not found:
+            # System-user / Facebook-login token: the Instagram account linked to a Facebook Page.
+            pages = self._call("GET", "me/accounts", fields="instagram_business_account{id,username}").get("data", [])
+            found = [(str(p["instagram_business_account"]["id"]), p["instagram_business_account"].get("username", ""))
+                     for p in pages if p.get("instagram_business_account")]
+        if found:
+            # One token serves every channel's account: take the one this channel posts as.
+            for ig_id, name in found:
+                if self.username and name.lower() == self.username:
+                    return ig_id, name
+            return found[0]
         raise InstagramError("This token can't see any Instagram account. Check the account is assigned "
                              "to it (and linked to the Facebook Page for system-user tokens).")
 

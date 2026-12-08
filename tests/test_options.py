@@ -248,3 +248,13 @@ def test_thumbnail_is_1280x720_jpg_under_2mb(tmp_path):
         out = render_thumbnail("Wheel Beats Holding?", {"theme": theme, "palette": "navy and gold"},
                                tmp_path / f"{theme}.jpg", ticker="QQQ", brand="Mindset Compounded")
         assert Image.open(out).size == (1280, 720) and out.stat().st_size < 2 * 1024 * 1024
+
+
+def test_reel_cover_is_1080x1920_jpg(tmp_path):
+    from PIL import Image
+    from aisocial.thumbnail import render_cover
+    for theme in ("chalkboard", "blueprint grid"):
+        out = render_cover("Most traders sell covered calls at the wrong strike #shorts",
+                           {"theme": theme, "palette": "navy and gold"}, tmp_path / f"{theme}.jpg",
+                           ticker="SPY", brand="Mindset Compounded")
+        assert Image.open(out).size == (1080, 1920)

@@ -100,9 +100,14 @@ class InstagramClient:
         except (InstagramError, KeyError, IndexError, ValueError):
             return None
 
-    def create_reel(self, ig_id: str, video_url: str, caption: str, share_to_feed: bool = True) -> str:
+    def create_reel(self, ig_id: str, video_url: str, caption: str, share_to_feed: bool = True,
+                    cover_url: str | None = None, thumb_offset_ms: int | None = None) -> str:
+        """cover_url: a public JPG for the Reel's cover (and grid tile). Without one, thumb_offset_ms
+        picks the frame to use; otherwise Instagram uses the first frame."""
+        extra = {"cover_url": cover_url} if cover_url else (
+            {"thumb_offset": str(thumb_offset_ms)} if thumb_offset_ms is not None else {})
         d = self._call("POST", f"{ig_id}/media", media_type="REELS", video_url=video_url,
-                       caption=caption, share_to_feed="true" if share_to_feed else "false")
+                       caption=caption, share_to_feed="true" if share_to_feed else "false", **extra)
         return d["id"]
 
     def container_status(self, container_id: str) -> tuple[str, str]:

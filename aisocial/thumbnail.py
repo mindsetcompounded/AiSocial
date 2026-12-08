@@ -80,3 +80,61 @@ def render_thumbnail(text: str, look: dict, out: Path, ticker: str = "", brand: 
         if out.stat().st_size <= MAX_BYTES:
             break
     return out
+
+
+CW, CH = 1080, 1920  # Instagram Reel cover (9:16)
+
+
+def render_cover(text: str, look: dict, out: Path, ticker: str = "", brand: str = "") -> Path:
+    """Instagram Reel cover, 1080x1920 JPG, in the video's look.
+
+    Everything that matters sits in the middle 1080x1440: the profile grid crops covers to 3:4.
+    """
+    t = look_theme(look["theme"], look["palette"])
+    img = draw_background(t["background"], CW, CH, t).convert("RGB")
+    tint = (0, 0, 0) if t["surface"] == "dark" else (255, 255, 255)
+    img = Image.blend(img, Image.new("RGB", (CW, CH), tint), 0.35)  # calm the background so words read
+    d = ImageDraw.Draw(img)
+    top, bottom = (CH - 1440) // 2, (CH + 1440) // 2  # the 3:4 grid crop
+    x, max_w = 80, CW - 160
+
+    y = top + 60
+    ticker = (ticker or "").strip().upper()
+    if ticker and ticker != "NONE":
+        f = font(t, 56)
+        tw = d.textlength(ticker, font=f)
+        d.rounded_rectangle([x, y, x + tw + 52, y + 88], radius=22, fill=t["accent"])
+        d.text((x + 26, y + 44), ticker, font=f, fill=t["bg_top"] if t["surface"] == "dark" else t["paper"],
+               anchor="lm")
+    y += 150
+
+    words = (text or "").replace("#shorts", "").split()
+    phrase = " ".join(words[:14]).upper() or "OPTIONS"
+    room = bottom - 260 - y
+    start = 140
+    while True:
+        f = fit_font(d, t, phrase, max_w, 6, start, min_size=54)
+        lines = wrap(d, phrase, f, max_w)
+        line_h = int(f.size * (1.2 if t["stroke"] == "sketch" else 1.1))
+        block = line_h * len(lines)
+        if block <= room or start <= 60:
+            break
+        start -= 8
+    y = max(y, top + (1440 - block) // 2 - 40)
+    for i, line in enumerate(lines):
+        color = t["accent"] if i == len(lines) - 1 else t["ink"]
+        d.text((x + 5, y + 5), line, font=f, fill=(0, 0, 0) if t["surface"] == "dark" else (255, 255, 255))
+        d.text((x, y), line, font=f, fill=color)
+        y += line_h
+    d.rectangle([x, y + 20, x + 240, y + 34], fill=t["accent2"])
+
+    if brand:
+        bf = font(t, 40, bold=False)
+        d.text((CW // 2, bottom - 70), brand, font=bf, fill=t["muted"], anchor="ms")
+
+    out = Path(out)
+    for q in (90, 82, 72):
+        img.save(out, "JPEG", quality=q, optimize=True)
+        if out.stat().st_size <= 8 * 1024 * 1024:  # Instagram's cover limit
+            break
+    return out

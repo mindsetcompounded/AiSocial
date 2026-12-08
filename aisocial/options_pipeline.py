@@ -106,6 +106,12 @@ def make_options_video(cfg: dict[str, Any], run: str = "morning", pillar: str | 
             except Exception as e:  # one bad clip shouldn't lose the long video
                 log(f"   Short {i + 1} failed: {e}")
                 continue
+            try:  # Instagram Reel cover; without one Instagram picks a random frame
+                from .thumbnail import render_cover
+                render_cover(clip.hook_line, plan.look, sdir / "cover.jpg",
+                             ticker=pkg.fingerprint.ticker, brand=cfg["channel"]["name"])
+            except Exception as e:  # noqa: BLE001  a missing cover shouldn't lose the Short
+                log(f"   Short {i + 1} cover failed: {e}")
             from .video import probe_duration
             smeta = {**meta, "format": "short", "title": _short_title(clip.hook_line, pkg),
                      "description": short_description(pkg, clip.hook_line, disclaimer),

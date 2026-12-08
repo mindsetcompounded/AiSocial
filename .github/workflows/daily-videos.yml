@@ -114,6 +114,7 @@ jobs:
             output/*/video.mp4
             output/*/metadata.json
             output/*/thumbnail.jpg
+            output/*/cover.jpg
             output/*/captions.srt
             output/daily.log
           retention-days: 14

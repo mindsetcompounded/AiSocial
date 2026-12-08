@@ -60,5 +60,8 @@ dashboard and replace the secret.
 - Instagram allows 100 API posts per 24 hours; we use 3.
 - The repo is public, so the temporary release is public for the minute or two Instagram
   needs to download it (the video goes public on Instagram right after anyway).
+- **Cover:** each Short gets a `cover.jpg` (1080x1920, title text in the middle so the
+  profile grid's crop shows it), sent as the Reel's cover. Videos without one use the frame
+  at 2.5 s (`cover_frame_ms`) instead of the blank first frame.
 - Caption settings (hashtag count, brand hashtag, disclaimer) are in `config/instagram.json`.
 - Preview a caption: `python -m instagram caption output/<id>/metadata.json`.

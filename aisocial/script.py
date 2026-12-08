@@ -80,6 +80,9 @@ def build_prompt(pick: Pick, cfg: dict[str, Any]) -> str:
     seconds = ch.get("target_seconds", 50)
     words = int(seconds * 2.5)  # ~150 wpm
     idea = pick.idea or f"(invent a fresh idea that fits the playlist '{pick.playlist}')"
+    if getattr(pick, "angle", ""):
+        idea += (f"\nWhy it's timely: {pick.angle}\n(Use this only as a hook; the video must "
+                 "explain the lasting concept, not report the news.)")
     return (
         f"Channel: {ch['name']}\nAudience: {ch.get('audience', '')}\nTopic: {pick.topic}\nPlaylist: {pick.playlist}\nIdea: {idea}\n\n"
         f"Write a script of about {words} spoken words (~{seconds}s) in "

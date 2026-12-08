@@ -1,0 +1,17 @@
+# MY TOPICS
+# Write one video idea per line, below these notes. The daily run makes these first,
+# top to bottom, before it looks at what's trending. Leave the list empty and the
+# channel picks topics from trend discovery on its own.
+#
+# To edit on GitHub: open this file, click the pencil icon, type, then "Commit changes".
+#
+# Optional: start a line with finance:, health: or personality: to choose the category.
+# Without it, Claude picks the best category and playlist for you.
+#   Examples:
+#   finance: Why the 10-year Treasury yield affects mortgage rates
+#   health: Creatine after 40, what the research actually says
+#   How to stay calm when you make a big mistake at work
+#
+# Lines starting with # are notes and are ignored. When a topic has been made into a
+# video, it moves to the "Already made" section at the bottom on its own.
+

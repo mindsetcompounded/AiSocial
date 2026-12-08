@@ -8,7 +8,7 @@ from pathlib import Path
 from typing import Any
 
 from . import captions, footage, motion, script, video, voice
-from .topics import Pick, pick_next
+from .topics import Pick, Planner, pick_next
 
 
 def drop_repeated_sentences(text: str, already: str) -> str:
@@ -24,8 +24,10 @@ def slugify(text: str) -> str:
 
 
 def make_video(cfg: dict[str, Any], offline: bool = False, topic: str | None = None,
-               playlist: str | None = None, script_file: str | None = None, log=print) -> Path:
-    """offline: canned script, silent voice, no network. script_file: skip the LLM step."""
+               playlist: str | None = None, script_file: str | None = None, log=print,
+               planner: Planner | None = None) -> Path:
+    """offline: canned script, silent voice, no network. script_file: skip the LLM step.
+    planner: shared across a run so trend discovery runs once; made here if not given."""
     import os
 
     fmt = cfg["_format"]
@@ -34,9 +36,13 @@ def make_video(cfg: dict[str, Any], offline: bool = False, topic: str | None = N
         meta_in = _sidecar(script_file)
         pick = Pick(topic=meta_in.get("topic") or topic or "trading",
                     playlist=meta_in.get("playlist") or playlist or "", idea=meta_in.get("idea"))
-    else:
+    elif offline or playlist:
         pick = pick_next(cfg, topic=topic, playlist=playlist)
-    log(f"Topic: {pick.topic} | Playlist: {pick.playlist} | Idea: {pick.idea or '(new)'}")
+    else:
+        planner = planner or Planner(cfg, topic=topic, log=log)
+        pick = planner.next()
+    log(f"Topic: {pick.topic} | Playlist: {pick.playlist} | Idea: {pick.idea or '(new)'} "
+        f"| From: {pick.source}" + (f"\n   Why now: {pick.angle}" if pick.angle else ""))
 
     log("1/5 Writing script...")
     if not script_file:
@@ -105,6 +111,8 @@ def make_video(cfg: dict[str, Any], offline: bool = False, topic: str | None = N
         "topic": pick.topic,
         "playlist": pick.playlist,
         "idea": pick.idea,
+        "topic_source": pick.source,
+        "trend": pick.angle,
         "title": vs.title,
         "description": description,
         "hashtags": with_constant_tags(vs.hashtags, cfg.get("constant_tags") or []),
@@ -120,6 +128,8 @@ def make_video(cfg: dict[str, Any], offline: bool = False, topic: str | None = N
         from .topics import record_idea
         record_idea(cfg, {"date": meta["created"][:10], "playlist": pick.playlist,
                           "idea": pick.idea, "title": vs.title})
+    if planner is not None and not offline and not script_file:
+        planner.record(pick, vs.title)
     queue_dir = cfg.get("review_queue_dir")
     if queue_dir and not offline:
         item = enqueue_for_review(out_dir, meta, vs.full_narration(), Path(queue_dir))

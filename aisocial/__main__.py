@@ -6,6 +6,7 @@ import sys
 
 from .config import load_config, load_env
 from .pipeline import list_pending, make_video, set_status
+from .topics import Planner
 
 
 def run_daily(cfg, count=None, topic=None, run="morning") -> int:
@@ -40,15 +41,40 @@ def run_daily(cfg, count=None, topic=None, run="morning") -> int:
                 logf.write(traceback.format_exc())
                 return 1
         log(f"daily run: {n} video(s), topic {topic}")
+        planner = Planner(cfg, topic=None if topic == "mix" else topic, log=log)
         for i in range(n):
             try:
-                make_video(cfg, topic=None if topic == "mix" else topic, log=log)
+                make_video(cfg, topic=None if topic == "mix" else topic, log=log, planner=planner)
             except Exception as e:  # keep going; one bad topic shouldn't stop the day
                 failures += 1
                 log(f"FAILED video {i + 1}: {e}")
                 logf.write(traceback.format_exc())
         log(f"daily run done: {n - failures} made, {failures} failed")
     return 1 if failures == n else 0
+
+
+def run_topics(cfg, args) -> int:
+    from pathlib import Path
+
+    from .topics import apply_record, list_path, read_list
+
+    if args.apply:
+        print(f"Recorded {apply_record(cfg, Path(args.apply))} topic(s).")
+        return 0
+    topic = args.topic or cfg.get("daily", {}).get("topic") or "mix"
+    if topic == "trading" and cfg.get("director", {}).get("enabled"):
+        print("Note: scheduled finance runs use the options channel's weekly plan (director), "
+              "not these topics. These apply to manual finance runs with the director off, "
+              "and to health/personality runs.")
+    waiting = read_list(list_path(cfg))
+    print(f"Your topic list: {len(waiting)} waiting" + (f" (next: {waiting[0][1]})" if waiting else ""))
+    planner = Planner(cfg, topic=None if topic == "mix" else topic)
+    for i in range(args.count):
+        p = planner.next()
+        print(f"{i + 1}. [{p.source}] {p.topic} / {p.playlist}: {p.idea or '(writer invents one)'}")
+        if p.angle:
+            print(f"   why now: {p.angle}")
+    return 0
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -91,6 +117,12 @@ def main(argv: list[str] | None = None) -> int:
 
     ls = sub.add_parser("log-sync", help="copy uploaded YouTube video ids into the video log")
 
+    tp = sub.add_parser("topics", help="show the next topics (topic list, then trends, then seed ideas)")
+    tp.add_argument("-n", "--count", type=int, default=2)
+    tp.add_argument("--topic", help="trading | health | personality | mix (default: daily.topic)")
+    tp.add_argument("--apply", metavar="FILE",
+                    help="record a run's topics-run.json in topics/used.json and the topic list")
+
     sub.add_parser("review", help="list videos waiting for review")
     for name in ("approve", "reject"):
         s = sub.add_parser(name)
@@ -121,6 +153,8 @@ def main(argv: list[str] | None = None) -> int:
         from pathlib import Path
         from .options_pipeline import sync_log_video_ids
         print(f"log entries updated: {sync_log_video_ids(Path(cfg.get('review_queue_dir', 'data/queue')))}")
+    elif args.cmd == "topics":
+        return run_topics(cfg, args)
     elif args.cmd == "review":
         pending = list_pending(cfg)
         if not pending:

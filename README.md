@@ -12,6 +12,7 @@ pipeline (script -> voice -> video)  ->  data/queue/<id>/  ->  review queue (app
 
 | Part | Folder | Guide |
 |---|---|---|
+| Topics: your list first, then trend discovery | `topics/my-topics.txt`, `aisocial/trends.py` | [docs/topics.md](docs/topics.md) |
 | Script, voice and video pipeline | `aisocial/` | [docs/pipeline.md](docs/pipeline.md) |
 | Options channel director (daily long video + Shorts, rules, data sources) | `aisocial/director.py`, `prompts/` | [docs/options-director.md](docs/options-director.md) |
 | Review queue (local web app) | `review_queue/` | [docs/review-queue.md](docs/review-queue.md) |

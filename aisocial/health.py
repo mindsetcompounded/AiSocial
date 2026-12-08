@@ -29,6 +29,10 @@ CALENDAR = ROOT / "config" / "health-calendar.csv"
 PROGRESS = ROOT / "state" / "health-progress.json"
 
 DISCLAIMER_SCREEN = "General information, not medical advice. Talk to your doctor."
+# Andy 2026-12-08: said once, at the very end, at 2x speed; "your doctor" (not "your own doctor").
+DISCLAIMER_SPOKEN = "This is general information, not medical advice. Talk to your doctor."
+DISCLAIMER_TEMPO = 2.0
+REPEAT_WARNING = re.compile(r"not medical advice|general information|talk to your (own )?doctor", re.I)
 DISCLAIMER_DESC = ("For general awareness only, not medical advice. Always consult a qualified health "
                    "professional about your own health. In an emergency, call your local emergency number.")
 EMERGENCY_LINE = "If you think it's an emergency, call your local emergency number."
@@ -88,8 +92,8 @@ class HealthScript(BaseModel):
     thumbnail_text: str = Field(description="<= 5 words.")
     hook: str = Field(description="First line spoken, under 3 seconds.")
     scenes: list[HScene]
-    disclaimer_spoken: str = Field(description="Spoken once near the end: 'This video is general information, "
-                                               "not medical advice. Please talk to your own doctor about your health.'")
+    disclaimer_spoken: str = Field(DISCLAIMER_SPOKEN, description="Leave as is: the fixed disclaimer is "
+                                                                     "added at the very end automatically.")
     call_to_action: str = Field(description="One short closing line, e.g. 'Save this and try it today.'")
     emergency_or_crisis_line: str = Field("", description="The exact emergency or crisis line used, or ''.")
     description: str = Field(description="2-4 sentences for YouTube/Instagram (the disclaimer is added for you).")
@@ -103,11 +107,11 @@ class HealthScript(BaseModel):
         """Scene by scene as spoken: hook joins the first scene, disclaimer + CTA the last."""
         parts = [s.voiceover.strip() for s in self.scenes]
         parts[0] = f"{self.hook.strip()} {parts[0]}".strip()
-        parts[-1] = f"{parts[-1]} {self.disclaimer_spoken.strip()} {self.call_to_action.strip()}".strip()
+        parts[-1] = f"{parts[-1]} {self.call_to_action.strip()}".strip()
         return parts
 
     def full_narration(self) -> str:
-        return " ".join(self.narration_parts())
+        return " ".join(self.narration_parts() + [DISCLAIMER_SPOKEN])
 
 
 # ---------------- calendar and progress ----------------
@@ -229,8 +233,10 @@ def check_script(s: HealthScript, row: Row) -> list[str]:
         problems.append(f"facts_used has IDs that aren't in the fact bank: {', '.join(unknown)}")
     if len(s.title) > 60:
         problems.append(f"title is {len(s.title)} characters; max 60")
-    if "not medical advice" not in s.disclaimer_spoken.lower():
-        problems.append("disclaimer_spoken must say it is general information, not medical advice (rule 13)")
+    said = REPEAT_WARNING.search(" ".join(s.narration_parts()))
+    if said:
+        problems.append(f"'{said.group(0)}' is in the script, but the disclaimer is added once at the end "
+                        "automatically: remove it from the voiceover and call to action (rule 13)")
     low = (spoken + " " + screen).lower()
     named = [d for d in DRUGS if re.search(rf"\b{d}", low)]
     if named:
@@ -423,14 +429,28 @@ def render(script: HealthScript, cfg: dict, out_dir: Path, offline: bool = False
     parts = script.narration_parts()
     narration = " ".join(parts)
     log("   voice...")
-    audio, words = voice.offline_voice(narration, work) if offline else voice.synthesize(narration, work, cfg)
+    (work / "main").mkdir(exist_ok=True)
+    (work / "disc").mkdir(exist_ok=True)
+    say = voice.offline_voice if offline else (lambda text, d: voice.synthesize(text, d, cfg))
+    main_audio, words = say(narration, work / "main")
+    main_dur = video.probe_duration(main_audio)
+    disc_raw, dwords = say(DISCLAIMER_SPOKEN, work / "disc")
+    # The disclaimer, sped up, after the call to action; captions follow it
+    audio = work / "voice_all.wav"
+    fmt_a = "aformat=sample_rates=24000:channel_layouts=mono"
+    _ff(["-i", str(main_audio), "-i", str(disc_raw), "-filter_complex",
+         f"[0:a]{fmt_a}[a0];[1:a]atempo={DISCLAIMER_TEMPO},{fmt_a}[a1];[a0][a1]concat=n=2:v=0:a=1[a]",
+         "-map", "[a]", str(audio)])
+    words = list(words) + [voice.Word(w.text, main_dur + w.start / DISCLAIMER_TEMPO,
+                                      main_dur + w.end / DISCLAIMER_TEMPO) for w in dwords]
     duration = video.probe_duration(audio)
     chunks = captions.chunk_words(words, cfg["captions"].get("words_per_caption", 3))
     captions.write_srt(chunks, out_dir / "captions.srt")
     ass = work / "captions.ass"
     # Light clinical background: navy words with a white outline (the "sketch" caption colours)
     captions.write_ass(chunks, ass, cfg, W, H, "sketch" if th.get("surface") == "light" else "motion")
-    spans = video.scene_spans([len(p.split()) for p in parts], words, duration)
+    spans = video.scene_spans([len(p.split()) for p in parts], words[: len(words) - len(dwords)], main_dur)
+    spans[-1] += max(duration - main_dur, 0)  # the last scene stays up through the disclaimer
 
     log(f"   {len(script.scenes)} scenes...")
     use_stock = not offline and bool(os.environ.get("PEXELS_API_KEY"))
@@ -497,7 +517,7 @@ def fmt_ts(sec: float) -> str:
 def description(script: HealthScript, chapters: list, credits: list, tags: list[str]) -> str:
     from .pipeline import drop_repeated_sentences
 
-    body = drop_repeated_sentences(script.description.strip(), DISCLAIMER_DESC + " " + script.disclaimer_spoken)
+    body = drop_repeated_sentences(script.description.strip(), DISCLAIMER_DESC + " " + DISCLAIMER_SPOKEN)
     parts = [DISCLAIMER_DESC, body]
     if script.sources_line.strip():
         parts.append(script.sources_line.strip())
@@ -646,8 +666,7 @@ def sample_script(row: Row) -> HealthScript:
         day=row.day, pillar_code=row.pillar_code, format=row.format, topic=row.topic, angle=row.angle,
         title="High blood pressure: why you can feel fine", thumbnail_text="Feel fine? Check it",
         hook="You can feel perfectly fine and still have high blood pressure.", scenes=scenes,
-        disclaimer_spoken="This video is general information, not medical advice. Please talk to your own doctor "
-                          "about your health.",
+
         call_to_action="Share this with someone over 40.", emergency_or_crisis_line=EMERGENCY_LINE,
         description="High blood pressure is common and usually silent. Here is what the numbers mean and how to "
                     "check yours at home.",

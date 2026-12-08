@@ -51,5 +51,32 @@
       "20261207-050227-selling-options-in-fed-week-read-the-market-regime-short2",
       "20261207-050227-selling-options-in-fed-week-read-the-market-regime-short3"
     ]
+  },
+  {
+    "id": "20261208-045259-cash-secured-puts-on-tqqq-which-strike-survives",
+    "date": "2026-12-08",
+    "pillar": "csp",
+    "format": "strike_picker_challenge",
+    "ticker": "TQQQ",
+    "theme": "blueprint grid",
+    "palette": "red/green heat map",
+    "music": "cinematic tension",
+    "camera": "parallax",
+    "transition": "cut",
+    "font": "Montserrat",
+    "hook_type": "quick_quiz",
+    "title": "Cash Secured Puts on TQQQ: Which Strike Survives?",
+    "title_skeleton": "on t: which strike survives?",
+    "opening_line": "Three TQQQ puts, one expiry. Which one would you sell?",
+    "outro_line": "Size for the bad week, then pick your delta. Catch you next time.",
+    "original": "New worked example: three TQQQ cash-secured puts at the same 14 DTE, stress-tested in a flat week, a 15 percent drop and a 25 percent drop. Adds a 'wins erased per bad week' metric, a two-day leverage-decay example after assignment, expiry-day choice around a Fed decision and CPI on back-to-back days, and a tested-put decision tree with defensive-exit prices.",
+    "summary": "2026-12-08 CSP slot. strike_picker_challenge on TQQQ with example numbers ($50, 14 DTE): 47/45/43 puts at 0.30/0.20/0.10 delta, stress-tested flat, down 15% and down 25%; wins-erased metric; two-day leverage-decay example after assignment; Fed Wednesday / CPI Thursday expiry-day framing; tested-put decision tree with defensive-exit prices. Theme blueprint grid, palette red/green heat map, music cinematic tension, hook quick_quiz. Title skeleton 'cash secured puts on : which strike survives?'. Opening: 'Three TQQQ puts, one expiry. Which one would you sell?' Outro: 'Size for the bad week, then pick your delta. Catch you next time.' Revision: removed the word 'guarantee' from the viewer-facing notes in scenes 21 and 22 (now 'Common guideline only'), changed 'frees the cash' to 'releases the cash' in scene 23, and rewrote the roll and close paths in scenes 21 and 22 as descriptions of choices rather than instructions.",
+    "analytics_change": "none (no analytics provided)",
+    "shorts": [
+      "20261208-045259-cash-secured-puts-on-tqqq-which-strike-survives-short1",
+      "20261208-045259-cash-secured-puts-on-tqqq-which-strike-survives-short2",
+      "20261208-045259-cash-secured-puts-on-tqqq-which-strike-survives-short3"
+    ],
+    "video_id": "SGHQ2kd6wh4"
   }
 ]

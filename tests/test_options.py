@@ -239,3 +239,12 @@ def test_parse_package_accepts_fenced_json_and_rejects_bad():
     assert parse_package("```json\n" + json.dumps(data) + "\n```").titles
     with pytest.raises(ValueError):
         parse_package('{"titles": 1}')
+
+
+def test_thumbnail_is_1280x720_jpg_under_2mb(tmp_path):
+    from PIL import Image
+    from aisocial.thumbnail import render_thumbnail
+    for theme in ("chalkboard", "blueprint grid"):
+        out = render_thumbnail("Wheel Beats Holding?", {"theme": theme, "palette": "navy and gold"},
+                               tmp_path / f"{theme}.jpg", ticker="QQQ", brand="Mindset Compounded")
+        assert Image.open(out).size == (1280, 720) and out.stat().st_size < 2 * 1024 * 1024

@@ -170,15 +170,20 @@ def run_once(cfg: Config, yt, *, dry_run: bool = False, now: datetime | None = N
         it.save()
 
         thumb = it.thumbnail_path()
+        thumb_result = None
         if thumb:
             try:
                 yt.set_thumbnail(video_id, thumb)
+                thumb_result = "set"
             except Exception as e:  # noqa: BLE001
                 log.warning("Thumbnail failed for %s: %s (needs a verified channel)", name, e)
                 it.data["thumbnail_error"] = str(e)
                 it.save()
+                thumb_result = "failed"
         row = _add_playlist(it, yt, playlists, dry_run)
         row.update(publish_at=publish_at, video_id=video_id)
+        if thumb_result:
+            row["thumbnail"] = thumb_result
         summary.append(row)
     return summary
 

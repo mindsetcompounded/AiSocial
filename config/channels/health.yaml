@@ -6,7 +6,7 @@ channel:
   name: "Health Compounded"
   tagline: "Small habits. Big returns. Health after 40."      # GUESS
   watermark: "HEALTH COMPOUNDED"
-  audience: "US adults 40+ who want to stay strong, sharp and healthy as they age."
+  audience: "Women and men 40+ worldwide (mainly US, UK, Canada and India)."
   about: >-
     You write scripts for Health Compounded, a faceless educational health channel for adults 40+
     (part of the Mindset Compounded family). Topics: heart health, blood sugar and lipids,
@@ -14,9 +14,9 @@ channel:
     that add up over years. Base every claim on well-established research or major health bodies
     (AHA, ADA, CDC, NIH, WHO); when evidence is mixed, say so. Never diagnose, never give doses or
     tell anyone to change medication, and point people to their doctor for personal decisions.
-  look:                       # GUESS: fixed look for every health video (see aisocial/looks.py)
-    background: abstract gradient motion
-    palette: white and teal
+  look:                       # Andy's kit colours: emerald #00a86b, navy #0a2540, heart red for warnings
+    background: clinical ECG
+    palette: emerald and navy
   disclaimer:
     health: "Educational only, not medical advice. Talk to your doctor before making changes."
 
@@ -62,15 +62,32 @@ playlists:
 styles:
   health: motion
 
+captions:                     # navy words, white outline: reads on the light clinical background
+  sketch_primary_colour: "&H0040250A"
+  sketch_outline_colour: "&H00FFFFFF"
+  margin_bottom: 30           # a little lower, clear of the on-screen text pill
+
 # Added to every video's tags (YouTube) and hashtags (Instagram) after its own topic tags. GUESS.
-constant_tags: [HealthCompounded, HealthOver40]
+constant_tags: [HealthCompounded, HealthOver40, HealthAfter40]
+
+# Videos come from Andy's kit: prompts/health/master.md + fact-bank.md and config/health-calendar.csv
+# (python -m aisocial --channel health health). Shorts and long videos each follow the calendar
+# in order; progress is kept in state/health-progress.json.
+health:
+  start_date: ""              # YYYY-MM-DD = calendar day 1. Empty: scheduled runs make nothing yet
+  shorts_per_day: 2           # Andy 2026-12-08: 2 Shorts a day...
+  long_days: [wed, sat]       # ...and 2 long (16:9, 5-8 min) videos a week
+  music_volume: 0.35          # soft generated pad under the voice; 0 = no music
+  llm:
+    model: claude-opus-5-5
+    effort: high
 
 # The options director is a Mindset Compounded (finance) feature only.
 director:
   enabled: false
 
 daily:
-  videos_per_run: 2           # GUESS: 2 Shorts a day, like the parent channel started with
+  videos_per_run: 2           # only for the older "daily" command; the calendar run uses health.shorts_per_day
   topic: health
 
 idea_log: health-ideas.json

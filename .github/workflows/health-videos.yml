@@ -1,6 +1,8 @@
-# Health Compounded (child channel of Mindset Compounded): makes the day's health Shorts and
-# sends them to the Health Compounded YouTube channel as private drafts. Settings:
-# config/channels/health.yaml (video) and config/schedule-health.json (YouTube).
+# Health Compounded (child channel of Mindset Compounded): makes the day's videos from Andy's kit
+# (config/health-calendar.csv + prompts/health/) and sends them to the Health Compounded YouTube
+# channel as private drafts. 2 Shorts a day, plus a long video on the health.long_days.
+# Scheduled runs make nothing until health.start_date is set in config/channels/health.yaml.
+# Run it by hand with "test" ticked to make one video without moving the calendar on.
 # Needs the YOUTUBE_REFRESH_TOKEN_HEALTH secret: a sign-in where you picked the Health Compounded
 # channel (see docs/channels.md). The other secrets are shared with the parent brand.
 name: Health Compounded videos
@@ -10,9 +12,15 @@ on:
     - cron: "30 10 * * *"   # 10:30 UTC = 4:30 AM Central, after the Mindset Compounded run
   workflow_dispatch:
     inputs:
-      count:
-        description: "How many videos to make"
-        default: "2"
+      test:
+        description: "Test: one video from the next calendar row, calendar not moved on, never on Instagram"
+        type: boolean
+        default: true
+      format:
+        description: "Test format"
+        type: choice
+        options: [short, long, both]
+        default: short
       upload:
         description: "Upload to YouTube Studio as private drafts"
         type: boolean
@@ -23,13 +31,13 @@ concurrency:
   cancel-in-progress: false
 
 permissions:
-  contents: write   # commits state/health-ideas.json so seed ideas aren't reused
+  contents: write   # commits state/health-progress.json (where each format is in the calendar)
 
 jobs:
   make:
     if: github.event_name != 'schedule' || vars.HEALTH_DAILY != 'off'
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 150
     env:
       AISOCIAL_CHANNEL: health
       ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
@@ -66,7 +74,18 @@ jobs:
           fi
 
       - name: Make videos
-        run: python -m aisocial daily -n "${{ github.event.inputs.count || '2' }}" --topic health
+        env:
+          TEST: ${{ github.event.inputs.test || 'false' }}
+          FORMAT: ${{ github.event.inputs.format || 'short' }}
+        run: |
+          if [ "$TEST" = "true" ]; then
+            case "$FORMAT" in both) F="--format short --format long" ;; *) F="--format $FORMAT" ;; esac
+            python -m aisocial health --test $F
+          elif [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            python -m aisocial health --format "$FORMAT"   # by hand, not a test: next row, calendar moves on
+          else
+            python -m aisocial health
+          fi
 
       - name: Upload to Health Compounded YouTube as private drafts
         if: github.event_name == 'schedule' || github.event.inputs.upload == 'true'
@@ -77,14 +96,14 @@ jobs:
           fi
           python -m scheduler run --drafts --all-pending
 
-      - name: Save the idea log
+      - name: Save the calendar progress
         if: always()
         run: |
           git add state/ 2>/dev/null || true
           if git diff --cached --quiet; then exit 0; fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git commit -m "Update Health Compounded idea log"
+          git commit -m "Update Health Compounded calendar progress"
           for i in 1 2 3; do git pull --rebase -q && git push -q && break; sleep 5; done
 
       # Named health-videos-<n>: the Health Compounded Instagram job posts only these.
@@ -97,6 +116,8 @@ jobs:
             output/health/*/video.mp4
             output/health/*/metadata.json
             output/health/*/captions.srt
+            output/health/*/thumbnail.jpg
+            output/health/*/cover.jpg
             output/health/daily.log
           retention-days: 14
           if-no-files-found: warn

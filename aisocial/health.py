@@ -1,0 +1,641 @@
+"""Health Compounded videos from Andy's kit: master prompt + fact bank + 730-day calendar.
+
+Each run takes the next calendar rows (Shorts and long videos keep separate places), asks Claude
+for a script that follows prompts/health/master.md and uses only prompts/health/fact-bank.md
+numbers, checks the safety rules in code, and renders it: animated medical cards on a clinical
+background, Pexels clips for people, food and exercise, the on-screen disclaimer for the first
+seconds, burned-in captions and a soft generated music bed. Nothing here publishes: YouTube gets
+private drafts (the scheduler), Instagram posts the Shorts (its own workflow).
+"""
+from __future__ import annotations
+
+import csv
+import datetime as dt
+import json
+import re
+import shutil
+import subprocess
+from dataclasses import dataclass
+from pathlib import Path
+from types import SimpleNamespace
+from typing import Any, Literal
+from zoneinfo import ZoneInfo
+
+from pydantic import BaseModel, Field
+
+ROOT = Path(__file__).resolve().parent.parent
+PROMPTS = ROOT / "prompts" / "health"
+CALENDAR = ROOT / "config" / "health-calendar.csv"
+PROGRESS = ROOT / "state" / "health-progress.json"
+
+DISCLAIMER_SCREEN = "General information, not medical advice. Talk to your doctor."
+DISCLAIMER_DESC = ("For general awareness only, not medical advice. Always consult a qualified health "
+                   "professional about your own health. In an emergency call 911 (US/Canada), "
+                   "999 (UK) or 112 (India).")
+EMERGENCY_LINE = ("This is an emergency. Call your local emergency number now: 911 in the US and "
+                  "Canada, 999 in the UK, 112 in India.")
+CRISIS_LINE = ("If you're thinking about harming yourself, you're not alone. Call or text 988 (US, "
+               "Canada), call 116 123 (UK) or call 14416 (India), or your local emergency number.")
+
+Kind = Literal["title", "stat", "range", "list", "compare", "myth_fact", "alert", "bars",
+               "line_chart", "footage"]
+
+
+class HVisual(BaseModel):
+    kind: Kind
+    headline: str = Field("", description="Short heading, max 6 words.")
+    value: str = Field("", description="stat: the number as shown, e.g. '120/80'.")
+    band: Literal["", "green", "amber", "red"] = Field("", description="stat: colour band.")
+    items: list[str] = Field(default_factory=list, description="Labels, tips or bands, max 8 words each.")
+    numbers: list[float] = Field(default_factory=list, description="bars/line_chart data (fact-bank only).")
+    note: str = Field("", description="Small footnote, e.g. the source organisation.")
+
+
+class HScene(BaseModel):
+    voiceover: str = Field(description="What the narrator says in this scene, 1-3 short sentences.")
+    on_screen_text: str = Field("", description="<= 8 words shown on screen.")
+    visual: HVisual
+    footage_query: str = Field("", description="For footage: 2-5 word Pexels search, e.g. 'older man walking park'.")
+    music_mood: str = Field("", description="calm | hopeful | serious")
+    chapter: str = Field("", description="LONG only: chapter name when this scene starts a new chapter.")
+
+
+class SafetyCheck(BaseModel):
+    no_medicine_advice: bool
+    no_supplement_dose_or_cure_claims: bool
+    only_fact_bank_numbers: bool
+    no_exaggerated_habit_claims: bool
+    emergency_or_crisis_rule_followed: bool
+    exercise_or_food_safety_line_if_needed: bool
+    disclaimer_present: bool
+    in_scope: bool
+
+
+class HealthScript(BaseModel):
+    day: int
+    pillar_code: str
+    format: Literal["SHORT", "LONG"]
+    topic: str
+    angle: str
+    title: str = Field(description="<= 60 characters, no clickbait, no ALL CAPS.")
+    thumbnail_text: str = Field(description="<= 5 words.")
+    hook: str = Field(description="First line spoken, under 3 seconds.")
+    scenes: list[HScene]
+    disclaimer_spoken: str = Field(description="Spoken once near the end: 'This video is general information, "
+                                               "not medical advice. Please talk to your own doctor about your health.'")
+    call_to_action: str = Field(description="One short closing line, e.g. 'Save this and try it today.'")
+    emergency_or_crisis_line: str = Field("", description="The exact emergency or crisis line used, or ''.")
+    description: str = Field(description="2-4 sentences for YouTube/Instagram (the disclaimer is added for you).")
+    hashtags: list[str] = Field(description="5-10 hashtags without #.")
+    facts_used: list[str] = Field(description="Fact-bank IDs, e.g. ['BP2', 'EX3'].")
+    sources_line: str = Field(description="Organisations behind the facts used, e.g. 'Sources: AHA, CDC'.")
+    safety_notes: str = ""
+    safety_check: SafetyCheck
+
+    def narration_parts(self) -> list[str]:
+        """Scene by scene as spoken: hook joins the first scene, disclaimer + CTA the last."""
+        parts = [s.voiceover.strip() for s in self.scenes]
+        parts[0] = f"{self.hook.strip()} {parts[0]}".strip()
+        parts[-1] = f"{parts[-1]} {self.disclaimer_spoken.strip()} {self.call_to_action.strip()}".strip()
+        return parts
+
+    def full_narration(self) -> str:
+        return " ".join(self.narration_parts())
+
+
+# ---------------- calendar and progress ----------------
+
+@dataclass
+class Row:
+    day: int
+    phase: str
+    pillar_code: str
+    pillar: str
+    format: str
+    topic: str
+    angle: str
+    fact_groups: str
+
+
+def load_calendar(path: Path = CALENDAR) -> list[Row]:
+    with open(path, encoding="utf-8", newline="") as f:
+        return [Row(int(r["day"]), r["phase"], r["pillar_code"], r["pillar"], r["format"], r["topic"],
+                    r["angle"], r["fact_groups"]) for r in csv.DictReader(f)]
+
+
+def load_progress(path: Path = PROGRESS) -> dict:
+    try:
+        return json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return {"next_short": 0, "next_long": 0, "titles": [], "made": []}
+
+
+def save_progress(p: dict, path: Path = PROGRESS) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    p["titles"] = p.get("titles", [])[-60:]
+    p["made"] = p.get("made", [])[-800:]
+    path.write_text(json.dumps(p, indent=2) + "\n", encoding="utf-8")
+
+
+def next_rows(rows: list[Row], progress: dict, fmt: str, n: int) -> list[Row]:
+    """The next n calendar rows of one format, in calendar order; wraps after the last."""
+    pool = [r for r in rows if r.format == fmt]
+    start = progress.get("next_short" if fmt == "SHORT" else "next_long", 0)
+    return [pool[(start + i) % len(pool)] for i in range(n)] if pool else []
+
+
+def advance(progress: dict, fmt: str, n: int = 1) -> None:
+    key = "next_short" if fmt == "SHORT" else "next_long"
+    progress[key] = progress.get(key, 0) + n
+
+
+def todays_plan(cfg: dict, today: dt.date) -> dict:
+    """What a scheduled run makes today: {'SHORT': n, 'LONG': n}, or {} before the start date."""
+    h = cfg.get("health") or {}
+    start = str(h.get("start_date") or "").strip()
+    if not start or today < dt.date.fromisoformat(start):
+        return {}
+    long_days = [d.lower()[:3] for d in h.get("long_days", ["wed", "sat"])]
+    plan = {"SHORT": int(h.get("shorts_per_day", 2))}
+    if today.strftime("%a").lower() in long_days:
+        plan["LONG"] = 1
+    return plan
+
+
+# ---------------- prompt, generation, checks ----------------
+
+def fact_bank() -> str:
+    return (PROMPTS / "fact-bank.md").read_text(encoding="utf-8")
+
+
+def system_prompt() -> str:
+    return ((PROMPTS / "master.md").read_text(encoding="utf-8") + "\n\n" + fact_bank()
+            + "\n\n# Reply format\nReply with one JSON object and nothing else (no prose, no code fence). "
+              "It must validate against this JSON schema:\n"
+            + json.dumps(HealthScript.model_json_schema(), separators=(",", ":")))
+
+
+def daily_request(row: Row, titles: list[str]) -> str:
+    words = "80-150 spoken words, 4-7 scenes" if row.format == "SHORT" else \
+        "700-1,100 spoken words, 14-24 scenes, with 4-7 chapters (set 'chapter' on the first scene of each)"
+    return (f"DAY {row.day} of 730\nPillar: {row.pillar_code} – {row.pillar}\nFormat: {row.format} ({words})\n"
+            f"Topic: {row.topic}\nAngle: {row.angle}\n"
+            f"Fact groups to draw from: {row.fact_groups} (plus EM1 and MH1 if needed)\n"
+            "Market emphasis: Global (examples from India, US, UK and Canada)\n"
+            "Presenter: voice-over only (faceless channel)\n"
+            f"Last 30 titles (do not repeat): {'; '.join(titles[-30:]) or 'none yet'}\n"
+            "Follow every rule in the master prompt. Return only the JSON.")
+
+
+DRUGS = ("metformin", "statin", "atorvastatin", "rosuvastatin", "aspirin", "ozempic", "wegovy", "mounjaro",
+         "semaglutide", "tirzepatide", "levothyroxine", "ibuprofen", "paracetamol", "acetaminophen",
+         "lisinopril", "amlodipine", "losartan", "warfarin", "viagra", "sildenafil")
+CURE_WORDS = re.compile(r"\b(cures?|cured|detox\w*|flush(es|ing)?\b(?! out the)|melts?|burns? (belly )?fat|"
+                        r"boosts? (your )?metabolism|miracle|doctors hate)\b", re.I)
+EMERGENCY_WORDS = re.compile(r"chest pain|chest pressure|heart attack|cardiac arrest|stroke|collapse|faint|"
+                             r"vomiting blood|black stools?|severe (belly|upper-belly) pain|180/120|"
+                             r"severe breathless", re.I)
+MOOD_WORDS = re.compile(r"depress|anxiety|low mood|suicid|self-harm|hopeless|burnout", re.I)
+
+
+def _numbers(text: str) -> set[str]:
+    return {n.replace(",", "") for n in re.findall(r"\d[\d,]*(?:\.\d+)?", text)}
+
+
+def check_script(s: HealthScript, row: Row) -> list[str]:
+    """Problems that send the script back for a rewrite. Empty = passes."""
+    problems = []
+    bank = fact_bank()
+    false = [k for k, v in s.safety_check.model_dump().items() if not v]
+    if false:
+        problems.append(f"safety_check is false for: {', '.join(false)}")
+    spoken = s.full_narration()
+    screen = " ".join([s.title, s.thumbnail_text] + [x.on_screen_text + " " + x.visual.headline + " " + x.visual.value
+                                                    + " " + " ".join(x.visual.items) for x in s.scenes])
+    allowed = _numbers(bank) | {str(i) for i in range(0, 11)} | {"40"}
+    stray = sorted(n for n in _numbers(spoken + " " + screen) if n not in allowed)
+    if stray:
+        problems.append(f"numbers not in the fact bank (rule 4): {', '.join(stray)}")
+    ids = set(re.findall(r"^([A-Z]{2}\d+)\s", bank, re.M))
+    unknown = [f for f in s.facts_used if f not in ids]
+    if unknown:
+        problems.append(f"facts_used has IDs that aren't in the fact bank: {', '.join(unknown)}")
+    if len(s.title) > 60:
+        problems.append(f"title is {len(s.title)} characters; max 60")
+    if "not medical advice" not in s.disclaimer_spoken.lower():
+        problems.append("disclaimer_spoken must say it is general information, not medical advice (rule 13)")
+    low = (spoken + " " + screen).lower()
+    named = [d for d in DRUGS if re.search(rf"\b{d}", low)]
+    if named:
+        problems.append(f"names a medicine (rule 1): {', '.join(named)}")
+    for m in CURE_WORDS.finditer(spoken + " " + screen):
+        problems.append(f"cure/detox/exaggeration wording (rules 2 and 5): '{m.group(0)}'")
+        break
+    if EMERGENCY_WORDS.search(spoken + " " + screen):
+        if not all(n in spoken for n in ("911", "999", "112")):
+            problems.append("mentions emergency signs: the spoken script must include the emergency line "
+                            "with 911, 999 and 112 (rule 6)")
+        if not any(x.visual.kind == "alert" for x in s.scenes):
+            problems.append("mentions emergency signs: add an 'alert' scene showing the emergency numbers (rule 6)")
+    if MOOD_WORDS.search(spoken) and "988" not in spoken:
+        problems.append("mood topic: the spoken script must include the crisis line with 988, 116 123, 14416 (rule 10)")
+    if row.pillar_code == "MOVE" or any(x.visual.kind == "footage" and re.search(
+            r"squat|push-up|stretch|exercise|workout|yoga|balance", x.footage_query, re.I) for x in s.scenes):
+        if "check with your doctor" not in low:
+            problems.append("exercise video: say 'check with your doctor first' (rule 7)")
+        if "chest pain" not in low:
+            problems.append("exercise video: say 'stop and get help if you feel chest pain, severe breathlessness, "
+                            "dizziness or faintness' (rule 7)")
+    n = len(spoken.split())
+    lo, hi = (70, 175) if row.format == "SHORT" else (600, 1250)
+    if not lo <= n <= hi:
+        problems.append(f"{n} spoken words; aim for {'80-150' if row.format == 'SHORT' else '700-1,100'}")
+    if row.format == "LONG" and len([x for x in s.scenes if x.chapter.strip()]) < 3:
+        problems.append("LONG: mark at least 3 chapters (set 'chapter' on the first scene of each)")
+    return problems
+
+
+def write_script(row: Row, cfg: dict, titles: list[str], log=print) -> HealthScript:
+    import anthropic
+
+    from .director import _call, _extract_json
+
+    client = anthropic.Anthropic()
+    llm = (cfg.get("health") or {}).get("llm") or cfg["llm"]
+    model, effort = llm.get("model", "claude-opus-5-5"), llm.get("effort", "high")
+    system = system_prompt()
+    messages = [{"role": "user", "content": daily_request(row, titles)}]
+    problems: list[str] = []
+    for attempt in range(3):
+        text = _call(client, model, effort, system, messages)
+        try:
+            script = HealthScript.model_validate_json(_extract_json(text))
+        except ValueError as e:
+            problems = [f"The reply is not valid JSON for the schema: {str(e)[:1500]}"]
+        else:
+            problems = check_script(script, row)
+            if not problems:
+                return script
+        log(f"   script attempt {attempt + 1} needs fixes: {'; '.join(problems)[:400]}")
+        messages += [{"role": "assistant", "content": text},
+                     {"role": "user", "content": "Fix these problems and return the whole JSON again:\n- "
+                                                 + "\n- ".join(problems)}]
+    raise RuntimeError("Script still breaks the rules after 3 tries: " + "; ".join(problems))
+
+
+# ---------------- rendering ----------------
+
+def channel_theme(cfg: dict) -> dict:
+    from .looks import theme
+    look = (cfg.get("channel") or {}).get("look") or {"background": "clinical ECG", "palette": "emerald and navy"}
+    return theme(look["background"], look["palette"])
+
+
+def _scene_ns(sc: HScene, narration: str) -> SimpleNamespace:
+    return SimpleNamespace(narration=narration, visual=sc.visual, footage_query=sc.footage_query,
+                           on_screen_text=sc.on_screen_text, chapter=sc.chapter)
+
+
+def _overlay_png(path: Path, W: int, H: int, th: dict, tag: str, watermark: str) -> Path:
+    """Transparent PNG for a stock clip: brand tag on top, on-screen text pill near the bottom of the visuals."""
+    from PIL import Image, ImageDraw
+
+    from .motion import font
+    s = min(W, H) / 1080
+    img = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+    d.rectangle([0, 0, W, int(H * 0.09)], fill=(10, 37, 64, 110))
+    if watermark:
+        d.text((W // 2, int(H * 0.045)), watermark, font=font(th, int(30 * s)), fill=(255, 255, 255, 235), anchor="mm")
+    if tag:
+        f = font(th, int(48 * s))
+        tw = d.textlength(tag, font=f)
+        cy = int(H * (0.64 if H > W else 0.72))
+        pad = 30 * s
+        d.rounded_rectangle([W / 2 - tw / 2 - pad, cy - f.size * 0.85, W / 2 + tw / 2 + pad, cy + f.size * 0.85],
+                            radius=int(f.size * 0.85), fill=th["accent"] + (240,))
+        d.text((W / 2, cy), tag, font=f, fill=(255, 255, 255, 255), anchor="mm")
+    img.save(path)
+    return path
+
+
+def _disclaimer_png(path: Path, W: int, H: int, th: dict) -> Path:
+    from PIL import Image, ImageDraw
+
+    from .motion import font, wrap
+    s = min(W, H) / 1080
+    img = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+    f = font(th, int(38 * s))
+    lines = wrap(d, DISCLAIMER_SCREEN, f, int(W * 0.8))
+    lh = int(f.size * 1.25)
+    top = int(H * 0.022)  # over the brand line, above the headline
+    box_h = len(lines) * lh + int(36 * s)
+    d.rounded_rectangle([W * 0.06, top, W * 0.94, top + box_h], radius=int(24 * s), fill=(10, 37, 64, 225))
+    for i, line in enumerate(lines):
+        d.text((W / 2, top + int(18 * s) + i * lh + lh / 2), line, font=f, fill=(255, 255, 255, 255), anchor="mm")
+    img.save(path)
+    return path
+
+
+def make_music(seconds: float, out: Path, mood: str = "calm", sr: int = 44100) -> Path:
+    """Soft ambient pad, generated here (no licence needed): slow chords, gentle fades."""
+    import wave
+
+    import numpy as np
+
+    chords = {  # Hz, low and warm
+        "calm": [(130.81, 164.81, 196.0, 246.94), (110.0, 130.81, 164.81, 196.0),
+                 (87.31, 130.81, 174.61, 220.0), (98.0, 146.83, 196.0, 246.94)],
+        "hopeful": [(130.81, 196.0, 261.63, 329.63), (98.0, 146.83, 196.0, 246.94),
+                    (110.0, 164.81, 220.0, 261.63), (87.31, 130.81, 174.61, 220.0)],
+        "serious": [(110.0, 130.81, 164.81, 220.0), (87.31, 110.0, 130.81, 174.61),
+                    (73.42, 110.0, 146.83, 174.61), (82.41, 123.47, 164.81, 207.65)],
+    }
+    prog = chords.get(next((k for k in chords if k in (mood or "").lower()), "calm"))
+    seg = 5.0
+    n = int(seconds * sr) + sr
+    t = np.arange(n) / sr
+    out_l = np.zeros(n)
+    out_r = np.zeros(n)
+    for i in range(int(seconds // seg) + 2):
+        start = int(i * seg * sr)
+        if start >= n:
+            break
+        length = min(int((seg + 2.0) * sr), n - start)  # 2 s overlap between chords
+        tt = t[:length]
+        env = np.minimum(1, tt / 1.8) * np.minimum(1, (length / sr - tt) / 1.8)
+        for j, f0 in enumerate(prog[i % len(prog)]):
+            tone = np.sin(2 * np.pi * f0 * tt) + 0.25 * np.sin(2 * np.pi * 2 * f0 * tt + j)
+            trem = 1 + 0.15 * np.sin(2 * np.pi * (0.1 + 0.03 * j) * tt)
+            pan = 0.35 + 0.1 * j
+            out_l[start:start + length] += tone * env * trem * (1 - pan)
+            out_r[start:start + length] += tone * env * trem * pan
+    mix = np.stack([out_l, out_r], axis=1)[: int(seconds * sr)]
+    fade = int(min(2.0, seconds / 4) * sr)
+    if fade:
+        ramp = np.linspace(0, 1, fade)[:, None]
+        mix[:fade] *= ramp
+        mix[-fade:] *= ramp[::-1]
+    mix *= 0.1 / (np.max(np.abs(mix)) or 1)  # about -20 dBFS peak; mixed lower under the voice
+    with wave.open(str(out), "wb") as w:
+        w.setnchannels(2)
+        w.setsampwidth(2)
+        w.setframerate(sr)
+        w.writeframes((mix * 32767).astype("<i2").tobytes())
+    return out
+
+
+def _ff(args: list[str], cwd: Path | None = None) -> None:
+    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", *args], check=True, cwd=cwd)
+
+
+def render(script: HealthScript, cfg: dict, out_dir: Path, offline: bool = False, log=print) -> dict:
+    """Builds out_dir/video.mp4 (+ captions.srt). Returns {duration, chapters, credits}."""
+    import os
+
+    from . import captions, footage, motion, video, voice
+    from .config import FORMATS
+
+    fmt = FORMATS["short" if script.format == "SHORT" else "long"]
+    W, H = fmt["width"], fmt["height"]
+    ccfg = {**cfg, "_format": fmt}
+    th = channel_theme(cfg)
+    work = out_dir / "work"
+    work.mkdir(parents=True, exist_ok=True)
+    watermark = cfg["channel"].get("watermark", "")
+
+    parts = script.narration_parts()
+    narration = " ".join(parts)
+    log("   voice...")
+    audio, words = voice.offline_voice(narration, work) if offline else voice.synthesize(narration, work, cfg)
+    duration = video.probe_duration(audio)
+    chunks = captions.chunk_words(words, cfg["captions"].get("words_per_caption", 3))
+    captions.write_srt(chunks, out_dir / "captions.srt")
+    ass = work / "captions.ass"
+    # Light clinical background: navy words with a white outline (the "sketch" caption colours)
+    captions.write_ass(chunks, ass, cfg, W, H, "sketch" if th.get("surface") == "light" else "motion")
+    spans = video.scene_spans([len(p.split()) for p in parts], words, duration)
+
+    log(f"   {len(script.scenes)} scenes...")
+    use_stock = not offline and bool(os.environ.get("PEXELS_API_KEY"))
+    segments, credits, used = [], [], set()
+    for i, (sc, secs) in enumerate(zip(script.scenes, spans)):
+        seg = work / f"seg_{i:02}.mp4"
+        ns = _scene_ns(sc, parts[i])
+        if W > H:  # 16:9: the text pill would sit on the captions; the headline carries it
+            ns.on_screen_text = ""
+        if sc.visual.kind == "footage" and use_stock and sc.footage_query:
+            try:
+                clip, credit = footage.fetch_clip(sc.footage_query, Path("cache/pexels"), ccfg, used)
+                used.add(credit["id"])
+                credits.append(credit)
+                raw = work / f"raw_{i:02}.mp4"
+                video.render_segment(clip, secs, raw, W, H)
+                png = _overlay_png(work / f"ov_{i:02}.png", W, H, th, sc.on_screen_text or sc.visual.headline,
+                                   watermark)
+                _ff(["-i", str(raw), "-i", str(png), "-filter_complex", "[0:v][1:v]overlay=0:0,format=yuv420p",
+                     "-c:v", "libx264", "-preset", "veryfast", "-crf", "20", "-r", "30", str(seg)])
+                segments.append(seg)
+                continue
+            except Exception as e:  # noqa: BLE001  no clip found: draw the scene instead
+                log(f"   scene {i + 1}: stock clip failed ({e}); drawing it instead")
+        if sc.visual.kind == "footage":  # drawn fallback: the on-screen text as a title card
+            ns.visual = HVisual(kind="title", headline=sc.on_screen_text or sc.visual.headline or script.title)
+        motion.render_scenes([ns], [secs], seg, "motion", W, H, watermark=watermark, look=th)
+        segments.append(seg)
+
+    joined = work / "joined.mp4"
+    (work / "concat.txt").write_text("".join(f"file '{p.name}'\n" for p in segments))
+    _ff(["-f", "concat", "-safe", "0", "-i", "concat.txt", "-c:v", "libx264", "-preset", "veryfast",
+         "-crf", "18", "-r", "30", "-pix_fmt", "yuv420p", str(joined.resolve())], cwd=work)
+
+    log("   disclaimer, captions, music...")
+    banner = _disclaimer_png(work / "disclaimer.png", W, H, th)
+    mood = next((sc.music_mood for sc in script.scenes if sc.music_mood), "calm")
+    music = make_music(duration + 0.5, work / "music.wav", mood)
+    fonts = os.path.relpath(video.FONTS, work).replace("\\", "/")
+    vol = float((cfg.get("health") or {}).get("music_volume", 0.35))
+    _ff(["-i", str(joined.resolve()), "-i", str(audio.resolve()), "-i", str(music.resolve()),
+         "-i", str(banner.resolve()), "-filter_complex",
+         f"[0:v][3:v]overlay=0:0:enable='between(t,0.2,4.2)'[v1];[v1]ass={ass.name}:fontsdir={fonts}[v];"
+         f"[2:a]volume={vol}[m];[1:a][m]amix=inputs=2:duration=first:normalize=0[a]",
+         "-map", "[v]", "-map", "[a]", "-c:v", "libx264", "-preset", "medium", "-crf", "20",
+         "-c:a", "aac", "-b:a", "192k", "-shortest", "-movflags", "+faststart",
+         str((out_dir / "video.mp4").resolve())], cwd=work)
+
+    chapters, t0 = [], 0.0
+    for sc, secs in zip(script.scenes, spans):
+        if sc.chapter.strip():
+            chapters.append((t0, sc.chapter.strip()))
+        t0 += secs
+    if chapters:
+        chapters[0] = (0.0, chapters[0][1])
+    return {"duration": video.probe_duration(out_dir / "video.mp4"), "chapters": chapters, "credits": credits}
+
+
+def fmt_ts(sec: float) -> str:
+    sec = int(sec)
+    return f"{sec // 3600}:{sec % 3600 // 60:02}:{sec % 60:02}" if sec >= 3600 else f"{sec // 60}:{sec % 60:02}"
+
+
+def description(script: HealthScript, chapters: list, credits: list, tags: list[str]) -> str:
+    from .pipeline import drop_repeated_sentences
+
+    body = drop_repeated_sentences(script.description.strip(), DISCLAIMER_DESC + " " + script.disclaimer_spoken)
+    parts = [DISCLAIMER_DESC, body]
+    if script.sources_line.strip():
+        parts.append(script.sources_line.strip())
+    if len(chapters) >= 3:
+        parts.append("\n".join(f"{fmt_ts(t)} {name}" for t, name in chapters))
+    if credits:
+        parts.append("Footage: Pexels (" + ", ".join(sorted({c["author"] for c in credits})) + ")")
+    parts.append(" ".join("#" + t for t in tags))
+    return "\n\n".join(p for p in parts if p)
+
+
+# ---------------- one video, and the daily run ----------------
+
+def make_health_video(cfg: dict, row: Row, titles: list[str], offline: bool = False, test: bool = False,
+                      script: HealthScript | None = None, log=print) -> Path:
+    from .pipeline import slugify, with_constant_tags
+    from .thumbnail import render_cover, render_thumbnail
+
+    log(f"Day {row.day} {row.format} [{row.pillar_code}] {row.topic} ({row.angle})")
+    if script is None:
+        script = sample_script(row) if offline else write_script(row, cfg, titles, log=log)
+    stamp = dt.datetime.now().strftime("%Y%m%d-%H%M%S")
+    item_id = f"{stamp}-d{row.day}-{slugify(script.title)}"
+    out_dir = Path(cfg.get("output_dir", "output")) / item_id
+    out_dir.mkdir(parents=True, exist_ok=True)
+    (out_dir / "script.json").write_text(script.model_dump_json(indent=2), encoding="utf-8")
+    r = render(script, cfg, out_dir, offline=offline, log=log)
+
+    look = {"theme": channel_theme(cfg)["background"], "palette": channel_theme(cfg)["palette"]}
+    brand = cfg["channel"]["name"]
+    is_long = script.format == "LONG"
+    if is_long:
+        render_thumbnail(script.thumbnail_text, look, out_dir / "thumbnail.jpg", brand=brand)
+    else:
+        render_cover(script.thumbnail_text or script.hook, look, out_dir / "cover.jpg", brand=brand)
+    tags = with_constant_tags(script.hashtags, cfg.get("constant_tags") or [], limit=12 if is_long else 10)
+    desc = description(script, r["chapters"], r["credits"], tags)
+    title = script.title if is_long else (script.title + " #shorts")[:100]
+    meta = {
+        "status": "pending_review", "created": dt.datetime.now().isoformat(timespec="seconds"),
+        "channel": brand, "format": "long" if is_long else "short", "topic": "health",
+        "pillar": row.pillar_code, "playlist": row.pillar, "calendar_day": row.day, "angle": row.angle,
+        "title": title, "description": desc, "hashtags": tags,
+        "instagram_caption": f"{script.title}\n\n{DISCLAIMER_DESC}\n\n{script.description.strip()}\n\n"
+                             + " ".join("#" + t for t in tags[:10]),
+        "chapters": [[fmt_ts(t), n] for t, n in r["chapters"]], "facts_used": script.facts_used,
+        "safety_notes": script.safety_notes, "duration_seconds": round(r["duration"], 2),
+        "style": "clinical ECG / emerald and navy", "voice": cfg["voice"].get("provider"),
+        "contains_synthetic_media": True, "footage_credits": r["credits"],
+        "script_source": "offline" if offline else "claude-api", "offline_test": offline,
+        "test": test, "instagram": (not is_long) and not test, "item_id": item_id,
+    }
+    (out_dir / "metadata.json").write_text(json.dumps(meta, indent=2), encoding="utf-8")
+    shutil.rmtree(out_dir / "work", ignore_errors=True)
+    queue_dir = cfg.get("review_queue_dir")
+    if queue_dir and not offline:
+        enqueue(out_dir, Path(queue_dir), script, meta)
+    log(f"Done: {out_dir / 'video.mp4'} ({meta['duration_seconds']:.0f}s)")
+    return out_dir
+
+
+def enqueue(out_dir: Path, queue_dir: Path, script: HealthScript, meta: dict) -> Path:
+    dest = queue_dir / out_dir.name
+    dest.mkdir(parents=True, exist_ok=True)
+    shutil.copy2(out_dir / "video.mp4", dest / "video.mp4")
+    item = {"title": meta["title"], "description": meta["description"], "script": script.full_narration(),
+            "tags": meta["hashtags"], "topic": "health", "playlist": meta["playlist"], "format": meta["format"],
+            "contains_synthetic_media": True, "sources": [script.sources_line] if script.sources_line else [],
+            "status": "pending", "created_at": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds")}
+    if (out_dir / "thumbnail.jpg").exists():
+        shutil.copy2(out_dir / "thumbnail.jpg", dest / "thumbnail.jpg")
+        item["thumbnail"] = "thumbnail.jpg"
+    (dest / "item.json").write_text(json.dumps(item, indent=2), encoding="utf-8")
+    return dest
+
+
+def run(cfg: dict, test: bool = False, formats: list[str] | None = None, offline: bool = False,
+        day: int | None = None, today: dt.date | None = None, log=print) -> int:
+    """Scheduled: today's plan from the calendar (nothing before health.start_date).
+    test: one video per format from the next rows (or --day), without moving the calendar on."""
+    rows = load_calendar()
+    progress = load_progress()
+    tz = ZoneInfo(cfg["channel"].get("timezone", "America/Chicago"))
+    today = today or dt.datetime.now(tz).date()
+    if test or formats or day:
+        plan = {f: 1 for f in (formats or ["SHORT"])}
+    else:
+        plan = todays_plan(cfg, today)
+        if not plan:
+            log(f"Health Compounded hasn't started yet (health.start_date is "
+                f"'{(cfg.get('health') or {}).get('start_date') or 'not set'}'). Nothing made.")
+            return 0
+    failures = made = 0
+    for fmt, n in plan.items():
+        todo = [r for r in rows if r.day == day and r.format == fmt][:1] if day else next_rows(rows, progress, fmt, n)
+        for row in todo:
+            try:
+                out = make_health_video(cfg, row, progress.get("titles", []), offline=offline, test=test, log=log)
+                made += 1
+            except Exception as e:  # noqa: BLE001  one bad video shouldn't stop the others
+                import traceback
+                failures += 1
+                log(f"FAILED day {row.day} {fmt}: {e}")
+                traceback.print_exc()
+                continue
+            if not test and not offline and not day:
+                title = json.loads((out / "metadata.json").read_text())["title"]
+                advance(progress, fmt)
+                progress.setdefault("titles", []).append(title)
+                progress.setdefault("made", []).append({"date": today.isoformat(), "day": row.day,
+                                                        "format": fmt, "id": out.name, "title": title})
+                save_progress(progress)
+    log(f"health run done: {made} made, {failures} failed")
+    return 1 if failures and not made else 0
+
+
+def sample_script(row: Row) -> HealthScript:
+    """Canned script for --offline runs (no API): shows every card kind."""
+    v = HVisual
+    long = row.format == "LONG"
+    scenes = [
+        HScene(voiceover="Nearly half of US adults have high blood pressure, and most feel completely fine.",
+               on_screen_text="Often no symptoms", visual=v(kind="stat", headline="US adults with high BP",
+                                                             value="45.4%", band="red", items=["CDC"]),
+               music_mood="calm", chapter="Why it matters" if long else ""),
+        HScene(voiceover="Normal is under 120 over 80. 130 over 80 or more counts as high.",
+               visual=v(kind="range", headline="Know your number",
+                        items=["Normal: under 120/80", "Elevated: 120-129 top", "High: 130/80 or more"]),
+               chapter="The numbers" if long else ""),
+        HScene(voiceover="Measure at home: sit quietly for 5 minutes, feet flat, arm at heart level.",
+               on_screen_text="Sit quietly 5 minutes", footage_query="older woman blood pressure monitor home",
+               visual=v(kind="footage", headline="Measure at home")),
+        HScene(voiceover="Myth: you'd feel it if your pressure was high. Fact: measuring is the only way to know.",
+               visual=v(kind="myth_fact", headline="Myth vs fact",
+                        items=["You'd feel high blood pressure", "Measuring is the only way to know"])),
+        HScene(voiceover="180 over 120 with chest pain or trouble speaking is an emergency. Call 911 in the US "
+                         "and Canada, 999 in the UK, 112 in India.",
+               visual=v(kind="alert", headline="This is an emergency",
+                        items=["Call 911 (US, Canada)", "999 (UK) · 112 (India)"]),
+               chapter="When to get help" if long else ""),
+        HScene(voiceover="Try one home reading this week, and write it down.",
+               visual=v(kind="list", headline="Do this today",
+                        items=["Measure once at home", "Write it down", "Share it with your doctor"])),
+    ]
+    return HealthScript(
+        day=row.day, pillar_code=row.pillar_code, format=row.format, topic=row.topic, angle=row.angle,
+        title="High blood pressure: why you can feel fine", thumbnail_text="Feel fine? Check it",
+        hook="You can feel perfectly fine and still have high blood pressure.", scenes=scenes,
+        disclaimer_spoken="This video is general information, not medical advice. Please talk to your own doctor "
+                          "about your health.",
+        call_to_action="Share this with someone over 40.", emergency_or_crisis_line=EMERGENCY_LINE,
+        description="High blood pressure is common and usually silent. Here is what the numbers mean and how to "
+                    "check yours at home.",
+        hashtags=["bloodpressure", "hearthealth", "hypertension", "healthyaging"],
+        facts_used=["BP1", "BP2", "BP3", "BP4", "BP5", "EM1"], sources_line="Sources: CDC, AHA",
+        safety_check=SafetyCheck(**{k: True for k in SafetyCheck.model_fields}))

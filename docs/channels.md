@@ -13,6 +13,23 @@ A child inherits everything it doesn't set (LLM, voice, captions, footage). `top
 `playlists` replace the parent's whole lists. Run a child locally with
 `python -m aisocial --channel health make` (or `AISOCIAL_CHANNEL=health`).
 
+## Health Compounded content (Andy's kit)
+
+- `prompts/health/master.md`: the kit's master prompt (rules, scope, safety, tone), adapted to the
+  Health Compounded name and the faceless renderer. `prompts/health/fact-bank.md`: the only
+  numbers a script may use ([V] facts checked 2026-12-08, see `docs/health-facts.md`).
+- `config/health-calendar.csv`: 730 days (625 Shorts, 105 long), pregnancy topics swapped out.
+  Shorts and long videos each follow it in order; `state/health-progress.json` remembers where.
+- `aisocial/health.py`: writes each script with Claude, checks the rules in code (fact-bank numbers
+  only, no medicine names, no cure/detox words, emergency/crisis lines, exercise safety lines,
+  spoken disclaimer) and asks for a rewrite up to 3 times; then renders it: clinical ECG
+  background in emerald/navy, green/amber/red number cards, myth/fact and emergency cards,
+  Pexels clips for people, food and exercise (needs `PEXELS_API_KEY`), the on-screen disclaimer
+  for the first 4 seconds, navy captions and a soft generated music bed.
+- Schedule (`health:` in `config/channels/health.yaml`): 2 Shorts a day, a long video on Wed and
+  Sat. Nothing is made on a schedule until `start_date` is set. Test by hand: Actions >
+  Health Compounded videos > Run workflow, "test" ticked (calendar not moved, never on Instagram).
+
 ## How the channels are kept apart
 
 - **Videos**: each child writes to its own folders (`output/health`, `data/queue-health`) and its
@@ -22,7 +39,7 @@ A child inherits everything it doesn't set (LLM, voice, captions, footage). `top
   channel isn't the `channel_id` in `config/schedule-health.json`.
 - **Instagram**: one Meta token (the "publisher" system user) serves every account. Each channel
   posts as the username in its `instagram-*.json`; the run stops if it can't find that account.
-- **Seed ideas**: `state/health-ideas.json` records ideas already used, so they aren't repeated.
+- **Calendar**: `state/health-progress.json` records where each format is in the calendar.
 
 ## Turning on Health Compounded
 

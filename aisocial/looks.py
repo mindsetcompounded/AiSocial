@@ -53,9 +53,18 @@ PALETTES = {
                      accent=(255, 210, 0), accent2=(190, 190, 190), grid=(46, 46, 46)),
         "light": dict(paper=(245, 245, 245), ink=(25, 25, 25), muted=(120, 120, 120),
                       accent=(230, 60, 40), accent2=(80, 80, 80), grid=(216, 216, 216))},
+    # Health Compounded brand colours: emerald #00a86b, navy #0a2540, heart red #e03131 (warnings only).
+    # Not in rules.PALETTES, so the options channel never rotates onto it.
+    "emerald and navy": {
+        "dark": dict(bg_top=(10, 37, 64), bg_bottom=(12, 52, 78), ink=(244, 250, 248), muted=(150, 180, 190),
+                     accent=(0, 168, 107), accent2=(236, 246, 242), grid=(30, 70, 96),
+                     warn=(224, 49, 49), amber=(240, 165, 0), good=(0, 168, 107)),
+        "light": dict(paper=(246, 250, 248), ink=(10, 37, 64), muted=(92, 112, 128),
+                      accent=(0, 168, 107), accent2=(10, 37, 64), grid=(214, 234, 226),
+                      warn=(224, 49, 49), amber=(232, 150, 0), good=(0, 150, 96))},
 }
 
-LIGHT = {"whiteboard sketch", "minimalist paper", "notebook doodles", "newspaper front page",
+LIGHT = {"clinical ECG", "whiteboard sketch", "minimalist paper", "notebook doodles", "newspaper front page",
          "top-down desk with coffee and charts"}
 SKETCH = {"whiteboard sketch", "chalkboard", "notebook doodles"}
 
@@ -238,6 +247,26 @@ def draw_background(name: str, W: int, H: int, t: dict, seed: int = 11) -> Image
         else:
             d.rectangle([0, H // 2, W, H], fill=_mix(bot, t["accent2"], 0.08) + (255,))
             d.line([(0, H // 2), (W, H // 2)], fill=t["accent"] + (160,), width=int(4 * s))
+    elif name == "clinical ECG":  # soft mint paper, ECG-paper grid, one faint heartbeat trace
+        img = _gradient(W, H, t["paper"], _mix(t["paper"], t["accent"], 0.07))
+        d = ImageDraw.Draw(img, "RGBA")
+        for step, a in ((int(27 * s), 60), (int(135 * s), 120)):
+            for x in range(0, W, step):
+                d.line([(x, 0), (x, H)], fill=grid + (a,), width=1)
+            for y in range(0, H, step):
+                d.line([(0, y), (W, y)], fill=grid + (a,), width=1)
+        base = int(H * 0.9)
+        beat = [(0, 0), (0.30, 0), (0.34, -0.06), (0.38, 0), (0.42, 0.05), (0.45, -0.55),
+                (0.48, 0.22), (0.51, 0), (0.60, -0.1), (0.68, 0), (1.0, 0)]
+        period = int(420 * s)
+        amp = int(110 * s)
+        pts = []
+        for x0 in range(-period, W + period, period):
+            pts += [(x0 + fx * period, base + fy * amp) for fx, fy in beat]
+        d.line(pts, fill=t["accent"] + (70,), width=max(2, int(4 * s)), joint="curve")
+        cx, cy, r = int(W * 0.86), int(H * 0.16), int(70 * s)  # faint medical cross
+        d.rectangle([cx - r // 3, cy - r, cx + r // 3, cy + r], fill=t["accent"] + (22,))
+        d.rectangle([cx - r, cy - r // 3, cx + r, cy + r // 3], fill=t["accent"] + (22,))
     # soft vignette on dark themes
     if name not in LIGHT:
         vig = Image.radial_gradient("L").resize((W, H)).point(lambda v: int(v * 0.35))

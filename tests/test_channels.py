@@ -27,7 +27,7 @@ def test_health_child_inherits_and_overrides(monkeypatch):
     assert cfg["topic_mix"] == {"health": 1}                    # lists/maps of topics replaced
     assert set(cfg["playlists"]) == {"health"}
     assert cfg["director"]["enabled"] is False
-    assert cfg["llm"] == parent["llm"] and cfg["captions"] == parent["captions"]  # inherited
+    assert cfg["llm"] == parent["llm"] and cfg["captions"]["font"] == parent["captions"]["font"]  # inherited
     assert cfg["voice"]["kokoro_speed"] == parent["voice"]["kokoro_speed"]
     assert cfg["channel"]["format"] == parent["channel"]["format"]  # nested keys merge
     assert cfg["output_dir"] != parent["output_dir"]

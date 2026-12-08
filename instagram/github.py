@@ -52,7 +52,8 @@ class GitHub:
             created = datetime.fromisoformat(a["created_at"].replace("Z", "+00:00"))
             if now - created <= timedelta(hours=max_age_hours):
                 out.append(a)
-        return sorted(out, key=lambda a: a["created_at"])  # oldest first: post in the order made
+        # Newest run first, so Instagram keeps up with today's videos instead of a backlog.
+        return sorted(out, key=lambda a: a["created_at"], reverse=True)
 
     def download_artifact(self, artifact: dict, dest: Path) -> Path:
         r = self._req("GET", f"actions/artifacts/{artifact['id']}/zip")

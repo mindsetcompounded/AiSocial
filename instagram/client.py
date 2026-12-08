@@ -23,6 +23,10 @@ class TokenExpired(InstagramError):
     pass
 
 
+class AccessBlocked(InstagramError):
+    """Meta error 200 'API access blocked': Meta has restricted the app or account, not a code bug."""
+
+
 class InstagramClient:
     def __init__(self, token: str, version: str = "v26.0", session=None, account_id: str = ""):
         if not token:
@@ -46,8 +50,13 @@ class InstagramClient:
         if r.status_code >= 400 or "error" in data:
             err = data.get("error", {}) if isinstance(data, dict) else {}
             msg = err.get("error_user_msg") or err.get("message") or f"HTTP {r.status_code}"
+            detail = ", ".join(f"{k} {err[k]}" for k in ("code", "error_subcode", "fbtrace_id") if err.get(k))
+            if detail:
+                msg = f"{msg} ({detail})"
             if err.get("code") == 190:  # invalid / expired token
                 raise TokenExpired(msg)
+            if err.get("code") == 200 and "blocked" in str(err.get("message", "")).lower():
+                raise AccessBlocked(msg)
             raise InstagramError(msg)
         return data
 
@@ -60,7 +69,7 @@ class InstagramClient:
             return self.account_id, self._call("GET", self.account_id, fields="username").get("username", "")
         try:  # Unified-login token
             accounts = self._call("GET", "me/assigned_instagram_accounts").get("data", [])
-        except TokenExpired:
+        except (TokenExpired, AccessBlocked):
             raise
         except InstagramError:
             accounts = []

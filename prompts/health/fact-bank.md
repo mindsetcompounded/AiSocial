@@ -1,12 +1,12 @@
 FACT BANK (cite IDs in "facts_used")
 Status: [W] from the original Health After 40 website check. [V] checked on 2026-12-08 against
-the named public-health source (CDC, AHA, WHO, NIH, NHS, NIAAA, ACP). See docs/health-facts.md.
+the named public-health source (CDC, AHA, WHO, NIH, NIAAA, ACP). See docs/health-facts.md.
 
 
 BLOOD PRESSURE (HRT)
-BP1 [W] Nearly half of US adults have high blood pressure (45.4%; men 51.0%,
-        women 39.7%; CDC NCHS). By age: about 22% at 18–39, 55% at 40–59,
-        75% at 60+.
+BP1 [W] Nearly half of adults have high blood pressure in large national surveys
+        (45.4%; men 51.0%, women 39.7%; CDC NCHS). By age: about 22% at 18–39,
+        55% at 40–59, 75% at 60+.
 BP2 [W] Categories (AHA): normal under 120/80; elevated 120–129 on top with
         under 80 on the bottom; high = 130+ on top or 80+ on the bottom.
         180/120 or higher is very high.
@@ -26,8 +26,8 @@ HEART (HRT)
 HT1 [W] LDL cholesterol: under 100 mg/dL (2.6 mmol/L) optimal; 160+ high;
         190+ very high; your target depends on your overall risk.
 HT2 [W] Waist: higher risk from 94 cm men and 80 cm women; high from 102 cm
-        men and 88 cm women; South Asian men from 90 cm.
-        [V] inches: 37 in, 31.5 in, 40 in, 35 in, 35.5 in.
+        men and 88 cm women.
+        [V] inches: 37 in, 31.5 in, 40 in, 35 in.
 HT3 [V] Heart attack = a blocked artery starves heart muscle. Signs: chest
         pressure, squeezing or pain; pain spreading to an arm, back, neck, jaw
         or stomach; breathlessness; cold sweat; nausea; light-headedness.
@@ -57,20 +57,23 @@ ST1 [W] BE FAST: Balance, Eyes, Face drooping, Arm weakness, Speech, Time to
         call. Note when symptoms started.
 
 BLOOD SUGAR AND WEIGHT (SUG)
-BG1 [W] About 1 in 3 US adults has prediabetes; most don't know (CDC).
+BG1 [W] About 1 in 3 adults has prediabetes in large national surveys; most
+        don't know (CDC).
 BG2 [W] A1c: under 5.7% normal; 5.7–6.4% prediabetes; 6.5%+ diabetes.
 BG3 [W] Fasting glucose: under 100 mg/dL (5.6 mmol/L) normal; 100–125
         prediabetes; 126 (7.0)+ diabetes.
 BG4 [W] Often no early symptoms; later thirst, frequent urination, blurred
         vision, tiredness, slow-healing sores, tingling feet.
-BG5 [W] South Asians develop type 2 diabetes about a decade earlier and at
-        lower weights.
+BG5 [V] Type 2 diabetes risk rises with age, family history, a larger waist
+        and inactivity, and some people develop it at lower weights; ask your
+        doctor when to start testing (ADA).
 BG6 [W] Prediabetes can often be reversed: losing 5–7% of weight plus 150
         minutes of brisk walking a week; a 10–15 minute walk after meals
         lowers sugar spikes.
-BG7 [W] Swaps: half the plate vegetables; brown rice or millets for some
-        white rice; besan chilla instead of a white-flour paratha; roasted
-        chana instead of namkeen; tea without sugar.
+BG7 [W] Swaps: half the plate vegetables; whole grains for some white rice or
+        white bread; a protein-and-vegetable breakfast instead of pastries;
+        roasted chickpeas or nuts instead of fried, salty snacks; tea or coffee
+        without sugar.
 BG8 [V] Low sugar signs in people on diabetes treatment: shakiness, sweating,
         confusion, fast heartbeat; they should follow their own care plan.
 BG9 [W] Diabetes: yearly eye and kidney checks and daily foot checks matter.
@@ -81,7 +84,7 @@ WG3 [V] WHO (2023) advises against relying on non-sugar sweeteners for weight
         control.
 
 FOOD (FOOD)
-FD1 [W] Fibre: aim for 25–30 g a day from vegetables, dal and legumes, whole
+FD1 [W] Fibre: aim for 25–30 g a day from vegetables, lentils and beans, whole
         grains, fruit, nuts and seeds.
 FD2 [V] Protein: the general adult minimum is 0.8 g per kg of body weight a
         day; many experts suggest about 1.0–1.2 g/kg for older adults, unless
@@ -95,7 +98,7 @@ FD5 [V] WHO: keep free sugars under 10% of daily energy, ideally under 5%
         jaggery and juice.
 FD6 [W] Half the plate vegetables; whole fruit rather than juice; fewer
         fried and ultra-processed foods.
-FD7 [V] Calcium (US NIH): adults 1,000 mg a day; women 51+ and men 71+ 1,200 mg.
+FD7 [V] Calcium (NIH): adults 1,000 mg a day; women 51+ and men 71+ 1,200 mg.
         Vitamin D: 600 IU a day, 800 IU from 71. Food first; a doctor advises
         on any supplement.
 FD8 [W] B12 can run low with vegetarian diets and long-term use of some
@@ -138,32 +141,33 @@ LV5 [W] Test once for hepatitis B and C as an adult (CDC); hepatitis C is
 GT1 [V] Constipation: more fibre, more fluids, more movement.
 GT2 [W] See a doctor promptly for blood in stool, black stools, unexplained
         weight loss, trouble swallowing or persistent vomiting.
-GT3 [W] Bowel screening: from 45 in the US; home FIT kit every 2 years, 50–74,
-        in the UK and Canada.
+GT3 [W] Bowel cancer screening usually starts between 45 and 50, often with a
+        home stool test every 2 years; ask your doctor what is offered where you
+        live.
 GT4 [W] Nuts and seeds are fine with diverticular disease.
 
 ALCOHOL AND TOBACCO (ALC)
-AL1 [W] Less is better. US 2025–2030 guidelines simply advise drinking less;
-        UK advice is no more than 14 units a week over 3+ days.
+AL1 [W] Less is better. Many national guidelines simply advise drinking less;
+        some also set a weekly limit.
 AL2 [W] Alcohol raises blood pressure and triglycerides, disturbs sleep, adds
         empty calories and damages the liver.
 AL3 [W] Alcohol is a cause of 7 types of cancer (state as a single fact only).
-AL4 [V] A US standard drink holds about 14 g of alcohol (12 oz beer, 5 oz
-        wine, 1.5 oz spirits); a UK unit is 8 g.
+AL4 [V] A "standard drink" holds about 8–14 g of alcohol, depending on the
+        guideline; a large glass of wine or a strong beer can be 2 or more.
 AL5 [V] Women generally reach higher blood-alcohol levels than men from the
         same amount.
 AL6 [V] Never stop very heavy daily drinking suddenly without medical help;
         withdrawal can be dangerous.
-TB1 [W] India quitline 1800-11-2356. [V] US 1-800-QUIT-NOW;
-        UK NHS Smokefree 0300 123 1044.
+TB1 [W] Free quit-smoking helplines and services exist in most places; ask your
+        doctor or pharmacist for local support.
 TB2 [V] Quitting smoking helps at any age; benefits begin soon after the last
         cigarette.
-TB3 [W] Gutka, paan with tobacco and areca nut are strongly linked to mouth
-        cancer.
+TB3 [W] Chewing tobacco, other smokeless tobacco and areca nut are strongly
+        linked to mouth cancer.
 
 BONES AND JOINTS (BONE)
 BN1 [W] 1 in 2 women over 50 will break a bone due to osteoporosis (BHOF).
-BN2 [W] USPSTF 2025: bone density scan for all women 65+ and younger
+BN2 [W] Guidance (2025): bone density scan for all women 65+ and younger
         postmenopausal women at higher risk.
 BN3 [V] Fall-proofing: clear trip hazards, good lighting, grab bars, eye
         checks, balance training.
@@ -176,7 +180,7 @@ BN6 [W] Gout flares are linked to alcohol (especially beer), sugary drinks
 
 HORMONES (HORM)
 HM1 [V] Menopause usually happens between 45 and 55 (WHO); the average is
-        about 51 (NHS). Perimenopause changes often start in the 40s.
+        about 51. Perimenopause changes often start in the 40s.
 HM2 [V] Common menopause symptoms: hot flushes, poor sleep, mood changes,
         joint aches, vaginal dryness. Effective treatments exist; talk to a
         doctor.
@@ -191,11 +195,12 @@ HM6 [W] PSA testing is a personal choice to discuss with a doctor, usually
         from 55, earlier for higher risk.
 HM7 [W] Erection problems can be an early sign of heart or circulation
         disease; see a doctor.
-HM8 [W] Cervical screening: UK every 5 years if HPV-negative, 25–64.
-        Mammograms: US every 2 years from 40.
+HM8 [W] Cervical and breast screening schedules differ by place; mammograms
+        commonly start between 40 and 50. Ask your doctor what is right for you.
 
 MIND, MOOD AND SLEEP (MIND)
-MH1 [W] Crisis lines: 988 (US, Canada), 116 123 (UK), 14416 (India).
+MH1 [W] Crisis support: contact your local crisis line or emergency number;
+        many places have a free 24-hour helpline.
 MH2 [V] Depression signs lasting 2+ weeks: low mood, loss of interest, sleep or
         appetite changes, hopelessness; talk to a doctor.
 MH3 [V] Exercise, sleep and social connection support mood.
@@ -213,14 +218,12 @@ EY2 [V] Needing reading glasses from the mid-40s is common (presbyopia).
 HR1 [W] About 1 in 3 people aged 65–74 have hearing loss (NIDCD).
 HR2 [W] Don't use cotton buds in your ears.
 SK1 [W] Mole check ABCDE: Asymmetry, Border, Colour, Diameter, Evolving.
-SH1 [W] About 1 in 3 people get shingles (CDC). Vaccine: from 50 in the US and
-        Canada; UK at 65 and 70.
+SH1 [W] About 1 in 3 people get shingles (CDC). A vaccine is offered from
+        around 50 to 70, depending on where you live; ask your doctor.
 DN1 [W] Gum disease is linked to diabetes and heart disease; brush twice,
         clean between teeth, and see a dentist regularly.
 
 CHECK-UPS (CHECK)
 CK1 [W] From 40: a yearly check-up with blood pressure, plus blood sugar and
-        cholesterol tests as advised. India: free screening for blood
-        pressure, diabetes and common cancers from 30 at Ayushman Arogya
-        Mandir centres.
-EM1 [W] Emergency: 911 (US, Canada), 999 (UK), 112 (India).
+        cholesterol tests as advised. Many places offer free or low-cost checks.
+EM1 [W] Emergency: call your local emergency number.

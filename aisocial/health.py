@@ -30,15 +30,19 @@ PROGRESS = ROOT / "state" / "health-progress.json"
 
 DISCLAIMER_SCREEN = "General information, not medical advice. Talk to your doctor."
 DISCLAIMER_DESC = ("For general awareness only, not medical advice. Always consult a qualified health "
-                   "professional about your own health. In an emergency call 911 (US/Canada), "
-                   "999 (UK) or 112 (India).")
-EMERGENCY_LINE = ("If you think it's an emergency, call your local emergency number: 911 in the US and "
-                  "Canada, 999 in the UK, 112 in India.")
+                   "professional about your own health. In an emergency, call your local emergency number.")
+EMERGENCY_LINE = "If you think it's an emergency, call your local emergency number."
 # Andy 2026-12-08: inform, don't order. The viewer decides whether to call.
 COMMAND_WORDS = re.compile(r"this is an emergency|call (911|999|112|your local emergency number) now|"
                            r"you must call|call immediately|immediately call", re.I)
-CRISIS_LINE = ("If you're thinking about harming yourself, you're not alone. Call or text 988 (US, "
-               "Canada), call 116 123 (UK) or call 14416 (India), or your local emergency number.")
+CRISIS_LINE = ("If you're thinking about harming yourself, you're not alone. Reach out to your local "
+               "crisis line or emergency number.")
+# Andy 2026-12-08: neutral on geography, race and religion; the only group difference is women vs men.
+NOT_NEUTRAL = re.compile(
+    r"\b(U\.?S\.?A?|United States|Americans?|U\.?K\.?|Britain|British|England|Canada|Canadians?|India|Indians?|"
+    r"Asians?|South Asians?|Hispanics?|Latinos?|Latinas?|Africans?|Europeans?|desi|Caucasians?|"
+    r"Hindus?|Muslims?|Christians?|Sikhs?|Jewish|Buddhists?|temples?|churches|church|mosques?|Diwali|Ramadan|"
+    r"Christmas|Eid|Easter|Hanukkah|thali|roti|paneer|dal|namkeen|chilla|paratha|gutka|paan|NHS|911|999|112|988)\b")
 
 Kind = Literal["title", "stat", "range", "list", "compare", "myth_fact", "alert", "bars",
                "line_chart", "footage"]
@@ -184,7 +188,7 @@ def daily_request(row: Row, titles: list[str]) -> str:
     return (f"DAY {row.day} of 730\nPillar: {row.pillar_code} – {row.pillar}\nFormat: {row.format} ({words})\n"
             f"Topic: {row.topic}\nAngle: {row.angle}\n"
             f"Fact groups to draw from: {row.fact_groups} (plus EM1 and MH1 if needed)\n"
-            "Market emphasis: Global (examples from India, US, UK and Canada)\n"
+            "Geography: neutral (no countries, races or religions; only women vs men)\n"
             "Presenter: voice-over only (faceless channel)\n"
             f"Last 30 titles (do not repeat): {'; '.join(titles[-30:]) or 'none yet'}\n"
             "Follow every rule in the master prompt. Return only the JSON.")
@@ -234,18 +238,22 @@ def check_script(s: HealthScript, row: Row) -> list[str]:
     for m in CURE_WORDS.finditer(spoken + " " + screen):
         problems.append(f"cure/detox/exaggeration wording (rules 2 and 5): '{m.group(0)}'")
         break
+    m = NOT_NEUTRAL.search(" ".join([spoken, screen, s.description, s.sources_line, " ".join(s.hashtags)]))
+    if m:
+        problems.append(f"'{m.group(0)}' names a country, group, religion or country-specific number: stay "
+                        "neutral and say 'your local emergency number' / 'your local crisis line' (rule 17)")
     if EMERGENCY_WORDS.search(spoken + " " + screen):
-        if not all(n in spoken for n in ("911", "999", "112")):
-            problems.append("mentions emergency signs: the spoken script must include the emergency line "
-                            "with 911, 999 and 112 (rule 6)")
+        if "local emergency number" not in spoken.lower():
+            problems.append("mentions emergency signs: say \"If you think it's an emergency, call your local "
+                            "emergency number\" (rule 6)")
         if not any(x.visual.kind == "alert" for x in s.scenes):
             problems.append("mentions emergency signs: add an 'alert' scene showing the emergency numbers (rule 6)")
     m = COMMAND_WORDS.search(spoken + " " + screen)
     if m:
         problems.append(f"'{m.group(0)}' orders the viewer: say \"If you think it's an emergency, call...\" "
                         "and leave the decision to them")
-    if MOOD_WORDS.search(spoken) and "988" not in spoken:
-        problems.append("mood topic: the spoken script must include the crisis line with 988, 116 123, 14416 (rule 10)")
+    if MOOD_WORDS.search(spoken) and "crisis line" not in spoken.lower():
+        problems.append("mood topic: say \"Reach out to your local crisis line or emergency number\" (rule 10)")
     if row.pillar_code == "MOVE" or any(x.visual.kind == "footage" and re.search(
             r"squat|push-up|stretch|exercise|workout|yoga|balance", x.footage_query, re.I) for x in s.scenes):
         if "check with your doctor" not in low:
@@ -611,8 +619,8 @@ def sample_script(row: Row) -> HealthScript:
     v = HVisual
     long = row.format == "LONG"
     scenes = [
-        HScene(voiceover="Nearly half of US adults have high blood pressure, and most feel completely fine.",
-               on_screen_text="Often no symptoms", visual=v(kind="stat", headline="US adults with high BP",
+        HScene(voiceover="Nearly half of adults have high blood pressure, and most feel completely fine.",
+               on_screen_text="Often no symptoms", visual=v(kind="stat", headline="Adults with high BP",
                                                              value="45.4%", band="red", items=["CDC"]),
                music_mood="calm", chapter="Why it matters" if long else ""),
         HScene(voiceover="Normal is under 120 over 80. 130 over 80 or more counts as high.",
@@ -626,9 +634,9 @@ def sample_script(row: Row) -> HealthScript:
                visual=v(kind="myth_fact", headline="Myth vs fact",
                         items=["You'd feel high blood pressure", "Measuring is the only way to know"])),
         HScene(voiceover="180 over 120 with chest pain or trouble speaking can be an emergency. If you think it "
-                         "is, call your local emergency number: 911 in the US and Canada, 999 in the UK, 112 in India.",
+                         "is, call your local emergency number.",
                visual=v(kind="alert", headline="If you think it's an emergency",
-                        items=["Call 911 (US, Canada)", "999 (UK) · 112 (India)"]),
+                        items=["Call your local", "emergency number"]),
                chapter="When to get help" if long else ""),
         HScene(voiceover="Try one home reading this week, and write it down.",
                visual=v(kind="list", headline="Do this today",

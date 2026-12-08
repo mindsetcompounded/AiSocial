@@ -74,7 +74,7 @@ constant_tags: [HealthCompounded, HealthOver40, HealthAfter40]
 # (python -m aisocial --channel health health). Shorts and long videos each follow the calendar
 # in order; progress is kept in state/health-progress.json.
 health:
-  start_date: ""              # YYYY-MM-DD = calendar day 1. Empty: scheduled runs make nothing yet
+  start_date: "2026-12-09"    # calendar day 1 (Andy approved the test videos 2026-12-08). Empty = pause
   shorts_per_day: 2           # Andy 2026-12-08: 2 Shorts a day...
   long_days: [wed, sat]       # ...and 2 long (16:9, 5-8 min) videos a week
   music_volume: 0.35          # soft generated pad under the voice; 0 = no music

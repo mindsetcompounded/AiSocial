@@ -28,7 +28,7 @@ def test_next_rows_keep_separate_places():
 
 def test_schedule_waits_for_start_date():
     cfg = load_config(channel="health")
-    assert cfg["health"]["start_date"] == ""
+    cfg["health"]["start_date"] = ""
     assert health.todays_plan(cfg, dt.date(2026, 12, 9)) == {}
     cfg["health"]["start_date"] = "2026-12-09"
     assert health.todays_plan(cfg, dt.date(2026, 12, 8)) == {}
@@ -57,7 +57,7 @@ def test_exercise_and_mood_rules():
     assert "check with your doctor" in out
     s = health.sample_script(row())
     s.scenes[3].voiceover += " Low mood can follow."
-    assert any("988" in p for p in health.check_script(s, row()))
+    assert any("crisis line" in p for p in health.check_script(s, row()))
 
 
 def test_prompt_has_rules_and_facts():
@@ -70,3 +70,21 @@ def test_no_ordering_viewers():
     s = health.sample_script(row())
     s.scenes[4].visual.headline = "This is an emergency"
     assert any("orders the viewer" in p for p in health.check_script(s, row()))
+
+
+def test_neutral_geography_race_religion():
+    for bad in ("In the US, adults", "South Asians are at risk", "Call 911 now", "after temple visits",
+                "Try a desi breakfast"):
+        s = health.sample_script(row())
+        s.scenes[1].voiceover = bad
+        assert any("rule 17" in p for p in health.check_script(s, row())), bad
+    s = health.sample_script(row())
+    s.scenes[1].voiceover = "Women and men can feel different signs. Use white rice less often."
+    assert not [p for p in health.check_script(s, row()) if "rule 17" in p]
+
+
+def test_kit_files_are_neutral():
+    text = health.system_prompt() + " ".join(f"{r.topic} {r.angle}" for r in health.load_calendar())
+    rule17 = text.split("17. Neutral on geography")[1].split("18. When a rule")[0]
+    hits = {m.group(0) for m in health.NOT_NEUTRAL.finditer(text.replace(rule17, ""))}
+    assert not hits, hits

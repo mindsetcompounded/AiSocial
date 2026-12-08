@@ -26,6 +26,18 @@ def playlist_title(item: QueueItem, cfg: Config) -> str:
     return item.data.get("playlist") or topic_of(item, cfg).playlist_title
 
 
+def _fit_tags(tags: list[str], limit: int = 500) -> list[str]:
+    """YouTube rejects the upload if tags total more than 500 characters
+    (a tag with a space counts its quotes, and tags are comma-separated)."""
+    out, used = [], 0
+    for t in (str(t).lstrip("#").strip() for t in tags):
+        cost = len(t) + (2 if " " in t else 0) + (1 if out else 0)
+        if t and used + cost <= limit:
+            out.append(t)
+            used += cost
+    return out
+
+
 def link_parent(item: QueueItem, items: list[QueueItem]) -> None:
     """Shorts cut from a long video carry {full_video_url} in their description: fill in the
     long video's link once it has been uploaded (it uploads first: its folder sorts first)."""
@@ -41,7 +53,7 @@ def link_parent(item: QueueItem, items: list[QueueItem]) -> None:
 def build_video_body(item: QueueItem, cfg: Config, publish_at: str | None) -> dict:
     d = item.data
     topic = topic_of(item, cfg)
-    tags = list(dict.fromkeys([*d.get("tags", []), *(topic.tags if topic else [])]))  # dedupe, keep order
+    tags = _fit_tags(list(dict.fromkeys([*d.get("tags", []), *(topic.tags if topic else [])])))  # dedupe, keep order
     body = {
         "snippet": {
             "title": d["title"],

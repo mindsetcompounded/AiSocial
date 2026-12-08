@@ -4,7 +4,7 @@ from __future__ import annotations
 import re
 
 MAX_CAPTION = 2200  # Instagram's limit
-MAX_HASHTAGS_IG = 30
+MAX_HASHTAGS_IG = 5  # Instagram allows at most 5 hashtags per post (since Dec 2025)
 
 
 def _tag(t: str) -> str:
@@ -27,9 +27,9 @@ def build_caption(item: dict, cfg: dict) -> str:
     desc = "\n".join(l for l in desc.splitlines() if not l.strip().startswith("#")).strip()
 
     tags: list[str] = []
-    for t in [*(item.get("tags") or item.get("hashtags") or []), *cfg.get("extra_hashtags", [])]:
+    for t in [*(item.get("hashtags") or item.get("tags") or []), *cfg.get("extra_hashtags", [])]:
         tag = _tag(t)
-        if len(tag) > 1 and tag not in tags:
+        if len(tag) > 1 and tag not in tags and tag != "#shorts":  # #shorts is YouTube-only
             tags.append(tag)
     limit = min(int(cfg.get("max_hashtags", 8)), MAX_HASHTAGS_IG)
     if len(tags) > limit:  # keep the brand tag (last) and the first ones

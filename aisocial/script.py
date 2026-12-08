@@ -42,8 +42,16 @@ class VideoScript(BaseModel):
     hook: str = Field(description="First sentence spoken; must grab attention in under 3 seconds.")
     scenes: list[Scene]
     call_to_action: str = Field(description="One short closing line, e.g. follow for more.")
-    description: str = Field(description="2-3 sentence post description.")
-    hashtags: list[str] = Field(description="5-8 hashtags without the # sign.")
+    description: str = Field(description=(
+        "2-3 sentence post description. The first sentence uses the main search phrase "
+        "naturally, since it shows in search results."))
+    hashtags: list[str] = Field(description=(
+        "5-8 hashtags without the # sign, CamelCase, no spaces: 2-3 broad ones people follow "
+        "(e.g. Investing, StockMarket, HealthyAging) and the rest specific to this video. "
+        "Don't add Shorts or the channel name; those are added automatically."))
+    keywords: list[str] = Field(default_factory=list, description=(
+        "8-12 search phrases a viewer would type into YouTube or Instagram search to find this "
+        "video, lowercase, 1-4 words each, most important first, e.g. 'sector rotation explained'."))
 
     def full_narration(self) -> str:
         parts = [self.hook] + [s.narration for s in self.scenes] + [self.call_to_action]
@@ -145,5 +153,6 @@ def sample_script(pick: Pick) -> VideoScript:
         ],
         call_to_action="Follow for more money basics in under a minute.",
         description="A quick look at the 50/30/20 budgeting rule. Educational only.",
-        hashtags=["budgeting", "personalfinance", "moneytips", "shorts"],
+        hashtags=["Budgeting", "PersonalFinance", "MoneyTips"],
+        keywords=["50/30/20 rule", "budgeting for beginners", "how to budget"],
     )

@@ -103,6 +103,9 @@ def make_video(cfg: dict[str, Any], offline: bool = False, topic: str | None = N
         description = drop_repeated_sentences(description, disclaimer) + f"\n\n{disclaimer}"
     if credits:
         description += "\n\nFootage: Pexels (" + ", ".join(sorted({c["author"] for c in credits})) + ")"
+    hashtags = with_constant_tags(vs.hashtags, cfg.get("constant_tags") or [])
+    if hashtags:  # YouTube shows the first three above the title and makes them searchable
+        description += "\n\n" + " ".join("#" + t for t in hashtags)
     meta = {
         "status": "pending_review",
         "created": dt.datetime.now().isoformat(timespec="seconds"),
@@ -115,7 +118,8 @@ def make_video(cfg: dict[str, Any], offline: bool = False, topic: str | None = N
         "trend": pick.angle,
         "title": vs.title,
         "description": description,
-        "hashtags": with_constant_tags(vs.hashtags, cfg.get("constant_tags") or []),
+        "hashtags": hashtags,
+        "keywords": vs.keywords,
         "duration_seconds": round(video.probe_duration(final), 2),
         "style": style,
         "voice": cfg["voice"].get("provider"),
@@ -184,7 +188,9 @@ def enqueue_for_review(out_dir: Path, meta: dict, narration: str, queue_dir: Pat
         "title": meta["title"],
         "description": meta["description"],
         "script": narration,
-        "tags": meta["hashtags"],
+        # YouTube tags: search phrases first, then the hashtags as words.
+        "tags": list(dict.fromkeys([*meta.get("keywords", []), *meta["hashtags"]])),
+        "hashtags": meta["hashtags"],
         "topic": meta["topic"],
         "playlist": meta["playlist"],
         "format": meta["format"],

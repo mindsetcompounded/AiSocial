@@ -189,6 +189,13 @@ def test_system_user_token_finds_account_through_page():
     assert "me/accounts" in s.calls[1][1]
 
 
+def test_caption_uses_at_most_five_hashtags_and_skips_shorts():
+    cap = build_caption({"title": "T", "description": "D", "tags": ["sector rotation explained"],
+                         "hashtags": ["Investing", "Shorts", "StockMarket", "ETFs", "Options", "Bonds", "Rates"]},
+                        {"extra_hashtags": ["mindsetcompounded"], "max_hashtags": 8})
+    tags = cap.split("\n\n")[-1].split()
+    assert len(tags) == 5 and "#shorts" not in tags and tags[-1] == "#mindsetcompounded"
+    assert tags[0] == "#investing"
 def test_caption_drops_repeated_disclaimer_sentence():
     desc = ("Covered calls cap your upside. Educational only, not financial advice.\n\n"
             "Educational only, not financial advice. Trading involves risk.")

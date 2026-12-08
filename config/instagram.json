@@ -3,7 +3,7 @@
   "graph_version": "v26.0",
   "share_to_feed": true,
   "max_wait_minutes": 10,
-  "max_hashtags": 8,
+  "max_hashtags": 5,
   "extra_hashtags": [
     "mindsetcompounded"
   ],

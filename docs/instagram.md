@@ -7,7 +7,7 @@ Instagram: every daily video that isn't marked rejected gets posted.
 
 How it works, per run:
 
-1. Looks at the daily runs' videos (run downloads named `videos-<n>`, under 36 hours old), newest run first.
+1. Looks at the daily runs' videos (run downloads named `videos-<n>`, under 72 hours old), newest run first.
 2. Picks the first one that isn't posted yet (a git tag `ig-<video id>` marks posted videos).
 3. Checks the token belongs to @mindsetcompounded, or stops.
 4. Puts the MP4 on a temporary release so Instagram can download it, posts the Reel with

@@ -127,6 +127,9 @@ class _DryRunGitHub:
     def host_video(self, item_id, video):
         return None, f"(public link for {video.name})"
 
+    def host_file(self, release_id, path, name, content_type):
+        return f"(public link for {name})"
+
     def remove_release(self, release_id):
         pass
 
@@ -138,7 +141,8 @@ class _DryRunIG:
     def __getattr__(self, name):
         return getattr(self.ig, name)
 
-    def create_reel(self, ig_id, url, caption, share_to_feed=True):
+    def create_reel(self, ig_id, url, caption, share_to_feed=True, cover_url=None, thumb_offset_ms=None):
+        print(f"[dry run] cover: {'cover.jpg' if cover_url else f'frame at {thumb_offset_ms} ms'}")
         print(f"[dry run] would post with caption:\n{caption}\n")
         return "dry-run"
 

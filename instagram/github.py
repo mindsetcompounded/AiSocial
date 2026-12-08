@@ -91,6 +91,14 @@ class GitHub:
                               headers={"Content-Type": "video/mp4"}, data=f).json()
         return rel["id"], asset["browser_download_url"]
 
+    def host_file(self, release_id: int, path: Path, name: str, content_type: str) -> str:
+        """Add another file (e.g. the cover image) to the temporary release."""
+        rel = self._req("GET", f"releases/{release_id}").json()
+        with open(path, "rb") as f:
+            asset = self._req("POST", rel["upload_url"].split("{")[0], params={"name": name},
+                              headers={"Content-Type": content_type}, data=f).json()
+        return asset["browser_download_url"]
+
     def remove_release(self, release_id: int) -> None:
         self._req("DELETE", f"releases/{release_id}", ok=(204, 404))
 

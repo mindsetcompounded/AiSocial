@@ -78,5 +78,32 @@
       "20261208-045259-cash-secured-puts-on-tqqq-which-strike-survives-short3"
     ],
     "video_id": "SGHQ2kd6wh4"
+  },
+  {
+    "id": "20261209-053536-cash-secured-puts-backtest-close-at-50-or-hold",
+    "date": "2026-12-09",
+    "pillar": "backtest",
+    "format": "backtest_reveal",
+    "ticker": "QQQ",
+    "theme": "retro 8-bit chart",
+    "palette": "navy and gold",
+    "music": "cinematic tension",
+    "camera": "zoom",
+    "transition": "swipe",
+    "font": "Montserrat",
+    "hook_type": "contrarian_claim",
+    "title": "Cash Secured Puts Backtest: Close at 50% or Hold?",
+    "title_skeleton": ": close at n or hold?",
+    "opening_line": "Winning more trades can leave you with less money.",
+    "outro_line": "Know your break-even win rate, then pick your exit. See you in the next one.",
+    "original": "A new 100-trade simplified backtest illustration that compares a 50 percent profit target with holding to expiry on the same entries. It adds break-even win-rate math (the higher win rate has the thinner cushion), a profit-per-day-at-risk comparison, a best-case redeployment calculation and a friction-cost check. None of these have appeared in previous videos.",
+    "summary": "Backtest slot, backtest_reveal format with a contrarian_claim hook, headlining QQQ. A simplified 100-trade backtest with example numbers comparing a 50 percent profit target with holding to expiry on a roughly 20 delta, 21 DTE short put. Covers win rate vs net, equity and drawdown charts, profit per day at risk, break-even win rate, redeploy best case and friction, regime fit and leveraged ETF sizing. Look: retro 8-bit chart, navy and gold, cinematic tension, Montserrat. Title skeleton: 'cash secured puts backtest: close at 50% or hold?'. Opening line: 'Winning more trades can leave you with less money.' Outro: 'Know your break-even win rate, then pick your exit. See you in the next one.' Revision: the title and alternates now carry 'backtest' in their first 40 characters. Scene 0, scene 18, the description and the pinned comment now say 'simplified backtest' or 'not real price history' instead of 'not a real backtest', so they don't contradict the title.",
+    "analytics_change": "none (no analytics provided)",
+    "shorts": [
+      "20261209-053536-cash-secured-puts-backtest-close-at-50-or-hold-short1",
+      "20261209-053536-cash-secured-puts-backtest-close-at-50-or-hold-short2",
+      "20261209-053536-cash-secured-puts-backtest-close-at-50-or-hold-short3"
+    ],
+    "video_id": "ifEl41YzCXs"
   }
 ]

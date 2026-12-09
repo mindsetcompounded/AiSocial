@@ -18,6 +18,7 @@ from typing import Any
 from PIL import Image, ImageDraw
 
 from . import brand, captions, video, voice
+from .dedupe import drop_lead_repeat, similar
 from .looks import draw_background, theme as look_theme
 from .motion import FPS, Renderer, ease, fit_font, font, wrap
 from .optmath import key_numbers
@@ -306,7 +307,10 @@ def render_long(pkg: VideoPackage, look: dict, cfg: dict, out_dir: Path, offline
 
     log("   voicing narration...")
     opening = voice_part(pkg.opening_line, work / "p_open", cfg, offline)
-    parts = [voice_part(s.voiceover, work / f"p_{i:02}", cfg, offline) for i, s in enumerate(pkg.scenes)]
+    # Say it once: the first scene often opens by restating the opening line
+    texts = [s.voiceover for s in pkg.scenes]
+    texts[0] = drop_lead_repeat(texts[0], pkg.opening_line)
+    parts = [voice_part(t, work / f"p_{i:02}", cfg, offline) for i, t in enumerate(texts)]
     cta_text = f"{pkg.call_to_action.line} {pkg.call_to_action.comment_question}".strip()
     cta = voice_part(cta_text, work / "p_cta", cfg, offline)
     outro = voice_part(pkg.outro_line, work / "p_outro", cfg, offline)
@@ -349,6 +353,10 @@ def render_long(pkg: VideoPackage, look: dict, cfg: dict, out_dir: Path, offline
     render_timeline(segs, joined, W, H)
 
     chunks = captions.chunk_words(words, cfg["captions"].get("words_per_caption", 3) + 2)
+    v0 = pkg.scenes[0].visual
+    if v0.kind == "title" and similar(v0.headline, pkg.opening_line):  # the card shows it: no second copy
+        end = lead + opening.seconds
+        chunks = [c for c in chunks if not (lead - 0.05 <= c[0] < end - 0.05)]
     srt = out_dir / "captions.srt"
     captions.write_srt(chunks, srt)
     ass = work / "captions.ass"
@@ -397,6 +405,8 @@ def render_short(pkg: VideoPackage, clip_idx: int, look: dict, cfg: dict, out_di
     joined = work / "joined.mp4"
     render_timeline(segs, joined, W, H)
     chunks = captions.chunk_words(words, cfg["captions"].get("words_per_caption", 3))
+    # The hook card already shows the hook line in big type: caption from the first scene on
+    chunks = [c for c in chunks if c[0] >= hook.seconds - 0.05]
     ass = work / "captions.ass"
     captions.write_ass(chunks, ass, {**cfg, "captions": {**cfg["captions"], "font_size": 11}}, W, H,
                        "sketch" if th["surface"] == "light" else "motion")

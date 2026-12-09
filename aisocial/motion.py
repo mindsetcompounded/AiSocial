@@ -16,6 +16,7 @@ from pathlib import Path
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 from . import brand
+from .dedupe import similar
 from .script import Scene, Visual
 
 FONTS = Path(__file__).resolve().parent.parent / "assets" / "fonts"
@@ -565,7 +566,8 @@ class Renderer:
                     ld.text((x0 + int(30 * self.s), y0 + h // 2), chapter, font=f, fill=self.t["ink"] + (int(255 * k),), anchor="lm")
                 img.paste(layer, (0, 0), layer)
         tag = getattr(scene, "on_screen_text", "")
-        dup = tag.strip().lower() in ((scene.visual.headline or "").lower(), (scene.visual.note or "").lower())
+        dup = any(similar(tag, x) for x in (scene.visual.headline or "", scene.visual.note or "",
+                                            scene.visual.value or ""))
         if tag and not dup and t > 0.8:
             f = font(self.t, int(36 * self.s), bold=True)
             tw = d.textlength(tag, font=f)

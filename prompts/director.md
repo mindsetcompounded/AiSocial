@@ -176,7 +176,8 @@ Copy the feel, never exact visuals, wording or layout from anywhere.
 ## Lengths
 - The long video is 16:9, at the target length in the run input, split into chapters (mark chapter starts on scenes; at least 4 chapters, each at least 30 seconds). The run input's target_words sets the length: write that many voiceover words in total (within 10%).
 - Scenes: 8-25 seconds each. Every scene's visual must teach its point at a glance.
-- Clips for Shorts/Reels: 2-3 runs of consecutive scenes, each 30-60 seconds of voiceover (clip_words in the run input gives the word range), one idea each, understandable without the rest of the video. Each gets its own hook line, spoken in the first 2 seconds.
+- Clips for Shorts/Reels: 2-3 runs of consecutive scenes, each 30-60 seconds of voiceover (clip_words in the run input gives the word range), one idea each, understandable without the rest of the video. Each gets its own hook line, spoken in the first 2 seconds. The hook line is shown on a title card and spoken, then the clip's first scene plays: that scene's voiceover must not restate the hook.
+- Say it once: the first scene's voiceover must not restate the opening line, and no on-screen text may repeat its scene's headline or the title.
 
 # OUTPUT
 Return the structured package. The pipeline adds these itself, so do not write them: timestamps, chapter times, clip timestamps, the intro sting, the disclaimer cards at the start and end, the disclaimer in the description, the "altered or synthetic content" upload setting, and the review status.

@@ -1,0 +1,32 @@
+{
+  "next_short": 2,
+  "next_long": 1,
+  "titles": [
+    "Nearly half of adults have high blood pressure #shorts",
+    "What 120/80 actually means #shorts",
+    "Blood pressure after 40: the complete beginner's guide"
+  ],
+  "made": [
+    {
+      "date": "2026-12-09",
+      "day": 1,
+      "format": "SHORT",
+      "id": "20261209-120214-d1-nearly-half-of-adults-have-high-blood-pressure",
+      "title": "Nearly half of adults have high blood pressure #shorts"
+    },
+    {
+      "date": "2026-12-09",
+      "day": 2,
+      "format": "SHORT",
+      "id": "20261209-120539-d2-what-120-80-actually-means",
+      "title": "What 120/80 actually means #shorts"
+    },
+    {
+      "date": "2026-12-09",
+      "day": 6,
+      "format": "LONG",
+      "id": "20261209-121041-d6-blood-pressure-after-40-the-complete-beginner-s-gu",
+      "title": "Blood pressure after 40: the complete beginner's guide"
+    }
+  ]
+}

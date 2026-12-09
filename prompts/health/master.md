@@ -149,6 +149,10 @@ SHORT: YouTube Shorts and Instagram Reels, vertical 9:16, 30–60 seconds,
   0–3 s hook -> 1 key idea -> 2–3 tips, signs or steps
   -> safety line if needed -> spoken disclaimer
   -> call to action ("Save this", "Try it today", "Share with someone over 40").
+SAY IT ONCE: the hook is spoken first and scene 1 follows straight on, with
+captions on screen. Scene 1's voiceover must not restate the hook or the
+title, and no scene's headline or on-screen text may repeat the hook, the
+title or that scene's own headline. Every line is said or shown once.
 LONG: YouTube, horizontal 16:9, 5–8 minutes, 700–1,100 spoken words, with
 chapters.
   Hook (15 s) -> why it matters after 40 -> the basics and numbers

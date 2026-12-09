@@ -23,6 +23,8 @@ from zoneinfo import ZoneInfo
 
 from pydantic import BaseModel, Field
 
+from .dedupe import sentences, similar
+
 ROOT = Path(__file__).resolve().parent.parent
 PROMPTS = ROOT / "prompts" / "health"
 CALENDAR = ROOT / "config" / "health-calendar.csv"
@@ -105,8 +107,11 @@ class HealthScript(BaseModel):
 
     def narration_parts(self) -> list[str]:
         """Scene by scene as spoken: hook joins the first scene, disclaimer + CTA the last."""
+        from .dedupe import drop_lead_repeat
+
         parts = [s.voiceover.strip() for s in self.scenes]
-        parts[0] = f"{self.hook.strip()} {parts[0]}".strip()
+        # Don't say the hook twice: scene 1 often opens by restating it
+        parts[0] = f"{self.hook.strip()} {drop_lead_repeat(parts[0], self.hook, 0.8)}".strip()
         parts[-1] = f"{parts[-1]} {self.call_to_action.strip()}".strip()
         return parts
 
@@ -194,6 +199,7 @@ def daily_request(row: Row, titles: list[str]) -> str:
             f"Fact groups to draw from: {row.fact_groups} (plus EM1 and MH1 if needed)\n"
             "Geography: neutral (no countries, races or religions; only women vs men)\n"
             "Presenter: voice-over only (faceless channel)\n"
+            "Say it once: scene 1 must not restate the hook or title (spoken or on screen)\n"
             f"Last 30 titles (do not repeat): {'; '.join(titles[-30:]) or 'none yet'}\n"
             "Follow every rule in the master prompt. Return only the JSON.")
 
@@ -231,6 +237,12 @@ def check_script(s: HealthScript, row: Row) -> list[str]:
     unknown = [f for f in s.facts_used if f not in ids]
     if unknown:
         problems.append(f"facts_used has IDs that aren't in the fact bank: {', '.join(unknown)}")
+    first = s.scenes[0] if s.scenes else None
+    if first and similar(sentences(first.voiceover)[0] if sentences(first.voiceover) else "", s.hook):
+        problems.append("scene 1's voiceover repeats the hook; say it once and move on")
+    for i, sc in enumerate(s.scenes, 1):
+        if sc.on_screen_text and sc.visual.headline and similar(sc.on_screen_text, sc.visual.headline):
+            problems.append(f"scene {i}: on_screen_text repeats the headline; make it add something or leave it ''")
     if len(s.title) > 60:
         problems.append(f"title is {len(s.title)} characters; max 60")
     said = REPEAT_WARNING.search(" ".join(s.narration_parts()))
@@ -295,7 +307,8 @@ def write_script(row: Row, cfg: dict, titles: list[str], log=print) -> HealthScr
             problems = [f"The reply is not valid JSON for the schema: {str(e)[:1500]}"]
         else:
             problems = check_script(script, row)
-            if not problems:
+            # Repeats are tidied in code anyway (narration + captions), so they never sink a video
+            if not problems or (attempt == 2 and all("repeats the" in p for p in problems)):
                 return script
         log(f"   script attempt {attempt + 1} needs fixes: {'; '.join(problems)[:400]}")
         messages += [{"role": "assistant", "content": text},
@@ -446,6 +459,12 @@ def render(script: HealthScript, cfg: dict, out_dir: Path, offline: bool = False
     duration = video.probe_duration(audio)
     chunks = captions.chunk_words(words, cfg["captions"].get("words_per_caption", 3))
     captions.write_srt(chunks, out_dir / "captions.srt")
+    first = script.scenes[0].visual
+    if first.kind in ("title", "footage") and similar(first.headline, script.hook):
+        # The opening card already shows the hook in big type: don't caption it a second time
+        n = len(script.hook.split())
+        hook_end = words[n - 1].end if len(words) >= n else 0
+        chunks = [c for c in chunks if c[0] >= hook_end - 0.05]
     ass = work / "captions.ass"
     # Light clinical background: navy words with a white outline (the "sketch" caption colours)
     captions.write_ass(chunks, ass, cfg, W, H, "sketch" if th.get("surface") == "light" else "motion")
@@ -665,7 +684,7 @@ def sample_script(row: Row) -> HealthScript:
     return HealthScript(
         day=row.day, pillar_code=row.pillar_code, format=row.format, topic=row.topic, angle=row.angle,
         title="High blood pressure: why you can feel fine", thumbnail_text="Feel fine? Check it",
-        hook="You can feel perfectly fine and still have high blood pressure.", scenes=scenes,
+        hook="Feeling fine tells you nothing about this number.", scenes=scenes,
 
         call_to_action="Share this with someone over 40.", emergency_or_crisis_line=EMERGENCY_LINE,
         description="High blood pressure is common and usually silent. Here is what the numbers mean and how to "

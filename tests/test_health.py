@@ -95,3 +95,17 @@ def test_disclaimer_spoken_once_at_the_end():
     assert health.REPEAT_WARNING.search(" ".join(s.narration_parts())) is None
     assert s.full_narration().endswith(health.DISCLAIMER_SPOKEN)
     assert "your own doctor" not in health.DISCLAIMER_SPOKEN
+
+
+def test_hook_is_said_once():
+    from aisocial.dedupe import drop_lead_repeat, similar
+
+    assert similar("Nearly half of adults have high blood pressure and feel fine",
+                   "Nearly half of adults have high blood pressure, and feel fine.")
+    assert not similar("Know your number", "Measure at home")
+    assert drop_lead_repeat("Nearly half of adults have high blood pressure and feel fine. Here's why.",
+                            "Nearly half of adults have high blood pressure and feel fine.") == "Here's why."
+    s = health.sample_script(row())
+    s.scenes[0].voiceover = s.hook + " " + s.scenes[0].voiceover
+    assert s.narration_parts()[0].count(s.hook) == 1
+    assert any("repeats the hook" in p for p in health.check_script(s, row()))

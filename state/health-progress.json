@@ -1,10 +1,12 @@
 {
-  "next_short": 2,
+  "next_short": 4,
   "next_long": 1,
   "titles": [
     "Nearly half of adults have high blood pressure #shorts",
     "What 120/80 actually means #shorts",
-    "Blood pressure after 40: the complete beginner's guide"
+    "Blood pressure after 40: the complete beginner's guide",
+    "How to measure your blood pressure at home #shorts #shorts",
+    "The 1-teaspoon salt rule, explained #shorts #shorts"
   ],
   "made": [
     {
@@ -27,6 +29,20 @@
       "format": "LONG",
       "id": "20261209-121041-d6-blood-pressure-after-40-the-complete-beginner-s-gu",
       "title": "Blood pressure after 40: the complete beginner's guide"
+    },
+    {
+      "date": "2026-12-10",
+      "day": 3,
+      "format": "SHORT",
+      "id": "20261210-120206-d3-how-to-measure-your-blood-pressure-at-home-shorts",
+      "title": "How to measure your blood pressure at home #shorts #shorts"
+    },
+    {
+      "date": "2026-12-10",
+      "day": 4,
+      "format": "SHORT",
+      "id": "20261210-120431-d4-the-1-teaspoon-salt-rule-explained-shorts",
+      "title": "The 1-teaspoon salt rule, explained #shorts #shorts"
     }
   ]
 }

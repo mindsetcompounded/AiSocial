@@ -105,5 +105,32 @@
       "20261209-053536-cash-secured-puts-backtest-close-at-50-or-hold-short3"
     ],
     "video_id": "ifEl41YzCXs"
+  },
+  {
+    "id": "20261210-053347-covered-calls-stress-test-spy-up-10-down-25",
+    "date": "2026-12-10",
+    "pillar": "covered_calls",
+    "format": "scenario_simulator",
+    "ticker": "SPY",
+    "theme": "abstract gradient motion",
+    "palette": "orange and slate",
+    "music": "minimal piano",
+    "camera": "static",
+    "transition": "page_turn",
+    "font": "Montserrat",
+    "hook_type": "bold_number",
+    "title": "Covered Calls Stress Test: SPY Up 10%, Down 25%",
+    "title_skeleton": "stress test: t up n down n",
+    "opening_line": "A covered call on SPY can cost you four thousand dollars in a winning month.",
+    "outro_line": "Price the upside you're selling, not just the premium. See you next time.",
+    "original": "A new worked covered call example run through a four-scenario simulator (+10%, flat, -10%, -25%) with exact P&L against buy and hold. It adds a post-drop 'next strike' trap analysis with adjusted cost basis, a 2020 crash case reference with real index closes, and a timely Christmas-week expiry shift note for the 2026 calendar.",
+    "summary": "2026-12-10, covered_calls pillar, scenario_simulator format, SPY headline, bold_number hook. Example 600/615 covered call, 21 DTE, 2.80 premium, run through +10%, flat, -10% and -25% scenarios with buy and hold comparison. Includes the post-drop strike trap, the 2020 crash reference (historical) and the Christmas-week expiry shift. Title skeleton 'covered calls stress test: up n, down n'. Opening line: 'A covered call on SPY can cost you four thousand dollars in a winning month.' Outro line: 'Price the upside you're selling, not just the premium. See you next time.' Clips: scenes 4-6, 12-13, 15-16.",
+    "analytics_change": "none (no analytics provided)",
+    "shorts": [
+      "20261210-053347-covered-calls-stress-test-spy-up-10-down-25-short1",
+      "20261210-053347-covered-calls-stress-test-spy-up-10-down-25-short2",
+      "20261210-053347-covered-calls-stress-test-spy-up-10-down-25-short3"
+    ],
+    "video_id": "hRW1hGdmPDA"
   }
 ]

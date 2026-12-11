@@ -1,12 +1,14 @@
 {
-  "next_short": 4,
+  "next_short": 6,
   "next_long": 1,
   "titles": [
     "Nearly half of adults have high blood pressure #shorts",
     "What 120/80 actually means #shorts",
     "Blood pressure after 40: the complete beginner's guide",
     "How to measure your blood pressure at home #shorts #shorts",
-    "The 1-teaspoon salt rule, explained #shorts #shorts"
+    "The 1-teaspoon salt rule, explained #shorts #shorts",
+    "When a high blood pressure reading means get help #shorts #shorts",
+    "Prediabetes: common, quiet and worth a test #shorts #shorts"
   ],
   "made": [
     {
@@ -43,6 +45,20 @@
       "format": "SHORT",
       "id": "20261210-120431-d4-the-1-teaspoon-salt-rule-explained-shorts",
       "title": "The 1-teaspoon salt rule, explained #shorts #shorts"
+    },
+    {
+      "date": "2026-12-11",
+      "day": 5,
+      "format": "SHORT",
+      "id": "20261211-115522-d5-when-a-high-blood-pressure-reading-means-get-help-",
+      "title": "When a high blood pressure reading means get help #shorts #shorts"
+    },
+    {
+      "date": "2026-12-11",
+      "day": 7,
+      "format": "SHORT",
+      "id": "20261211-115845-d7-prediabetes-common-quiet-and-worth-a-test-shorts",
+      "title": "Prediabetes: common, quiet and worth a test #shorts #shorts"
     }
   ]
 }

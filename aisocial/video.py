@@ -53,12 +53,27 @@ def concat(segments: list[Path], joined: Path, work: Path) -> None:
     _run(["-f", "concat", "-safe", "0", "-i", concat_list.name, "-c", "copy", str(joined.resolve())], cwd=work)
 
 
-def finish(joined: Path, audio: Path, ass: Path, out: Path, work: Path) -> None:
+def finish(joined: Path, audio: Path, ass: Path, out: Path, work: Path, music: Path | None = None,
+           music_volume: float = 0.35, sfx: Path | None = None) -> None:
     """Add the voice and burn in captions. Runs from `work` so the ass filter gets a
-    plain relative filename (no escaping); captions use the bundled fonts."""
+    plain relative filename (no escaping); captions use the bundled fonts.
+    music: optional bed mixed at music_volume (generated beds peak near -20 dBFS, so 0.35 sits
+    them about 25-30 dB under the voice). sfx: optional cue track mixed as is."""
     fonts = os.path.relpath(FONTS, work).replace("\\", "/")
-    _run(["-i", str(joined.resolve()), "-i", str(audio.resolve()),
-          "-vf", f"ass={ass.name}:fontsdir={fonts}",
-          "-map", "0:v", "-map", "1:a", "-c:v", "libx264", "-preset", "medium", "-crf", "20",
+    inputs = ["-i", str(joined.resolve()), "-i", str(audio.resolve())]
+    mixes, labels = [], ["[1:a]"]
+    for extra, vol in ((music, music_volume), (sfx, 1.0)):
+        if extra:
+            k = len(inputs) // 2
+            inputs += ["-i", str(extra.resolve())]
+            mixes.append(f"[{k}:a]volume={vol}[x{k}]")
+            labels.append(f"[x{k}]")
+    if mixes:
+        filt = (f"[0:v]ass={ass.name}:fontsdir={fonts}[v];" + ";".join(mixes) + ";"
+                + "".join(labels) + f"amix=inputs={len(labels)}:duration=first:normalize=0[a]")
+        maps = ["-filter_complex", filt, "-map", "[v]", "-map", "[a]"]
+    else:
+        maps = ["-vf", f"ass={ass.name}:fontsdir={fonts}", "-map", "0:v", "-map", "1:a"]
+    _run([*inputs, *maps, "-c:v", "libx264", "-preset", "medium", "-crf", "20",
           "-c:a", "aac", "-b:a", "192k", "-shortest", "-movflags", "+faststart",
           str(out.resolve())], cwd=work)

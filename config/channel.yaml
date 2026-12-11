@@ -87,6 +87,9 @@ director:
   # and free historical data only. The earnings filter can't be checked, so no current trade is
   # presented; Saturday/Friday earnings slots become evergreen earnings-concept videos.
   live_data: false
+  # Brand look (viewer feedback 2026-12-11): always navy and gold (70% navy, 20% white, 10% gold) on a
+  # few clean dark backgrounds that still rotate. false = the old rotation over every theme and palette.
+  brand_look: true
   llm:
     model: claude-opus-5-5
     effort: high
@@ -104,6 +107,30 @@ voice:
   rate: "-5%"
   elevenlabs_voice_id: ""         # needed only for elevenlabs
 
+# Options-channel Shorts (aisocial/longform.py). Each Short is voiced again at this pace.
+shorts:
+  voice:
+    kokoro_speed: 1.0             # ~175 words a minute on our scripts: top of the 150-175 wpm range
+                                  # short-form creators use (the long video keeps kokoro_speed above)
+    sentence_pause: 0.18          # seconds between sentences (long video: 0.28)
+    trim_silence: true            # cut the voice model's own silence before and after each sentence
+  scene_gap: 0.08                 # seconds of air between scenes
+  bridge_line: "Follow for more options breakdowns like this."   # spoken over the end card, no silent ending.
+                                  # Works on YouTube and Instagram alike (Reels have no link below).
+  captions:                       # caption band at ~64-68% of the height, above the app's title and buttons
+    font: "Montserrat SemiBold"   # one step thinner than bold (Andy 2026-12-11)
+    bold: false
+    uppercase: false              # sentence case
+    font_size: 12                 # lowercase reads smaller than the old capitals at 11
+    margin_bottom: 92
+    margin_side: 18
+
+# Sound under the voice on options videos (generated in code, no licence needed)
+sound:
+  music: true                     # soft ambient bed, about 25-30 dB under the voice
+  music_volume: 0.35
+  clicks: true                    # soft tick when a new bar, row, point or number appears
+
 # Look of each pillar: motion (cinematic motion graphics), sketch (pencil-drawn),
 # or footage (Pexels stock clips; needs PEXELS_API_KEY).
 styles:
@@ -118,7 +145,8 @@ footage:
 
 captions:
   words_per_caption: 3
-  font: "Montserrat"            # bundled in assets/fonts
+  font: "Montserrat Bold"       # static weights bundled in assets/fonts (libass can't pick a weight
+                                # from the variable Montserrat.ttf and fell back to another font)
   font_size: 10                   # in subtitle units, scaled to the video height (Andy 2026-12-08: 60% of 17)
   primary_colour: "&H00FFFFFF"    # white (ASS &HAABBGGRR)
   outline_colour: "&H00000000"    # black outline

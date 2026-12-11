@@ -19,8 +19,11 @@ PALETTES = {
         "light": dict(paper=(240, 246, 240), ink=(20, 40, 26), muted=(90, 120, 96),
                       accent=(20, 150, 70), accent2=(90, 150, 30), grid=(205, 222, 208))},
     "navy and gold": {
+        # Brand system (viewer feedback, Andy 2026-12-11): 70% navy, 20% white/light grey, 10% gold.
+        # Red/green only for rare emphasis (losses, gains).
         "dark": dict(bg_top=(8, 18, 38), bg_bottom=(18, 40, 72), ink=(240, 244, 250), muted=(150, 170, 200),
-                     accent=(232, 185, 70), accent2=(64, 196, 200), grid=(40, 62, 98)),
+                     accent=(232, 185, 70), accent2=(206, 216, 230), grid=(40, 62, 98),
+                     warn=(230, 96, 86), good=(88, 196, 140), amber=(232, 185, 70)),
         "light": dict(paper=(244, 241, 232), ink=(16, 30, 60), muted=(100, 110, 130),
                       accent=(190, 140, 30), accent2=(30, 70, 140), grid=(214, 210, 196))},
     "white and teal": {
@@ -63,6 +66,12 @@ PALETTES = {
                       accent=(0, 168, 107), accent2=(10, 37, 64), grid=(214, 234, 226),
                       warn=(224, 49, 49), amber=(232, 150, 0), good=(0, 150, 96))},
 }
+
+# The options channel's brand look: navy and gold on a few clean dark backgrounds only, so every
+# video reads as one premium system. The background still rotates among these for variety.
+BRAND_PALETTE = "navy and gold"
+BRAND_THEMES = ["blueprint grid", "dark trading terminal", "glass dashboard", "starfield",
+                "abstract gradient motion"]
 
 LIGHT = {"clinical ECG", "whiteboard sketch", "minimalist paper", "notebook doodles", "newspaper front page",
          "top-down desk with coffee and charts"}

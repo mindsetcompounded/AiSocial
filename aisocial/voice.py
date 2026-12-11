@@ -79,13 +79,18 @@ def _kokoro(text: str, out_path: Path, vcfg: dict[str, Any]) -> list[Word]:
     voice_name = vcfg.get("kokoro_voice", "am_michael")
     speed = float(vcfg.get("kokoro_speed", 0.95))
     sentences = [s for s in re.split(r"(?<=[.!?])\s+", text.strip()) if s]
-    pause = 0.28
+    pause = float(vcfg.get("sentence_pause", 0.28))
+    trim = bool(vcfg.get("trim_silence", False))  # cut the model's own lead-in/tail silence
     chunks, words, cursor, sr = [], [], 0.0, 24000
     for sent in sentences:
         audio, sr = _kokoro_instance.create(sent, voice=voice_name, speed=speed, lang="en-us")
         audio = np.asarray(audio, dtype=np.float32)
         loud = np.where(np.abs(audio) > 0.02)[0]
         a, b = (loud[0], loud[-1]) if len(loud) else (0, len(audio))
+        if trim and len(loud):  # keep 40 ms either side so consonants aren't clipped
+            keep = int(0.04 * sr)
+            audio = audio[max(0, a - keep):min(len(audio), b + keep)]
+            a, b = min(a, keep), min(a, keep) + (b - a)
         start, end = cursor + a / sr, cursor + b / sr
         toks = sent.split()
         weights = [len(t) + 2 for t in toks]

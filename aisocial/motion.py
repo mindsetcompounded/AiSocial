@@ -561,17 +561,26 @@ class Renderer:
         space = (self.bottom - y) / len(items)
         step = max(0.5, (self.dur * 0.6 - 0.5) / len(items))
         x0, x1 = int(self.W * 0.08), int(self.W * 0.92)
+        starts = [self._at(i, len(items), first=0.5) if self.editorial else 0.5 + step * i
+                  for i in range(len(items))]
+        active = self._active(t, starts)
         for i, item in enumerate(items):
-            ti = t - 0.5 - step * i
+            ti = t - starts[i]
             if ti <= 0:
                 continue
             k = ease(ti / 0.4)
             cy = y + space * (i + 0.5)
             h = min(space * 0.78, 190 * self.s)
             col = self._band_colour(cols[i])
-            self._card(img, [x0, cy - h / 2, x0 + (x1 - x0) * k, cy + h / 2], col, alpha=int(235 * k))
+            if self.editorial and i != active:  # the band being talked about stays bright; the rest step back
+                col = _fade(col, self.t["bg_bottom"], 0.45)
+            grow = 1 + 0.04 * ease(ti / 0.4) if self.editorial and i == active else 1.0
+            gx = (x1 - x0) * (grow - 1) / 2
+            self._card(img, [x0 - gx, cy - h * grow / 2, x0 - gx + (x1 - x0 + 2 * gx) * k, cy + h * grow / 2], col,
+                       alpha=int(235 * k))
             if k > 0.5:
-                f = fit_font(d, self.t, item, int((x1 - x0) * 0.86), 2, int(64 * self.s))
+                f = fit_font(d, self.t, item, int((x1 - x0) * 0.86), 2,
+                             self.TS if self.editorial else int(64 * self.s))
                 lines = wrap(d, item, f, int((x1 - x0) * 0.86))
                 lh = int(f.size * 1.1)
                 for j, line in enumerate(lines):
@@ -585,6 +594,9 @@ class Renderer:
         gap = 40 * self.s
         h = (self.bottom - y - gap) / 2
         half = max(self.dur * 0.4, 1.2)
+        if self.editorial:
+            self.cue(0.4)
+            self.cue(0.4 + half)
         for i, (label, text, col) in enumerate((("MYTH", myth, self.t.get("warn", (224, 49, 49))),
                                                 ("FACT", fact, self.t.get("good", self.t["accent"])))):
             ti = t - 0.4 - half * i
@@ -593,12 +605,13 @@ class Renderer:
             k = ease(ti / 0.4)
             top = y + i * (h + gap)
             self._card(img, [x0, top, x1, top + h], col, alpha=int(40 * k), outline=col)
-            fl = font(self.t, int(48 * self.s))
+            fl = font(self.t, self.TF if self.editorial else int(48 * self.s))
             d.text((x0 + 36 * self.s, top + 30 * self.s), label, font=fl, fill=col, anchor="la")
             if i == 0 and t > 0.4 + half:  # strike through the myth once the fact appears
                 d.line([(x0 + 30 * self.s, top + 58 * self.s), (x0 + 200 * self.s, top + 58 * self.s)],
                        fill=col, width=int(6 * self.s))
-            f = fit_font(d, self.t, text, int((x1 - x0) * 0.86), 4, int(64 * self.s), bold=(i == 1))
+            f = fit_font(d, self.t, text, int((x1 - x0) * 0.86), 4, self.TS if self.editorial else int(64 * self.s),
+                         bold=(i == 1))
             lines = wrap(d, text, f, int((x1 - x0) * 0.86))
             lh = int(f.size * 1.15)
             ty = top + 110 * self.s
@@ -626,7 +639,11 @@ class Renderer:
         for j, line in enumerate(lines):
             self.text(img, d, (self.W // 2, y + j * lh), line, f, (255, 255, 255), reveal=t / 0.3, anchor="mt")
         y += len(lines) * lh + 50 * self.s
+        if self.editorial:
+            self.cue(0.0)
         for i, item in enumerate(v.items[:4]):
+            if self.editorial:
+                self.cue(0.4 + 0.3 * i)
             for line in wrap(d, item, f2, int((x1 - x0) * 0.84)):
                 self.text(img, d, (self.W // 2, y), line, f2, (255, 255, 255), reveal=(t - 0.4 - 0.3 * i) / 0.4,
                           anchor="mt")
@@ -850,9 +867,13 @@ def _point_at(pts, progress):
 
 
 def render_scenes(scenes: list[Scene], spans: list[float], out: Path, style: str,
-                  width: int, height: int, watermark: str = "", look: dict | None = None) -> None:
-    """Render all scenes into one silent MP4 (no captions, no audio). look: looks.theme() result."""
-    r = Renderer(style, width, height, watermark=watermark, look=look)
+                  width: int, height: int, watermark: str = "", look: dict | None = None,
+                  editorial: bool = False, index: int | None = None) -> dict[int, set[float]]:
+    """Render all scenes into one silent MP4 (no captions, no audio). look: looks.theme() result.
+    editorial: the design system (type scale, one-at-a-time reveals) with a new framing every few
+    seconds; index: the scene number for a single scene (HOOK_INDEX shows it in full on frame one).
+    Returns the times new things appear, per scene index (for click cues)."""
+    r = Renderer(style, width, height, watermark=watermark, look=look, editorial=editorial)
     proc = subprocess.Popen(
         ["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24",
          "-s", f"{width}x{height}", "-r", str(FPS), "-i", "-",
@@ -861,9 +882,14 @@ def render_scenes(scenes: list[Scene], spans: list[float], out: Path, style: str
     )
     try:
         for idx, (scene, dur) in enumerate(zip(scenes, spans)):
+            idx = index if index is not None else idx
             n = max(1, round(dur * FPS))
             for f in range(n):
                 img = r.frame(scene, f / FPS, dur, idx)
+                if editorial and height > width:
+                    from .longform import _camera  # a new framing every BEAT_SECONDS
+                    proc.stdin.write(_camera(img, "beats", f / n, dur).tobytes())
+                    continue
                 z = 1 + 0.035 * (f / n)  # slow push-in keeps long scenes alive
                 if z > 1.001:
                     cw, ch = width / z, height / z
@@ -874,3 +900,4 @@ def render_scenes(scenes: list[Scene], spans: list[float], out: Path, style: str
         proc.stdin.close()
         if proc.wait() != 0:
             raise RuntimeError("ffmpeg failed while rendering motion graphics")
+    return r.cues

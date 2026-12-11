@@ -65,6 +65,16 @@ PALETTES = {
         "light": dict(paper=(246, 250, 248), ink=(10, 37, 64), muted=(92, 112, 128),
                       accent=(0, 168, 107), accent2=(10, 37, 64), grid=(214, 234, 226),
                       warn=(224, 49, 49), amber=(232, 150, 0), good=(0, 150, 96))},
+    "health teal": {
+        # Health Compounded brand system (Andy 2026-12-11): the logo's emerald on soft clinical white.
+        # 70% mint-white background, 20% deep teal text, 10% emerald accent. Heart red and amber only
+        # for warning bands; no navy.
+        "dark": dict(bg_top=(6, 44, 40), bg_bottom=(10, 62, 56), ink=(240, 250, 246), muted=(150, 192, 182),
+                     accent=(0, 190, 120), accent2=(200, 232, 222), grid=(24, 80, 72),
+                     warn=(224, 49, 49), amber=(240, 165, 0), good=(0, 190, 120)),
+        "light": dict(paper=(245, 251, 248), ink=(8, 58, 52), muted=(88, 124, 116),
+                      accent=(0, 165, 105), accent2=(8, 58, 52), grid=(210, 236, 226),
+                      warn=(224, 49, 49), amber=(232, 150, 0), good=(0, 150, 96))},
 }
 
 # The options channel's brand look: navy and gold on a few clean dark backgrounds only, so every

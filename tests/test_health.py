@@ -109,3 +109,36 @@ def test_hook_is_said_once():
     s.scenes[0].voiceover = s.hook + " " + s.scenes[0].voiceover
     assert s.narration_parts()[0].count(s.hook) == 1
     assert any("repeats the hook" in p for p in health.check_script(s, row()))
+
+
+def test_short_parts_hook_card_and_follow_line():
+    row = [r for r in health.load_calendar() if r.format == "SHORT"][0]
+    s = health.sample_script(row)
+    parts, scenes = health.short_parts(s, "Follow for more health tips after 40.")
+    assert len(parts) == len(scenes) + 1  # the follow line has the end card, not a scene
+    assert parts[0] == s.hook and scenes[0].visual.headline == s.hook  # hook on its own card
+    assert parts[-1] == f"{s.call_to_action} Follow for more health tips after 40."
+    assert s.call_to_action not in parts[-2]
+
+
+def test_health_look_and_shorts_settings():
+    cfg = load_config(channel="health")
+    th = health.channel_theme(cfg)
+    assert th["palette"] == "health teal" and th["surface"] == "light"
+    assert th["accent"] == (0, 165, 105)  # the logo's emerald, no navy
+    from aisocial.longform import short_settings
+    sc = short_settings(cfg)
+    assert sc["bridge_line"] == "Follow for more health tips after 40."
+    assert sc["captions"]["uppercase"] is False and sc["voice"]["trim_silence"] is True
+
+
+def test_no_follow_or_promises_in_script():
+    row = [r for r in health.load_calendar() if r.format == "SHORT"][0]
+    s = health.sample_script(row).model_copy(update={"call_to_action": "Subscribe for more."})
+    assert any("follow or subscribe" in p for p in health.check_script(s, row))
+    s = health.sample_script(row)
+    s.scenes[-1] = s.scenes[-1].model_copy(update={"voiceover": "This habit is guaranteed to help. Write it down."})
+    assert any("promises a result" in p for p in health.check_script(s, row))
+    s = health.sample_script(row)
+    s.scenes[-1] = s.scenes[-1].model_copy(update={"voiceover": "Follow your doctor's advice and write it down."})
+    assert not any("follow or subscribe" in p for p in health.check_script(s, row))

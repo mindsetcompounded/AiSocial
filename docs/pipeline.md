@@ -10,7 +10,7 @@ pick pillar + playlist  ->  Claude writes script (with on-screen visuals)  ->  v
 ```
 
 Looks per pillar (set in `config/channel.yaml` under `styles`):
-- **motion**: cinematic motion graphics, dark navy and gold, animated numbers, charts, lists (trading, health)
+- **motion**: cinematic motion graphics with animated numbers, charts and lists. Options channel: dark navy and gold. Health Compounded: soft mint-white clinical background, deep teal text, emerald accent (palette "health teal").
 - **sketch**: pencil-on-paper storytelling, strokes that draw themselves (personality)
 - **footage**: Pexels stock clips (needs `PEXELS_API_KEY`)
 

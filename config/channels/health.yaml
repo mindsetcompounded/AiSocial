@@ -15,9 +15,12 @@ channel:
     that add up over years. Base every claim on well-established research or major health bodies
     (AHA, ADA, CDC, NIH, WHO); when evidence is mixed, say so. Never diagnose, never give doses or
     tell anyone to change medication, and point people to their doctor for personal decisions.
-  look:                       # Andy's kit colours: emerald #00a86b, navy #0a2540, heart red for warnings
+  # Health Compounded's own look (Andy 2026-12-11: fit the brand, not the options channel's navy):
+  # 70% soft mint-white clinical background with a faint ECG line, 20% deep teal text, 10% the logo's
+  # emerald. Heart red and amber only for warning bands.
+  look:
     background: clinical ECG
-    palette: emerald and navy
+    palette: health teal
   disclaimer:
     health: "Educational only, not medical advice. Talk to your doctor before making changes."
 
@@ -63,8 +66,15 @@ playlists:
 styles:
   health: motion
 
-captions:                     # navy words, white outline: reads on the light clinical background
-  sketch_primary_colour: "&H0040250A"
+# Shorts (viewer feedback 2026-12-11, same as the options channel): Shorts pace with the dead air cut,
+# captions in the band above the app's buttons, semi-bold sentence case. Voice and captions are
+# inherited from the parent's shorts: block; only the spoken ending differs.
+shorts:
+  bridge_line: "Follow for more health tips after 40."   # spoken over the Follow card, then the disclaimer
+  end_card_line: "Simple health tips after 40"
+
+captions:                     # deep teal words, white outline: reads on the light clinical background
+  sketch_primary_colour: "&H00343A08"
   sketch_outline_colour: "&H00FFFFFF"
   margin_bottom: 30           # a little lower, clear of the on-screen text pill
 

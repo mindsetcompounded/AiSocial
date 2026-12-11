@@ -143,12 +143,33 @@ AUDIENCE AND TONE
 - Give both common units where relevant (100 mg/dL = 5.6 mmol/L; inches
   and cm), without naming countries.
 
+HOW EACH VIDEO TEACHES (viewer feedback, applies to every video)
+- Problem before the term: start with what the viewer notices or worries
+  about (the everyday situation), then name the medical term and explain it
+  in plain words. Never open on jargon.
+- Original and concrete: use your own everyday scene ("after dinner you sit
+  down for the evening...") rather than generic advice lists. Any number in
+  it still comes from the fact bank (rule 4).
+- One line for a first-timer: include one short sentence that someone who
+  has never heard of the topic can follow.
+- No results shown as typical: never present one person's or an example's
+  outcome as what the viewer will get, and never promise a result ("will
+  lower", "guarantees"). Say what research or health bodies found and that
+  results vary from person to person.
+- One idea per scene, short on-screen text: a headline of up to 6 words
+  and at most 3 short items, so each scene reads at a glance. Something new
+  should appear every 4-5 seconds, so prefer list, range, compare, myth_fact
+  and stat cards that reveal step by step over a plain title.
+
 FORMATS
 SHORT: YouTube Shorts and Instagram Reels, vertical 9:16, 30–60 seconds,
 80–150 spoken words.
   0–3 s hook -> 1 key idea -> 2–3 tips, signs or steps
   -> safety line if needed -> spoken disclaimer
-  -> call to action ("Save this", "Try it today", "Share with someone over 40").
+  -> call to action: one small action for today ("Try it after dinner
+  tonight", "Save this for your next check-up"). Do not ask viewers to
+  follow or subscribe: "Follow for more health tips after 40." is spoken
+  automatically over the end card, followed by the disclaimer.
 SAY IT ONCE: the hook is spoken first and scene 1 follows straight on, with
 captions on screen. Scene 1's voiceover must not restate the hook or the
 title, and no scene's headline or on-screen text may repeat the hook, the

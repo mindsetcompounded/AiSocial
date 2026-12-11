@@ -96,7 +96,8 @@ class HealthScript(BaseModel):
     scenes: list[HScene]
     disclaimer_spoken: str = Field(DISCLAIMER_SPOKEN, description="Leave as is: the fixed disclaimer is "
                                                                      "added at the very end automatically.")
-    call_to_action: str = Field(description="One short closing line, e.g. 'Save this and try it today.'")
+    call_to_action: str = Field(description="One small action for today, e.g. 'Try it after dinner tonight.' "
+                                            "Not follow/subscribe: that line is added automatically.")
     emergency_or_crisis_line: str = Field("", description="The exact emergency or crisis line used, or ''.")
     description: str = Field(description="2-4 sentences for YouTube/Instagram (the disclaimer is added for you).")
     hashtags: list[str] = Field(description="5-10 hashtags without #.")
@@ -212,6 +213,9 @@ CURE_WORDS = re.compile(r"\b(cures?|cured|detox\w*|flush(es|ing)?\b(?! out the)|
 EMERGENCY_WORDS = re.compile(r"chest pain|chest pressure|heart attack|cardiac arrest|stroke|collapse|faint|"
                              r"vomiting blood|black stools?|severe (belly|upper-belly) pain|180/120|"
                              r"severe breathless", re.I)
+FOLLOW_WORDS = re.compile(r"\bfollow (us|me|this channel|the channel|for more)\b|\bsubscribe\b", re.I)
+PROMISE_WORDS = re.compile(r"\bguarantee[sd]?\b|\bguaranteed\b|\bwill (definitely|always) (lower|fix|reverse)\b|"
+                           r"\byou will (lose|drop|lower)\b", re.I)
 MOOD_WORDS = re.compile(r"depress|anxiety|low mood|suicid|self-harm|hopeless|burnout", re.I)
 
 
@@ -270,6 +274,12 @@ def check_script(s: HealthScript, row: Row) -> list[str]:
     if m:
         problems.append(f"'{m.group(0)}' orders the viewer: say \"If you think it's an emergency, call...\" "
                         "and leave the decision to them")
+    if FOLLOW_WORDS.search(" ".join(x.voiceover for x in s.scenes) + " " + s.call_to_action):
+        problems.append("don't ask viewers to follow or subscribe: 'Follow for more health tips after 40.' is "
+                        "added automatically; end on one small action for today")
+    m = PROMISE_WORDS.search(spoken + " " + screen)
+    if m:
+        problems.append(f"'{m.group(0)}' promises a result: say what research found and that results vary")
     if MOOD_WORDS.search(spoken) and "crisis line" not in spoken.lower():
         problems.append("mood topic: say \"Reach out to your local crisis line or emergency number\" (rule 10)")
     if row.pillar_code == "MOVE" or any(x.visual.kind == "footage" and re.search(
@@ -321,7 +331,7 @@ def write_script(row: Row, cfg: dict, titles: list[str], log=print) -> HealthScr
 
 def channel_theme(cfg: dict) -> dict:
     from .looks import theme
-    look = (cfg.get("channel") or {}).get("look") or {"background": "clinical ECG", "palette": "emerald and navy"}
+    look = (cfg.get("channel") or {}).get("look") or {"background": "clinical ECG", "palette": "health teal"}
     return theme(look["background"], look["palette"])
 
 
@@ -330,18 +340,30 @@ def _scene_ns(sc: HScene, narration: str) -> SimpleNamespace:
                            on_screen_text=sc.on_screen_text, chapter=sc.chapter)
 
 
-def _overlay_png(path: Path, W: int, H: int, th: dict, tag: str, watermark: str) -> Path:
-    """Transparent PNG for a stock clip: brand tag on top, on-screen text pill near the bottom of the visuals."""
+def _overlay_png(path: Path, W: int, H: int, th: dict, tag: str, watermark: str, editorial: bool = False) -> Path:
+    """Transparent PNG for a stock clip: brand tag on top, plus the on-screen text. Editorial (the
+    design system): the text is a headline band near the top, clear of the caption band and the app's
+    buttons; otherwise a pill near the bottom of the visuals."""
     from PIL import Image, ImageDraw
 
-    from .motion import font
+    from .motion import fit_font, font, wrap
     s = min(W, H) / 1080
+    ink = th["ink"] if th.get("surface") == "light" else th["bg_top"]
     img = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     d = ImageDraw.Draw(img)
-    d.rectangle([0, 0, W, int(H * 0.09)], fill=(10, 37, 64, 110))
+    d.rectangle([0, 0, W, int(H * 0.09)], fill=ink + (110,))
     if watermark:
         d.text((W // 2, int(H * 0.045)), watermark, font=font(th, int(30 * s)), fill=(255, 255, 255, 235), anchor="mm")
-    if tag:
+    if tag and editorial:
+        f = fit_font(d, th, tag, int(W * 0.8), 2, int(90 * s), min_size=int(60 * s))
+        lines = wrap(d, tag, f, int(W * 0.8))
+        lh = int(f.size * 1.15)
+        top = int(H * 0.115)
+        d.rounded_rectangle([W * 0.06, top, W * 0.94, top + len(lines) * lh + 50 * s], radius=int(28 * s),
+                            fill=ink + (205,))
+        for i, line in enumerate(lines):
+            d.text((W / 2, top + 25 * s + i * lh + lh / 2), line, font=f, fill=(255, 255, 255, 255), anchor="mm")
+    elif tag:
         f = font(th, int(48 * s))
         tw = d.textlength(tag, font=f)
         cy = int(H * (0.64 if H > W else 0.72))
@@ -358,6 +380,7 @@ def _disclaimer_png(path: Path, W: int, H: int, th: dict) -> Path:
 
     from .motion import font, wrap
     s = min(W, H) / 1080
+    ink = th["ink"] if th.get("surface") == "light" else th["bg_top"]
     img = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     d = ImageDraw.Draw(img)
     f = font(th, int(38 * s))
@@ -365,45 +388,130 @@ def _disclaimer_png(path: Path, W: int, H: int, th: dict) -> Path:
     lh = int(f.size * 1.25)
     top = int(H * 0.022)  # over the brand line, above the headline
     box_h = len(lines) * lh + int(36 * s)
-    d.rounded_rectangle([W * 0.06, top, W * 0.94, top + box_h], radius=int(24 * s), fill=(10, 37, 64, 225))
+    d.rounded_rectangle([W * 0.06, top, W * 0.94, top + box_h], radius=int(24 * s), fill=ink + (225,))
     for i, line in enumerate(lines):
         d.text((W / 2, top + int(18 * s) + i * lh + lh / 2), line, font=f, fill=(255, 255, 255, 255), anchor="mm")
     img.save(path)
     return path
 
 
-from .audio import make_music  # noqa: E402  (shared with the options videos)
+def end_card(th: dict, W: int, H: int, t: float, sub: str, watermark: str, bg=None):
+    """Shorts end card ("Follow for more"), up while the follow line and the disclaimer are spoken.
+    Everything sits above the caption band and the app's title/buttons (bottom ~30%)."""
+    from PIL import ImageDraw
+
+    from . import brand
+    from .looks import draw_background
+    from .motion import ease, fit_font, font, wrap
+    s = min(W, H) / 1080
+    img = (bg or draw_background(th["background"], W, H, th)).copy()
+    d = ImageDraw.Draw(img)
+    k = ease(t / 0.35)
+    y = H * 0.12
+    m = brand.mark(int(200 * s))
+    if m:
+        brand.paste(img, m, W / 2 - m.width / 2, y, k)
+        y += m.height + 50 * s
+    fh = font(th, int(100 * s))
+    for line, col in (("Follow", th["accent"]), ("for more", th["ink"])):
+        d.text((W / 2, y), line, font=fh, fill=col, anchor="mt")
+        y += fh.size * 1.15
+    y += 30 * s
+    fs = fit_font(d, th, sub, int(W * 0.84), 2, int(65 * s), bold=False, min_size=36)
+    for line in wrap(d, sub, fs, int(W * 0.84)):
+        d.text((W / 2, y), line, font=fs, fill=th["muted"], anchor="mt")
+        y += fs.size * 1.2
+    fd = font(th, int(40 * s), bold=False)  # footnote level: the disclaimer being spoken
+    yy = max(y + 40 * s, H * 0.5)
+    for line in wrap(d, DISCLAIMER_SCREEN, fd, int(W * 0.8)):
+        d.text((W / 2, yy), line, font=fd, fill=th["muted"], anchor="mt")
+        yy += fd.size * 1.25
+    if watermark:
+        brand.tag(img, d, watermark, font(th, int(30 * s)), th["accent"], W / 2, int(H * 0.045))
+    return img
+
+
+def _render_card(draw, seconds: float, out: Path, W: int, H: int) -> None:
+    from .longform import _camera
+    from .motion import FPS
+    proc = subprocess.Popen(["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24",
+                             "-s", f"{W}x{H}", "-r", str(FPS), "-i", "-", "-c:v", "libx264", "-preset", "veryfast",
+                             "-crf", "18", "-pix_fmt", "yuv420p", str(out)], stdin=subprocess.PIPE)
+    n = max(1, round(seconds * FPS))
+    try:
+        for f in range(n):
+            proc.stdin.write(_camera(draw(f / FPS), "beats", f / n, seconds).tobytes())
+    finally:
+        proc.stdin.close()
+        if proc.wait() != 0:
+            raise RuntimeError("ffmpeg failed while rendering the end card")
+
+
+from .audio import make_clicks, make_music  # noqa: E402  (shared with the options videos)
 
 
 def _ff(args: list[str], cwd: Path | None = None) -> None:
     subprocess.run(["ffmpeg", "-y", "-loglevel", "error", *args], check=True, cwd=cwd)
 
 
+def short_parts(script: HealthScript, bridge: str) -> tuple[list[str], list[HScene]]:
+    """A Short as spoken, part by part: the hook on its own card (on screen in full from the first
+    frame), each scene, then the call to action and the follow line over the end card. Returns (parts, scenes): scenes has
+    one entry per part except the follow line. When scene 1 is already a title showing the
+    hook, it is the hook card and the hook joins it."""
+    from .dedupe import drop_lead_repeat
+
+    hook = script.hook.strip()
+    said = [s.voiceover.strip() for s in script.scenes]
+    said[0] = drop_lead_repeat(said[0], hook, 0.8)
+    # The call to action joins the follow line on the end card, so the last scene's reveals keep pace
+    # with its own words
+    bridge = f"{script.call_to_action.strip()} {bridge}".strip()
+    first = script.scenes[0].visual
+    if first.kind == "title" and similar(first.headline, hook):
+        return [f"{hook} {said[0]}".strip()] + said[1:] + [bridge], list(script.scenes)
+    card = HScene(voiceover=hook, visual=HVisual(kind="title", headline=hook))
+    return [hook] + said + [bridge], [card] + list(script.scenes)
+
+
 def render(script: HealthScript, cfg: dict, out_dir: Path, offline: bool = False, log=print) -> dict:
-    """Builds out_dir/video.mp4 (+ captions.srt). Returns {duration, chapters, credits}."""
+    """Builds out_dir/video.mp4 (+ captions.srt). Returns {duration, chapters, credits}.
+
+    Both formats use the design system (type scale, one idea revealed at a time with the active item
+    highlighted, soft click cues). Shorts also get the Shorts pace (voice re-timed, dead air cut), the
+    hook on screen from frame one, captions above the app's buttons, and a spoken follow line over an
+    end card instead of the last scene running on."""
     import os
 
     from . import captions, footage, motion, video, voice
     from .config import FORMATS
+    from .longform import short_settings
+    from .motion import HOOK_INDEX
 
-    fmt = FORMATS["short" if script.format == "SHORT" else "long"]
+    short = script.format == "SHORT"
+    fmt = FORMATS["short" if short else "long"]
     W, H = fmt["width"], fmt["height"]
     ccfg = {**cfg, "_format": fmt}
     th = channel_theme(cfg)
     work = out_dir / "work"
     work.mkdir(parents=True, exist_ok=True)
     watermark = cfg["channel"].get("watermark", "")
+    sc_cfg = short_settings(cfg)
+    vcfg = {**cfg, "voice": {**cfg["voice"], **sc_cfg["voice"]}} if short else cfg
 
-    parts = script.narration_parts()
+    if short:
+        parts, scenes = short_parts(script, sc_cfg["bridge_line"])
+    else:
+        parts, scenes = script.narration_parts(), list(script.scenes)
     narration = " ".join(parts)
     log("   voice...")
     (work / "main").mkdir(exist_ok=True)
     (work / "disc").mkdir(exist_ok=True)
-    say = voice.offline_voice if offline else (lambda text, d: voice.synthesize(text, d, cfg))
+    say = voice.offline_voice if offline else (lambda text, d: voice.synthesize(text, d, vcfg))
     main_audio, words = say(narration, work / "main")
     main_dur = video.probe_duration(main_audio)
     disc_raw, dwords = say(DISCLAIMER_SPOKEN, work / "disc")
-    # The disclaimer, sped up, after the call to action; captions follow it
+    # The disclaimer, sped up, at the very end; captions follow it
     audio = work / "voice_all.wav"
     fmt_a = "aformat=sample_rates=24000:channel_layouts=mono"
     _ff(["-i", str(main_audio), "-i", str(disc_raw), "-filter_complex",
@@ -414,24 +522,32 @@ def render(script: HealthScript, cfg: dict, out_dir: Path, offline: bool = False
     duration = video.probe_duration(audio)
     chunks = captions.chunk_words(words, cfg["captions"].get("words_per_caption", 3))
     captions.write_srt(chunks, out_dir / "captions.srt")
-    first = script.scenes[0].visual
-    if first.kind in ("title", "footage") and similar(first.headline, script.hook):
-        # The opening card already shows the hook in big type: don't caption it a second time
-        n = len(script.hook.split())
-        hook_end = words[n - 1].end if len(words) >= n else 0
-        chunks = [c for c in chunks if c[0] >= hook_end - 0.05]
-    ass = work / "captions.ass"
-    # Light clinical background: navy words with a white outline (the "sketch" caption colours)
-    captions.write_ass(chunks, ass, cfg, W, H, "sketch" if th.get("surface") == "light" else "motion")
     spans = video.scene_spans([len(p.split()) for p in parts], words[: len(words) - len(dwords)], main_dur)
-    spans[-1] += max(duration - main_dur, 0)  # the last scene stays up through the disclaimer
+    spans[-1] += max(duration - main_dur, 0)  # the last part stays up through the disclaimer
+    starts = [sum(spans[:i]) for i in range(len(spans))]
+    cap = cfg
+    if short:
+        # The hook card and the end card show their words in big type: caption only the scenes
+        chunks = [c for c in chunks if starts[1] - 0.05 <= c[0] < starts[-1] - 0.05]
+        cap = {**cfg, "captions": {**cfg["captions"], **sc_cfg["captions"]}}
+    else:
+        first = script.scenes[0].visual
+        if first.kind in ("title", "footage") and similar(first.headline, script.hook):
+            # The opening card already shows the hook in big type: don't caption it a second time
+            n = len(script.hook.split())
+            hook_end = words[n - 1].end if len(words) >= n else 0
+            chunks = [c for c in chunks if c[0] >= hook_end - 0.05]
+    ass = work / "captions.ass"
+    # Light clinical background: dark words with a white outline (the "sketch" caption colours)
+    captions.write_ass(chunks, ass, cap, W, H, "sketch" if th.get("surface") == "light" else "motion")
 
-    log(f"   {len(script.scenes)} scenes...")
+    log(f"   {len(scenes)} scenes...")
     use_stock = not offline and bool(os.environ.get("PEXELS_API_KEY"))
-    segments, credits, used = [], [], set()
-    for i, (sc, secs) in enumerate(zip(script.scenes, spans)):
+    segments, credits, used, cues = [], [], set(), []
+    for i, (sc, secs) in enumerate(zip(scenes, spans)):
         seg = work / f"seg_{i:02}.mp4"
         ns = _scene_ns(sc, parts[i])
+        idx = HOOK_INDEX if short and i == 0 else i
         if W > H:  # 16:9: the text pill would sit on the captions; the headline carries it
             ns.on_screen_text = ""
         if sc.visual.kind == "footage" and use_stock and sc.footage_query:
@@ -442,39 +558,57 @@ def render(script: HealthScript, cfg: dict, out_dir: Path, offline: bool = False
                 raw = work / f"raw_{i:02}.mp4"
                 video.render_segment(clip, secs, raw, W, H)
                 png = _overlay_png(work / f"ov_{i:02}.png", W, H, th, sc.on_screen_text or sc.visual.headline,
-                                   watermark)
+                                   watermark, editorial=True)
                 _ff(["-i", str(raw), "-i", str(png), "-filter_complex", "[0:v][1:v]overlay=0:0,format=yuv420p",
                      "-c:v", "libx264", "-preset", "veryfast", "-crf", "20", "-r", "30", str(seg)])
                 segments.append(seg)
+                cues.append(starts[i])
                 continue
             except Exception as e:  # noqa: BLE001  no clip found: draw the scene instead
                 log(f"   scene {i + 1}: stock clip failed ({e}); drawing it instead")
         if sc.visual.kind == "footage":  # drawn fallback: the on-screen text as a title card
             ns.visual = HVisual(kind="title", headline=sc.on_screen_text or sc.visual.headline or script.title)
-        motion.render_scenes([ns], [secs], seg, "motion", W, H, watermark=watermark, look=th)
+        got = motion.render_scenes([ns], [secs], seg, "motion", W, H, watermark=watermark, look=th,
+                                   editorial=True, index=idx)
+        cues += [starts[i] + c for cs in got.values() for c in cs]
         segments.append(seg)
+    if short:  # follow line + disclaimer over the end card
+        seg = work / "seg_end.mp4"
+        sub = sc_cfg.get("end_card_line") or "Health tips after 40"
+        from .looks import draw_background
+        bg = draw_background(th["background"], W, H, th)
+        _render_card(lambda t: end_card(th, W, H, t, sub, watermark, bg), spans[-1], seg, W, H)
+        segments.append(seg)
+        cues.append(starts[-1])
 
     joined = work / "joined.mp4"
     (work / "concat.txt").write_text("".join(f"file '{p.name}'\n" for p in segments))
     _ff(["-f", "concat", "-safe", "0", "-i", "concat.txt", "-c:v", "libx264", "-preset", "veryfast",
          "-crf", "18", "-r", "30", "-pix_fmt", "yuv420p", str(joined.resolve())], cwd=work)
 
-    log("   disclaimer, captions, music...")
+    log("   disclaimer, captions, music, clicks...")
     banner = _disclaimer_png(work / "disclaimer.png", W, H, th)
     mood = next((sc.music_mood for sc in script.scenes if sc.music_mood), "calm")
     music = make_music(duration + 0.5, work / "music.wav", mood)
+    snd = {"clicks": True, **(cfg.get("sound") or {})}
+    clicks = make_clicks([c for c in cues if c > 0.15], duration + 0.5, work / "clicks.wav") \
+        if snd["clicks"] and cues else None
     fonts = os.path.relpath(video.FONTS, work).replace("\\", "/")
     vol = float((cfg.get("health") or {}).get("music_volume", 0.35))
-    _ff(["-i", str(joined.resolve()), "-i", str(audio.resolve()), "-i", str(music.resolve()),
-         "-i", str(banner.resolve()), "-filter_complex",
-         f"[0:v][3:v]overlay=0:0:enable='between(t,0.2,4.2)'[v1];[v1]ass={ass.name}:fontsdir={fonts}[v];"
-         f"[2:a]volume={vol}[m];[1:a][m]amix=inputs=2:duration=first:normalize=0[a]",
+    inputs = ["-i", str(joined.resolve()), "-i", str(audio.resolve()), "-i", str(music.resolve()),
+              "-i", str(banner.resolve())]
+    mix = f"[2:a]volume={vol}[m];[1:a][m]amix=inputs=2:duration=first:normalize=0[a]"
+    if clicks:
+        inputs += ["-i", str(clicks.resolve())]
+        mix = f"[2:a]volume={vol}[m];[1:a][m][4:a]amix=inputs=3:duration=first:normalize=0[a]"
+    _ff([*inputs, "-filter_complex",
+         f"[0:v][3:v]overlay=0:0:enable='between(t,0.2,4.2)'[v1];[v1]ass={ass.name}:fontsdir={fonts}[v];{mix}",
          "-map", "[v]", "-map", "[a]", "-c:v", "libx264", "-preset", "medium", "-crf", "20",
          "-c:a", "aac", "-b:a", "192k", "-shortest", "-movflags", "+faststart",
          str((out_dir / "video.mp4").resolve())], cwd=work)
 
     chapters, t0 = [], 0.0
-    for sc, secs in zip(script.scenes, spans):
+    for sc, secs in zip(scenes, spans):
         if sc.chapter.strip():
             chapters.append((t0, sc.chapter.strip()))
         t0 += secs
@@ -539,7 +673,7 @@ def make_health_video(cfg: dict, row: Row, titles: list[str], offline: bool = Fa
                              + " ".join("#" + t for t in tags[:10]),
         "chapters": [[fmt_ts(t), n] for t, n in r["chapters"]], "facts_used": script.facts_used,
         "safety_notes": script.safety_notes, "duration_seconds": round(r["duration"], 2),
-        "style": "clinical ECG / emerald and navy", "voice": cfg["voice"].get("provider"),
+        "style": f"{channel_theme(cfg)['background']} / {channel_theme(cfg)['palette']}", "voice": cfg["voice"].get("provider"),
         "contains_synthetic_media": True, "footage_credits": r["credits"],
         "script_source": "offline" if offline else "claude-api", "offline_test": offline,
         "test": test, "instagram": (not is_long) and not test, "item_id": item_id,

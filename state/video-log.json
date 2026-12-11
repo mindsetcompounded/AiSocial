@@ -132,5 +132,32 @@
       "20261210-053347-covered-calls-stress-test-spy-up-10-down-25-short3"
     ],
     "video_id": "hRW1hGdmPDA"
+  },
+  {
+    "id": "20261211-052509-leaps-strategy-10-months-vs-18-months-which-costs-",
+    "date": "2026-12-11",
+    "pillar": "leaps",
+    "format": "side_by_side",
+    "ticker": "MSFT",
+    "theme": "glass dashboard",
+    "palette": "purple and magenta neon",
+    "music": "lofi",
+    "camera": "parallax",
+    "transition": "glitch",
+    "font": "Montserrat",
+    "hook_type": "question",
+    "title": "LEAPs Strategy: 10 Months vs 18 Months, Which Costs Less?",
+    "title_skeleton": "strategy: nmonths vs nmonths which costs less?",
+    "opening_line": "Ten months or eighteen: which LEAP actually costs you less?",
+    "outro_line": "Rent time at a fair price, size for zero, and I'll catch you on the next chart.",
+    "original": "This is the channel's first 10-month vs 18-month LEAP comparison. It uses new example numbers for the time value charged per month, the burn rate to a 6-months-left roll point, a three-path scenario grid at month four, vega per volatility point, the count of earnings reports and rolls inside each contract, and a decision tree for choosing contract length.",
+    "summary": "LEAPs slot: side_by_side of a 10-month vs 18-month deep ITM call (strike 440 on a $500 example stock, IV 25%) using MSFT example numbers. It covers time value per month ($3.00 vs $2.78), burn to a 6-months-left roll point, a three-path scenario grid at month four, vega per IV point, earnings and roll counts, a decision tree and an exit plan. Question hook. Look: glass dashboard, purple and magenta neon, lofi. Clips: scenes 4-5 (cost per month), 11-12 (downside), 14-15 (vega and timing).",
+    "analytics_change": "none (no analytics provided)",
+    "shorts": [
+      "20261211-052509-leaps-strategy-10-months-vs-18-months-which-costs--short1",
+      "20261211-052509-leaps-strategy-10-months-vs-18-months-which-costs--short2",
+      "20261211-052509-leaps-strategy-10-months-vs-18-months-which-costs--short3"
+    ],
+    "video_id": "pPQBoPgYQ9w"
   }
 ]

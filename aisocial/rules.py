@@ -273,15 +273,19 @@ def allowed_tickers(pillar: str, infos: dict[str, TickerInfo], log: list[dict], 
 
 # ---------- variety ----------
 
-def pick_look(log: list[dict], settings: dict, rng: random.Random | None = None) -> dict[str, str]:
+def pick_look(log: list[dict], settings: dict, rng: random.Random | None = None,
+              brand: bool = False) -> dict[str, str]:
+    """brand=True: fixed navy and gold palette on the brand's dark backgrounds (looks.BRAND_THEMES)."""
+    from .looks import BRAND_PALETTE, BRAND_THEMES
     rng = rng or random.Random()
     w = settings.get("variety", {}).get("look_window", 5)
-    recent = log[-w:]
+    all_themes, all_palettes = (BRAND_THEMES, [BRAND_PALETTE]) if brand else (THEMES, PALETTES)
+    recent = log[-min(w, len(all_themes) - 1):] if brand else log[-w:]
     used_themes = {e.get("theme") for e in recent}
     used_palettes = {e.get("palette") for e in recent}
     combos = {(e.get("theme"), e.get("palette"), e.get("music")) for e in log}
-    themes = [t for t in THEMES if t not in used_themes] or THEMES
-    palettes = [p for p in PALETTES if p not in used_palettes] or PALETTES
+    themes = [t for t in all_themes if t not in used_themes] or all_themes
+    palettes = [p for p in all_palettes if p not in used_palettes] or all_palettes
     for _ in range(50):
         look = {"theme": rng.choice(themes), "palette": rng.choice(palettes), "music": rng.choice(MUSIC)}
         if (look["theme"], look["palette"], look["music"]) not in combos:

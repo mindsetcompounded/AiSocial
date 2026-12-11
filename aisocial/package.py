@@ -138,7 +138,7 @@ class Scene(BaseModel):
                                      "The first scene must start a chapter.")
     voiceover: str = Field(description="Exactly what the narrator says. Read verbatim by TTS: "
                                        "no stage directions, no emojis, write numbers as spoken.")
-    on_screen_text: str = Field(description="Short text overlay, max 8 words, or ''.")
+    on_screen_text: str = Field(description="Short text overlay, max 8 words, or ''. Not shown on the options channel: leave ''.")
     background: str = Field(description="Background and visual description for this scene.")
     visual: Visual
     camera: Literal["zoom", "pan", "parallax", "static"]

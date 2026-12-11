@@ -103,7 +103,8 @@ def make_plan(settings: dict | None = None, when: dt.datetime | None = None, run
         idea = idea or EARNINGS_ANGLES[now.isocalendar()[1] % len(EARNINGS_ANGLES)]
         pillar = "basics"
     vlog = rules.load_log()
-    look = rules.pick_look(vlog, settings, rng)
+    brand = (cfg or {}).get("director", {}).get("brand_look", True)
+    look = rules.pick_look(vlog, settings, rng, brand=brand)
     minutes = settings.get("lengths", {}).get(pillar, settings.get("lengths", {}).get("default", 8))
     plan = Plan(today=today, now=now, run=run, pillar=pillar, playlist=rules.PILLAR_PLAYLIST[pillar],
                 minutes=int(minutes), wpm=words_per_minute(cfg), log=vlog, look=look, formats=rules.allowed_formats(pillar, vlog, settings),

@@ -61,6 +61,7 @@ def write_ass(chunks: list[tuple[float, float, str]], path: Path,
     play_y = 288
     play_x = round(play_y * width / height)
     align, margin_v = (2, int(c.get("margin_bottom", 44))) if c.get("position", "lower_middle") == "lower_middle" else (5, 0)
+    side = int(c.get("margin_side", 10))  # keeps captions clear of the app's side buttons
     header = f"""[Script Info]
 ScriptType: v4.00+
 PlayResX: {play_x}
@@ -69,7 +70,7 @@ WrapStyle: 0
 
 [V4+ Styles]
 Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
-Style: Default,{c.get('font', 'Arial')},{c.get('font_size', 18)},{c.get('primary_colour', '&H00FFFFFF')},&H000000FF,{c.get('outline_colour', '&H00000000')},&H64000000,-1,0,0,0,100,100,0,0,1,2,1,{align},10,10,{margin_v},1
+Style: Default,{c.get('font', 'Arial')},{c.get('font_size', 18)},{c.get('primary_colour', '&H00FFFFFF')},&H000000FF,{c.get('outline_colour', '&H00000000')},&H64000000,-1,0,0,0,100,100,0,0,1,2,1,{align},{side},{side},{margin_v},1
 
 [Events]
 Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text

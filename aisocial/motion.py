@@ -103,13 +103,21 @@ def parse_number(value: str):
     return value[:m.start()], float(num.replace(",", "")), value[m.end():], decimals
 
 
+HOOK_INDEX = 99  # scene index of a Short's hook card: shown in full on the very first frame
+
 # ---------- base renderer ----------
 
 class Renderer:
     def __init__(self, style: str, width: int, height: int, seed: int = 7, watermark: str = "",
-                 look: dict | None = None):
-        """look: a theme from looks.theme() (background + palette). Overrides `style`."""
+                 look: dict | None = None, editorial: bool = False):
+        """look: a theme from looks.theme() (background + palette). Overrides `style`.
+
+        editorial: the options channel's design system (viewer feedback, 2026-12-11): three text
+        levels (headline 100%, support 65%, footnote 40%), no pill badge, one idea revealed at a
+        time with something new on screen every few seconds, and the active element highlighted.
+        Visuals keep clear of the Shorts caption band and the app's buttons."""
         self.watermark = watermark
+        self.editorial = editorial
         self.look = look
         self.style = look["stroke"] if look else style
         self.t = look or THEMES[style]
@@ -120,6 +128,12 @@ class Renderer:
         # Visuals live in the top ~68%; captions sit below.
         self.top = int(height * 0.12) if height > width else int(height * 0.11)
         self.bottom = int(height * 0.68) if height > width else int(height * 0.78)
+        if editorial and height > width:  # captions sit at ~64-70% of the height, the app's UI below
+            self.top, self.bottom = int(height * 0.115), int(height * 0.585)
+        # Type scale: headline, support, footnote (100 / 65 / 40)
+        self.TH, self.TS, self.TF = int(100 * self.s), int(65 * self.s), int(40 * self.s)
+        self.cues: dict[int, set[float]] = {}  # scene index -> times something new appears (for SFX)
+        self._idx = 0
         self.particles = [(self.rng.random(), self.rng.random(), self.rng.uniform(2, 5),
                            self.rng.uniform(0.005, 0.02)) for _ in range(40)]
 
@@ -218,6 +232,7 @@ class Renderer:
         v = scene.visual
         p = t / max(dur, 0.1)  # scene progress 0..1
         self.dur = dur
+        self._idx = index
         kind = v.kind if v.kind != "footage" else "title"
         getattr(self, f"_{kind}")(img, d, v, t, p, index)
         if self.watermark:
@@ -226,11 +241,11 @@ class Renderer:
                       self.W // 2, int(self.H * 0.045))
         self._overlays(img, d, scene, t)
         if v.note:
-            f = font(self.t, int(30 * self.s), bold=False)
+            f = font(self.t, self.TF if self.editorial else int(30 * self.s), bold=False)
             self.text(img, d, (self.W // 2, self.bottom + int(10 * self.s)), v.note, f, self.t["muted"],
                       reveal=(t - 0.8) / 0.6, anchor="mt")
         # scene fade in (motion) to soften cuts
-        if self.style == "motion" and t < 0.25:
+        if self.style == "motion" and t < 0.25 and not (self.editorial and index == HOOK_INDEX):
             img = Image.blend(Image.new("RGB", img.size, self.t["bg_top"]), img, ease(t / 0.25))
         return img
 
@@ -246,10 +261,30 @@ class Renderer:
             rr = r * self.s
             d.ellipse([x - rr, y - rr, x + rr, y + rr], fill=c)
 
+    def cue(self, t0: float) -> None:
+        if t0 >= 0:
+            self.cues.setdefault(self._idx, set()).add(round(t0, 2))
+
+    def _at(self, i: int, n: int, first: float = 0.5, last: float = 0.72) -> float:
+        """Editorial: when element i of n appears, spread over the scene (one idea at a time,
+        something new every few seconds). Records the time as a sound cue."""
+        end = max(first, self.dur * last)
+        step = min((end - first) / (n - 1), 4.5) if n > 1 else 0.0
+        t0 = first + step * i
+        self.cue(t0)
+        return t0
+
+    def _active(self, t: float, starts: list[float]) -> int:
+        return max([i for i, s in enumerate(starts) if t >= s] or [-1])
+
     def _headline(self, img, d, v: Visual, t, y=None, size=92):
         if not v.headline:
             return self.top
-        f = fit_font(d, self.t, v.headline, int(self.W * 0.84), 2, int(size * self.s))
+        if self.editorial:
+            self.cue(0.0)
+            f = fit_font(d, self.t, v.headline, int(self.W * 0.84), 2, self.TH, min_size=int(self.TH * 0.72))
+        else:
+            f = fit_font(d, self.t, v.headline, int(self.W * 0.84), 2, int(size * self.s))
         y = y or self.top
         lines = wrap(d, v.headline, f, int(self.W * 0.84))
         lh = int(f.size * 1.15)
@@ -267,14 +302,18 @@ class Renderer:
 
     def _title(self, img, d, v, t, p, idx):
         text = v.headline or ""
-        f = fit_font(d, self.t, text, int(self.W * 0.86), 4, int(120 * self.s))
+        hook = self.editorial and idx == HOOK_INDEX
+        start = int((self.TH * 1.15) if self.editorial else 120 * self.s)
+        f = fit_font(d, self.t, text, int(self.W * 0.86), 4, start)
         lines = wrap(d, text, f, int(self.W * 0.86))
         lh = int(f.size * 1.12)
         y0 = (self.top + self.bottom) // 2 - len(lines) * lh // 2
+        if self.editorial:
+            self.cue(0.0)
         for i, line in enumerate(lines):
             col = self.t["accent"] if i == len(lines) - 1 and len(lines) > 1 else self.t["ink"]
             self.text(img, d, (self.W // 2, y0 + i * lh), line, f, col,
-                      reveal=(t - 0.15 * i) / (0.5 if self.style == "motion" else 0.8), anchor="mt")
+                      reveal=1.0 if hook else (t - 0.15 * i) / (0.5 if self.style == "motion" else 0.8), anchor="mt")
         uw = int(self.W * 0.3)
         y = y0 + len(lines) * lh + int(30 * self.s)
         self.stroke(d, [(self.W / 2 - uw / 2, y), (self.W / 2 + uw / 2, y - 6 * self.s)], self.t["accent"],
@@ -283,7 +322,10 @@ class Renderer:
     def _stat(self, img, d, v, t, p, idx):
         y = self._headline(img, d, v, t)
         parsed = parse_number(v.value)
-        k = ease((t - 0.3) / 1.4)
+        count = min(2.5, max(1.4, self.dur * 0.35)) if self.editorial else 1.4
+        k = ease((t - 0.3) / count)
+        if self.editorial:
+            self.cue(0.3)
         if parsed:
             pre, num, suf, dec = parsed
             shown = f"{pre}{num * k:,.{dec}f}{suf}"
@@ -310,10 +352,12 @@ class Renderer:
                     cy + bh * math.sin(a)) for a in [i / 40 * 2.15 * math.pi - 0.6 for i in range(41)]]
             self.stroke(d, pts, self.t["accent2"], 5 * self.s, progress=ease((t - 1.0) / 1.0), seed=idx)
         if v.items:
-            f2 = fit_font(d, self.t, v.items[0], int(self.W * 0.8), 2, int(56 * self.s), bold=False)
+            f2 = fit_font(d, self.t, v.items[0], int(self.W * 0.8), 2,
+                          self.TS if self.editorial else int(56 * self.s), bold=False)
+            t_label = self._at(0, 1, first=0.3 + count) if self.editorial else 1.2
             for i, line in enumerate(wrap(d, v.items[0], f2, int(self.W * 0.8))):
                 self.text(img, d, (self.W // 2, cy + int(f.size * 0.7) + i * int(f2.size * 1.2)), line, f2,
-                          self.t["ink"], reveal=(t - 1.2) / 0.6, anchor="mt")
+                          self.t["ink"], reveal=(t - t_label) / 0.6, anchor="mt")
 
     def _plot_area(self, y):
         left, right = int(self.W * 0.12), int(self.W * 0.9)
@@ -336,7 +380,13 @@ class Renderer:
             for k in range(1, 4):
                 yy = y0 + (y1 - y0) * k / 4
                 d.line([(x0, yy), (x0 + (x1 - x0) * axis_p, yy)], fill=self.t["grid"], width=1)
-        line_p = ease_in_out((t - 0.6) / min(max(self.dur * 0.5, 1.0), 3.5))
+        if self.editorial:  # the line keeps drawing through the scene, with a live readout at its head
+            span = max(self.dur * 0.78 - 0.6, 1.0)
+            for k in range(int(span // 4) + 1):
+                self.cue(0.6 + 4 * k)
+            line_p = ease_in_out((t - 0.6) / span)
+        else:
+            line_p = ease_in_out((t - 0.6) / min(max(self.dur * 0.5, 1.0), 3.5))
         series = [pt(i, val, len(nums)) for i, val in enumerate(nums)]
         self.stroke(d, series, self.t["accent2"] if v.items[1:] else self.t["accent"], 7 * self.s, line_p, seed=idx + 1)
         # optional moving average as a second, smoother line
@@ -350,8 +400,17 @@ class Renderer:
             hx, hy = _point_at(series, line_p)
             r = 12 * self.s
             d.ellipse([hx - r, hy - r, hx + r, hy + r], fill=self.t["ink"])
+            if self.editorial and len(nums) > 1:
+                pos = line_p * (len(nums) - 1)
+                j = min(int(pos), len(nums) - 2)
+                val = nums[j] + (nums[j + 1] - nums[j]) * (pos - j)
+                dec = 0 if max(abs(lo), abs(hi)) >= 100 else (1 if max(abs(lo), abs(hi)) >= 10 else 2)
+                fr = font(self.t, int(self.TS * 0.8))
+                anchor = "rb" if hx > (x0 + x1) / 2 else "lb"
+                d.text((hx + (-1 if anchor == "rb" else 1) * 20 * self.s, hy - 16 * self.s), f"{val:,.{dec}f}",
+                       font=fr, fill=self.t["accent"], anchor=anchor)
         # legend
-        f = font(self.t, int(40 * self.s), bold=False)
+        f = font(self.t, self.TF if self.editorial else int(40 * self.s), bold=False)
         cols = [self.t["accent2"] if len(v.items) >= 2 else self.t["accent"], self.t["accent"]]
         for i, label in enumerate(v.items[:2]):
             lx = x0 + i * (x1 - x0) // 2
@@ -366,14 +425,23 @@ class Renderer:
         top = max(v.numbers or [1])
         gap = (x1 - x0) / n
         bw = gap * 0.6
-        fl = font(self.t, int(44 * self.s), bold=False)
-        fv = font(self.t, int(58 * self.s))
+        fl = font(self.t, self.TF if self.editorial else int(44 * self.s), bold=False)
+        fv = font(self.t, int(self.TS * 0.9) if self.editorial else int(58 * self.s))
         self.stroke(d, [(x0, y1), (x1, y1)], self.t["muted"], 4 * self.s, ease(t / 0.5), seed=idx)
+        starts = [self._at(i, n, first=0.4) if self.editorial else 0.4 + 0.35 * i for i in range(len(v.numbers))]
+        active = self._active(t, starts)
         for i, val in enumerate(v.numbers):
-            k = ease((t - 0.4 - 0.35 * i) / 0.9)
+            k = ease((t - starts[i]) / 0.9)
             h = (y1 - y0 - 120 * self.s) * val / top * k
             bx = x0 + gap * i + (gap - bw) / 2
             col = self.t["accent"] if i == 0 else self.t["accent2"]
+            if self.editorial:  # the bar being talked about is gold and slightly wider; the rest step back
+                col = self.t["accent"] if i == active else _fade(self.t["accent2"], self.t["bg_bottom"], 0.45)
+                grow = 1 + 0.12 * ease((t - starts[i]) / 0.4) if i == active else 1.0
+                bx -= bw * (grow - 1) / 2
+                bw_i = bw * grow
+            else:
+                bw_i = bw
             if h > 1:
                 if self.style == "sketch":
                     hatch = Image.new("L", img.size, 0)
@@ -387,22 +455,31 @@ class Renderer:
                     img.paste(Image.new("RGB", img.size, col), (0, 0), ImageChops.multiply(hatch, clip))
                     self.stroke(d, [(bx, y1), (bx, y1 - h), (bx + bw, y1 - h), (bx + bw, y1)], self.t["ink"], 4 * self.s, 1, seed=i)
                 else:
-                    d.rounded_rectangle([bx, y1 - h, bx + bw, y1], radius=int(14 * self.s), fill=col)
-            label = f"{val:g}" + ("%" if top <= 100 and sum(v.numbers) in (100, 100.0) else "")
-            self.text(img, d, (bx + bw / 2, y1 - h - 16 * self.s), label, fv, self.t["ink"], reveal=k * 1.5 - 0.5, anchor="mb")
+                    d.rounded_rectangle([bx, y1 - h, bx + bw_i, y1], radius=int(14 * self.s), fill=col)
+            pct = "%" if top <= 100 and sum(v.numbers) in (100, 100.0) else ""
+            if self.editorial:  # the value counts up with the bar
+                dec = 0 if float(val).is_integer() else len(f"{val:g}".split(".")[-1])
+                label = f"{val * k:,.{dec}f}{pct}"
+            else:
+                label = f"{val:g}{pct}"
+            self.text(img, d, (bx + bw_i / 2, y1 - h - 16 * self.s), label, fv, self.t["ink"], reveal=k * 1.5 - 0.5, anchor="mb")
             if i < len(v.items):
-                self.text(img, d, (bx + bw / 2, y1 + 18 * self.s), v.items[i], fl, self.t["ink"], reveal=k * 2, anchor="mt")
+                self.text(img, d, (bx + bw_i / 2, y1 + 18 * self.s), v.items[i], fl, self.t["ink"], reveal=k * 2, anchor="mt")
 
     def _list(self, img, d, v, t, p, idx):
         y = self._headline(img, d, v, t)
         items = v.items[:4]
         if not items:
             return
-        f = fit_font(d, self.t, max(items, key=len), int(self.W * 0.66), 2, int(76 * self.s), bold=False)
+        f = fit_font(d, self.t, max(items, key=len), int(self.W * 0.66), 2,
+                     self.TS if self.editorial else int(76 * self.s), bold=False,
+                     min_size=int(self.TS * 0.75) if self.editorial else 40)
         space = (self.bottom - y) / len(items)
         step = max(0.6, (self.dur * 0.7 - 0.6) / len(items))
+        starts = [self._at(i, len(items), first=0.6) if self.editorial else 0.6 + step * i for i in range(len(items))]
+        active = self._active(t, starts)
         for i, item in enumerate(items):
-            ti = t - 0.6 - step * i
+            ti = t - starts[i]
             cy = y + space * (i + 0.5)
             bx = int(self.W * 0.12)
             box = 48 * self.s
@@ -413,13 +490,15 @@ class Renderer:
                             self.t["accent"], 6 * self.s, ease((ti - 0.4) / 0.3), seed=i + 9)
             elif ti > 0:
                 r = box / 2 * ease(ti / 0.3)
-                d.ellipse([bx + box / 2 - r, cy - r, bx + box / 2 + r, cy + r], fill=self.t["accent"])
+                dot = self.t["accent"] if not self.editorial or i == active else self.t["muted"]
+                d.ellipse([bx + box / 2 - r, cy - r, bx + box / 2 + r, cy + r], fill=dot)
                 d.text((bx + box / 2, cy), str(i + 1), font=font(self.t, int(30 * self.s)), fill=self.t["bg_top"], anchor="mm") if ti > 0.3 else None
             lines = wrap(d, item, f, int(self.W * 0.66))
             lh = int(f.size * 1.1)
+            ink = self.t["ink"] if not self.editorial or i == active else self.t["muted"]
             for j, line in enumerate(lines):
                 self.text(img, d, (bx + int(box + 36 * self.s), cy - (len(lines) * lh) / 2 + j * lh + lh / 2), line, f,
-                          self.t["ink"], reveal=(ti - 0.2) / (0.4 if self.style == "motion" else 0.7), anchor="lm")
+                          ink, reveal=(ti - 0.2) / (0.4 if self.style == "motion" else 0.7), anchor="lm")
 
     def _compare(self, img, d, v, t, p, idx):
         y = self._headline(img, d, v, t)
@@ -428,10 +507,19 @@ class Renderer:
         cx = [self.W * 0.26, self.W * 0.74]
         cy = (y + self.bottom) / 2
         bw, bh = self.W * 0.38, (self.bottom - y) * 0.8
-        fb = fit_font(d, self.t, max(left, right, key=len), int(bw * 0.85), 2, int(72 * self.s))
-        fn = font(self.t, int(48 * self.s), bold=False)
+        if self.editorial and self.H > self.W:  # wider boxes so labels stay at support size
+            cx, bw = [self.W * 0.255, self.W * 0.745], self.W * 0.44
+        if self.editorial:
+            fb = fit_font(d, self.t, max(left, right, key=len), int(bw * 0.85), 2, self.TS, min_size=self.TF)
+            fn = fit_font(d, self.t, max(notes, key=len) or " ", int(bw * 0.8), 4, int(self.TS * 0.8), bold=False,
+                          min_size=self.TF)
+            starts = [self._at(0, 2, first=0.4, last=0.45), self._at(1, 2, first=0.4, last=0.45)]
+        else:
+            fb = fit_font(d, self.t, max(left, right, key=len), int(bw * 0.85), 2, int(72 * self.s))
+            fn = font(self.t, int(48 * self.s), bold=False)
+            starts = [0.4, 1.3]
         for i, (label, note) in enumerate(zip([left, right], notes)):
-            ti = t - 0.4 - i * 0.9
+            ti = t - starts[i]
             col = self.t["muted"] if i == 0 else self.t["accent"]
             x0, y0, x1, y1 = cx[i] - bw / 2, cy - bh / 2, cx[i] + bw / 2, cy + bh / 2
             if self.style == "sketch":
@@ -568,7 +656,7 @@ class Renderer:
         tag = getattr(scene, "on_screen_text", "")
         dup = any(similar(tag, x) for x in (scene.visual.headline or "", scene.visual.note or "",
                                             scene.visual.value or ""))
-        if tag and not dup and t > 0.8:
+        if tag and not dup and t > 0.8 and not self.editorial:  # editorial: footnote only, no pill badge
             f = font(self.t, int(36 * self.s), bold=True)
             tw = d.textlength(tag, font=f)
             cx, cy = self.W // 2, int(self.bottom + 80 * self.s)
@@ -598,14 +686,23 @@ class Renderer:
         xs = [x0]
         for w in widths:
             xs.append(xs[-1] + (x1 - x0) * w / tot)
-        size = int(min(rh * 0.42, 52 * self.s))
+        size = int(min(rh * 0.42, (self.TS * 0.8) if self.editorial else 52 * self.s))
         fh, fb = font(self.t, size, bold=True), font(self.t, size, bold=False)
+        starts = ([0.3] + [self._at(i, len(rows) - 1, first=0.8) for i in range(len(rows) - 1)]
+                  if self.editorial else [0.3 + 0.25 * i for i in range(len(rows))])
+        active = self._active(t, starts)
         for i, row in enumerate(rows):
             ry = y + i * rh
-            k = ease((t - 0.3 - 0.25 * i) / 0.5)
+            k = ease((t - starts[i]) / 0.5)
             if k <= 0:
                 continue
-            if i == 0:
+            if i == 0 and self.editorial:  # header: gold text over a thin gold rule, not a gold slab
+                d.line([(x0, ry + rh - 3 * self.s), (x0 + (x1 - x0) * k, ry + rh - 3 * self.s)],
+                       fill=self.t["accent"], width=max(2, int(3 * self.s)))
+            elif self.editorial and i == active and len(rows) > 2:
+                d.rectangle([x0, ry, x0 + (x1 - x0) * k, ry + rh], fill=self.t["grid"])
+                d.rectangle([x0, ry, x0 + 8 * self.s, ry + rh], fill=self.t["accent"])
+            elif i == 0:
                 d.rectangle([x0, ry, x0 + (x1 - x0) * k, ry + rh], fill=self.t["accent"])
             elif self.style == "motion" and i % 2 == 0:
                 d.rectangle([x0, ry, x0 + (x1 - x0) * k, ry + rh], fill=self.t["grid"])
@@ -615,6 +712,9 @@ class Renderer:
                 txt = str(row[c]) if c < len(row) else ""
                 f = fh if i == 0 else fb
                 col = self.t["bg_top"] if (i == 0 and self.style == "motion") else (self.t["ink"] if i else self.t["ink"])
+                if self.editorial:
+                    col = self.t["accent"] if i == 0 else (self.t["ink"] if i == active or len(rows) <= 2
+                                                           else _fade(self.t["ink"], self.t["muted"], 0.5))
                 while d.textlength(txt, font=f) > xs[c + 1] - xs[c] - 16 * self.s and len(txt) > 3:
                     txt = txt[:-2] + "…"
                 self.text(img, d, (xs[c] + 16 * self.s, ry + rh / 2), txt, f, col, reveal=k * 1.4 - 0.3, anchor="lm")
@@ -639,15 +739,19 @@ class Renderer:
         zy = P(lo, 0)[1]
         axis = ease((t - 0.2) / 0.5)
         self.stroke(d, [(x0, zy), (x1, zy)], self.t["muted"], 3 * self.s, axis, seed=idx)
-        prog = ease_in_out((t - 0.6) / min(max(self.dur * 0.5, 1.0), 3.0))
+        draw_s = max(self.dur * 0.6 - 0.6, 1.0) if self.editorial else min(max(self.dur * 0.5, 1.0), 3.0)
+        prog = ease_in_out((t - 0.6) / draw_s)
+        if self.editorial:
+            for k in range(int(draw_s // 4) + 1):
+                self.cue(0.6 + 4 * k)
         pts = [P(x, val) for x, val in zip(xs, pnl)]
         if self.style == "motion" and prog > 0:  # green above zero, red below
             n = max(2, int(len(pts) * prog))
             for a, b, va in zip(pts[:n], pts[1:n], pnl[:n]):
-                col = self.t["accent"] if va >= 0 else (235, 80, 80)
+                col = self.t["accent"] if va >= 0 else self.t.get("warn", (235, 80, 80))
                 d.polygon([a, b, (b[0], zy), (a[0], zy)], fill=_fade(col, self.t["bg_bottom"], 0.7))
         self.stroke(d, pts, self.t["ink"], 6 * self.s, prog, seed=idx + 1)
-        f = font(self.t, int(34 * self.s), bold=False)
+        f = font(self.t, self.TF if self.editorial else int(34 * self.s), bold=False)
         for l in legs:
             if l.kind == "stock":
                 continue
@@ -688,11 +792,12 @@ class Renderer:
         top = qy + bh + 60 * self.s
         space = self.bottom - top
         fb = fit_font(d, self.t, max(branches, key=len), int(self.W * 0.8 / n) if self.W > self.H else int(self.W * 0.62),
-                      3, int(44 * self.s), bold=False, min_size=26)
+                      3, int(self.TS * 0.8) if self.editorial else int(44 * self.s), bold=False,
+                      min_size=self.TF if self.editorial else 26)
         step = max(0.6, (self.dur * 0.7 - 1.0) / n)
         start = (self.W / 2, qy + bh)
         for i, b in enumerate(branches):
-            ti = t - 1.0 - step * i
+            ti = t - (self._at(i, n, first=1.0) if self.editorial else 1.0 + step * i)
             choice, _, result = b.partition(":")
             fc = font(self.t, fb.size, True)
             if self.W > self.H:  # side by side under the question

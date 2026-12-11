@@ -271,3 +271,69 @@ def test_every_video_gets_topic_tags_plus_two_constant_tags():
     assert "#MindsetCompounded" in short_description(pkg, "hook", "d")
     cap = with_tags("Hook line #optionstrading", tags)
     assert cap.lower().count("#optionstrading") == 1 and "#MindsetCompounded" in cap
+
+
+def test_brand_look_is_navy_and_gold_and_still_rotates_backgrounds():
+    from aisocial.looks import BRAND_THEMES
+    log = []
+    rng = random.Random(2)
+    for _ in range(20):
+        look = rules.pick_look(log, SETTINGS, rng, brand=True)
+        assert look["palette"] == "navy and gold"
+        assert look["theme"] in BRAND_THEMES
+        assert look["theme"] not in {e["theme"] for e in log[-(len(BRAND_THEMES) - 1):]}
+        assert look["font"] == "Montserrat"
+        log.append(look)
+
+
+def test_short_settings_merge_config_over_defaults():
+    s = longform.short_settings({"shorts": {"voice": {"kokoro_speed": 1.05}, "captions": {"font_size": 12}}})
+    assert s["voice"]["kokoro_speed"] == 1.05 and s["voice"]["trim_silence"] is True
+    assert s["captions"]["font_size"] == 12 and s["captions"]["margin_bottom"] == 92
+    assert s["bridge_line"]
+
+
+def test_shorts_captions_sit_above_the_app_buttons(tmp_path):
+    from aisocial import captions
+    s = longform.short_settings({})
+    ass = tmp_path / "c.ass"
+    captions.write_ass([(0.0, 1.0, "hello")], ass, {"captions": {"font": "Montserrat", **s["captions"]}}, 1080, 1920)
+    style = next(l for l in ass.read_text().splitlines() if l.startswith("Style:")).split(",")
+    margin_l, margin_r, margin_v = int(style[-4]), int(style[-3]), int(style[-2])
+    assert margin_v / 288 >= 0.28  # bottom ~28% of a Short is the app's title/description/buttons
+    assert margin_l >= 15 and margin_r >= 15
+
+
+def test_editorial_renderer_reveals_one_thing_at_a_time_and_logs_cues():
+    from aisocial.looks import theme
+    from aisocial.motion import Renderer
+    p = pkg()
+    longform.apply_key_numbers(p)
+    scene = next(s for s in p.scenes if s.visual.kind in ("list", "tree", "table"))
+    r = Renderer("motion", 540, 960, look=theme("blueprint grid", "navy and gold"), editorial=True)
+    for t in (0.0, 2.0, 5.0, 9.0):
+        r.frame(scene, t, 12.0, 3)
+    cues = sorted(r.cues[3])
+    assert len(cues) >= 3
+    assert max(b - a for a, b in zip(cues, cues[1:])) <= 4.6  # something new at least every ~4.5 s
+
+
+def test_click_track_and_music_bed(tmp_path):
+    from aisocial import audio
+    from aisocial.video import probe_duration
+    clicks = audio.make_clicks([0.5, 0.6, 2.0], 3.0, tmp_path / "c.wav")
+    music = audio.make_music(3.0, tmp_path / "m.wav", audio.MOODS["ambient"])
+    assert abs(probe_duration(clicks) - 3.0) < 0.1 and abs(probe_duration(music) - 3.0) < 0.1
+
+
+def test_prompt_targets_income_seekers_and_script_rules():
+    text = (ROOT / "prompts" / "director.md").read_text()
+    assert "want steady income from options" in text
+    assert "Problem first" in text and "never present a hypothetical".lower() in text.lower()
+
+
+def test_banner_is_2560x1440(tmp_path):
+    from PIL import Image
+    from aisocial.banner import render_banner
+    out = render_banner(tmp_path / "b.png")
+    assert Image.open(out).size == (2560, 1440)

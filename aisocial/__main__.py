@@ -115,6 +115,9 @@ def main(argv: list[str] | None = None) -> int:
     hp.add_argument("--day", type=int, help="make this calendar day's video (one-off)")
     hp.add_argument("--offline", action="store_true", help="no API calls: canned script, silent voice")
 
+    bp = sub.add_parser("banner", help="draw the YouTube channel banner (2560x1440) to upload in YouTube Studio")
+    bp.add_argument("--out", default="banner.png")
+
     ls = sub.add_parser("log-sync", help="copy uploaded YouTube video ids into the video log")
 
     tp = sub.add_parser("topics", help="show the next topics (topic list, then trends, then seed ideas)")
@@ -139,6 +142,9 @@ def main(argv: list[str] | None = None) -> int:
                        script_file=args.script)
     elif args.cmd == "daily":
         return run_daily(cfg, args.count, args.topic, args.run)
+    elif args.cmd == "banner":
+        from .banner import render_banner
+        print(render_banner(args.out, name=cfg["channel"].get("watermark", "MINDSET COMPOUNDED")))
     elif args.cmd == "options":
         from .options_pipeline import make_options_video
         make_options_video(cfg, run=args.run, pillar=args.pillar, package_file=args.package,

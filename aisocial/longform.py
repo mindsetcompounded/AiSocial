@@ -17,17 +17,27 @@ from typing import Any
 
 from PIL import Image, ImageDraw
 
-from . import brand, captions, video, voice
+from . import audio as sound, brand, captions, video, voice
 from .dedupe import drop_lead_repeat, similar
 from .looks import draw_background, theme as look_theme
-from .motion import FPS, Renderer, ease, fit_font, font, wrap
+from .motion import FPS, HOOK_INDEX, Renderer, ease, fit_font, font, wrap
 from .optmath import key_numbers
 from .package import Scene, VideoPackage, Visual
 
 INTRO_SECONDS = 2.0       # brand constant: intro sting, 2 seconds max
 DISCLAIMER_SECONDS = 3.0
 END_MIN_SECONDS = 10.0    # end screen needs room for YouTube's end-screen elements
-SHORT_END_SECONDS = 2.0
+SHORT_END_SECONDS = 2.0   # old silent end card; Shorts now end on the spoken bridge line
+BEAT_SECONDS = 4.5        # Shorts: the camera steps to a new framing at least this often
+SHORT_DEFAULTS = {        # overridden by `shorts:` in config/channel.yaml
+    # ~175 spoken words a minute on our finance scripts: the top of the 150-175 wpm range
+    # short-form creators aim for, with the dead air cut instead of talking faster.
+    "voice": {"kokoro_speed": 1.0, "sentence_pause": 0.18, "trim_silence": True},
+    "scene_gap": 0.08,
+    "bridge_line": "Watch the full breakdown, linked below.",
+    # Caption band at about 64-68% of the height: above the Shorts/Reels title and buttons.
+    "captions": {"font_size": 11, "margin_bottom": 92, "margin_side": 18},
+}
 DISCLAIMER = ("Educational only. Not financial advice. Options involve risk, including assignment, "
               "gap risk and loss of the full amount invested.")
 BRAND = look_theme("blueprint grid", "navy and gold")  # fixed look for brand cards, never rotates
@@ -150,6 +160,8 @@ class BrandCards:
         return img
 
     def end_screen(self, t: float, dur: float, cta: str, short: bool = False) -> Image.Image:
+        if short:
+            return self.short_end(t, dur, cta)
         img = self.bg.copy()
         d = ImageDraw.Draw(img)
         s = self.s
@@ -179,6 +191,38 @@ class BrandCards:
         return img
 
 
+    def short_end(self, t: float, dur: float, title: str) -> Image.Image:
+        """Shorts end card, shown while the bridge line is spoken. Everything sits above the
+        app's title/buttons zone (bottom ~28%)."""
+        img = self.bg.copy()
+        d = ImageDraw.Draw(img)
+        s = self.s
+        m = brand.mark(int(170 * s))
+        k = ease(t / 0.35)
+        y = self.H * 0.14
+        if m:
+            brand.paste(img, m, self.W / 2 - m.width / 2, y, k)
+            y += m.height + 50 * s
+        fh = font(self.t, int(100 * s))
+        for line in ("Full breakdown", "linked below"):
+            d.text((self.W / 2, y), line, font=fh, fill=self.t["ink"] if line[0] == "F" else self.t["accent"], anchor="mt")
+            y += fh.size * 1.15
+        ax, ay = self.W / 2, y + 30 * s + 14 * s * math.sin(t * 5)  # bobbing arrow
+        d.polygon([(ax - 34 * s, ay), (ax + 34 * s, ay), (ax, ay + 40 * s)], fill=self.t["accent"])
+        y = ay + 110 * s
+        ft = fit_font(d, self.t, title, int(self.W * 0.8), 2, int(65 * s), bold=False, min_size=36)
+        for line in wrap(d, title, ft, int(self.W * 0.8))[:2]:
+            d.text((self.W / 2, y), line, font=ft, fill=self.t["muted"], anchor="mt")
+            y += ft.size * 1.2
+        fs = fit_font(d, self.t, DISCLAIMER, int(self.W * 0.84), 3, int(40 * s), bold=False, min_size=30)
+        yy = self.H * 0.6
+        for line in wrap(d, DISCLAIMER, fs, int(self.W * 0.84)):
+            d.text((self.W / 2, yy), line, font=fs, fill=self.t["muted"], anchor="mt")
+            yy += fs.size * 1.25
+        brand.tag(img, d, self.watermark, font(self.t, int(30 * s)), self.t["accent"], self.W / 2, int(self.H * 0.045))
+        return img
+
+
 # ---------- timeline rendering ----------
 
 @dataclass
@@ -189,10 +233,22 @@ class Segment:
     transition: str = "cut"
 
 
-def _camera(img: Image.Image, camera: str, k: float) -> Image.Image:
+BEAT_ZOOMS = [1.0, 1.05, 1.025, 1.065]
+
+
+def _camera(img: Image.Image, camera: str, k: float, seconds: float = 0.0) -> Image.Image:
     W, H = img.size
     if camera == "static":
         return img
+    if camera == "beats":  # a new framing every BEAT_SECONDS, eased over 0.5 s, plus a slow push-in
+        t = k * seconds
+        b = int(t // BEAT_SECONDS)
+        prev, cur = BEAT_ZOOMS[(b - 1) % 4] if b else BEAT_ZOOMS[0], BEAT_ZOOMS[b % 4]
+        z = prev + (cur - prev) * ease((t - b * BEAT_SECONDS) / 0.5) + 0.004 * t
+        cw, ch = W / z, H / z
+        cy = H * 0.36  # zoom toward the visual, not the caption band
+        top = min(max(cy - ch * 0.36, 0), H - ch)
+        return img.resize((W, H), Image.BILINEAR, box=((W - cw) / 2, top, (W + cw) / 2, top + ch))
     if camera == "zoom":
         z = 1 + 0.05 * k
         cw, ch = W / z, H / z
@@ -247,7 +303,7 @@ def render_timeline(segments: list[Segment], out: Path, W: int, H: int, fps: int
             for f in range(n):
                 t = f / fps
                 img = seg.draw(t, seg.seconds)
-                img = _camera(img, seg.camera, f / n)
+                img = _camera(img, seg.camera, f / n, seg.seconds)
                 img = _transition(prev_last, img, seg.transition, t)
                 proc.stdin.write(img.tobytes())
                 last = img
@@ -284,6 +340,31 @@ def fmt_ts(seconds: float) -> str:
     return f"{h}:{m:02}:{s:02}" if h else f"{m}:{s:02}"
 
 
+def short_settings(cfg: dict) -> dict:
+    out = {**SHORT_DEFAULTS, **(cfg.get("shorts") or {})}
+    out["voice"] = {**SHORT_DEFAULTS["voice"], **((cfg.get("shorts") or {}).get("voice") or {})}
+    out["captions"] = {**SHORT_DEFAULTS["captions"], **((cfg.get("shorts") or {}).get("captions") or {})}
+    return out
+
+
+def _cues(r: Renderer, offsets: dict[int, float]) -> list[float]:
+    """Sound cues on the video's timeline: each scene's reveal times plus its start offset."""
+    return sorted(offsets[i] + c for i, cs in r.cues.items() if i in offsets for c in cs)
+
+
+def _sound(cfg: dict, look: dict, cues: list[float], seconds: float, work: Path) -> dict:
+    """Music bed and click track for video.finish(). config: sound.music / sound.clicks."""
+    scfg = {"music": True, "clicks": True, "music_volume": 0.35, **(cfg.get("sound") or {})}
+    out: dict = {}
+    if scfg["music"]:
+        mood = sound.MOODS.get(str(look.get("music", "")).lower(), "calm")
+        out["music"] = sound.make_music(seconds + 0.5, work / "music.wav", mood)
+        out["music_volume"] = float(scfg["music_volume"])
+    if scfg["clicks"] and cues:
+        out["sfx"] = sound.make_clicks([c for c in cues if c > 0.15], seconds + 0.5, work / "clicks.wav")
+    return out
+
+
 @dataclass
 class LongResult:
     video: Path
@@ -303,7 +384,7 @@ def render_long(pkg: VideoPackage, look: dict, cfg: dict, out_dir: Path, offline
     watermark = ch.get("watermark", "MINDSET COMPOUNDED")
     cards = BrandCards(W, H, watermark, ch.get("tagline", ""))
     th = look_theme(look["theme"], look["palette"])
-    r = Renderer("motion", W, H, watermark=watermark, look=th)
+    r = Renderer("motion", W, H, watermark=watermark, look=th, editorial=True)
 
     log("   voicing narration...")
     opening = voice_part(pkg.opening_line, work / "p_open", cfg, offline)
@@ -363,53 +444,72 @@ def render_long(pkg: VideoPackage, look: dict, cfg: dict, out_dir: Path, offline
     ccfg = {**cfg, "captions": {**cfg["captions"], "font_size": 8, "margin_bottom": 16}}  # 60% of 13 (Andy 2026-12-08)
     captions.write_ass(chunks, ass, ccfg, W, H, "sketch" if th["surface"] == "light" else "motion")
     final = out_dir / "video.mp4"
-    video.finish(joined, audio, ass, final, work)
+    extras = _sound(cfg, look, _cues(r, dict(enumerate(scene_starts))),
+                    acc + end_secs, work)
+    video.finish(joined, audio, ass, final, work, **extras)
     return LongResult(final, video.probe_duration(final), chapters, scene_starts, parts, srt)
 
 
-def render_short(pkg: VideoPackage, clip_idx: int, look: dict, cfg: dict, out_dir: Path, parts: list[Part],
-                 offline: bool = False) -> Path:
+def render_short(pkg: VideoPackage, clip_idx: int, look: dict, cfg: dict, out_dir: Path,
+                 parts: list[Part] | None = None, offline: bool = False) -> Path:
+    """One Short (9:16). Re-voiced at Shorts pace with the dead air cut (`parts` from the long video
+    is only used offline), the hook on screen from frame one, scenes that change every few seconds,
+    and the voice running to the end over the "full breakdown" card. No silent ending."""
     W, H = 1080, 1920
     clip = pkg.clips[clip_idx]
+    sc_cfg = short_settings(cfg)
+    vcfg = {**cfg, "voice": {**cfg["voice"], **sc_cfg["voice"]}}
     work = out_dir / "work"
     work.mkdir(parents=True, exist_ok=True)
     ch = cfg["channel"]
     watermark = ch.get("watermark", "MINDSET COMPOUNDED")
     cards = BrandCards(W, H, watermark, ch.get("tagline", ""))
     th = look_theme(look["theme"], look["palette"])
-    r = Renderer("motion", W, H, watermark=watermark, look=th)
-    hook = voice_part(clip.hook_line, work / "p_hook", cfg, offline)
-    gap = 0.2
+    r = Renderer("motion", W, H, watermark=watermark, look=th, editorial=True)
+    gap = float(sc_cfg["scene_gap"])
+    hook = voice_part(clip.hook_line, work / "p_hook", vcfg, offline)
     idxs = list(range(clip.first_scene, clip.last_scene + 1))
+    if parts is not None and offline:
+        scene_parts = [parts[i] for i in idxs]
+    else:
+        scene_parts = [voice_part(pkg.scenes[i].voiceover, work / f"p_{i:02}", vcfg, offline) for i in idxs]
+    bridge = voice_part(sc_cfg["bridge_line"], work / "p_bridge", vcfg, offline)
+
     hook_scene = Scene(chapter="", voiceover=clip.hook_line, on_screen_text="", background="",
                        visual=Visual(kind="title", headline=clip.hook_line, value="", items=[], numbers=[],
-                                     numbers2=[], rows=[], legs=[], spot=0,
-                                     note="Educational only. Not financial advice."),
+                                     numbers2=[], rows=[], legs=[], spot=0, note=""),
                        camera="zoom", transition="cut", planned_seconds=hook.seconds)
-    segs = [Segment(hook.seconds + gap, lambda t, d: r.frame(hook_scene, t, d, 99), camera="zoom")]
-    audio_parts = [(hook.audio, hook.seconds + gap)]
-    words, cursor = [voice.Word(w.text, w.start, w.end) for w in hook.words], hook.seconds + gap
-    for i in idxs:
+    hook_secs = hook.seconds + gap
+    segs = [Segment(hook_secs, lambda t, d: r.frame(hook_scene, t, d, HOOK_INDEX), camera="beats")]
+    audio_parts = [(hook.audio, hook_secs)]
+    words = [voice.Word(w.text, w.start, w.end) for w in hook.words]
+    cursor, offsets = hook_secs, {HOOK_INDEX: 0.0}
+    for i, p in zip(idxs, scene_parts):
         sc = pkg.scenes[i].model_copy(update={"chapter": ""})
-        p = parts[i]
-        segs.append(Segment(p.seconds + gap, (lambda s_, k: (lambda t, d: r.frame(s_, t, d, k)))(sc, i),
-                            camera=sc.camera, transition=sc.transition))
-        audio_parts.append((p.audio, p.seconds + gap))
+        secs = p.seconds + gap
+        offsets[i] = cursor
+        segs.append(Segment(secs, (lambda s_, k: (lambda t, d: r.frame(s_, t, d, k)))(sc, i),
+                            camera="beats", transition=sc.transition))
+        audio_parts.append((p.audio, secs))
         words += [voice.Word(w.text, cursor + w.start, cursor + w.end) for w in p.words]
-        cursor += p.seconds + gap
-    segs.append(Segment(SHORT_END_SECONDS, lambda t, d: cards.end_screen(t, d, pkg.titles.title, short=True),
+        cursor += secs
+    end_secs = bridge.seconds + 0.35  # the voice runs to the last moment
+    segs.append(Segment(end_secs, lambda t, d: cards.short_end(t, d, pkg.titles.title), camera="beats",
                         transition="morph"))
-    audio_parts.append((_silence(work / "end.wav", 0.1), SHORT_END_SECONDS))
+    audio_parts.append((bridge.audio, end_secs))
+    words += [voice.Word(w.text, cursor + w.start, cursor + w.end) for w in bridge.words]
+    total = cursor + end_secs
     audio = work / "voice.wav"
     concat_audio(audio_parts, audio, work)
     joined = work / "joined.mp4"
     render_timeline(segs, joined, W, H)
     chunks = captions.chunk_words(words, cfg["captions"].get("words_per_caption", 3))
-    # The hook card already shows the hook line in big type: caption from the first scene on
-    chunks = [c for c in chunks if c[0] >= hook.seconds - 0.05]
+    # The hook card and the end card show their words in big type: caption only the scenes
+    chunks = [c for c in chunks if hook.seconds - 0.05 <= c[0] < cursor - 0.05]
     ass = work / "captions.ass"
-    captions.write_ass(chunks, ass, {**cfg, "captions": {**cfg["captions"], "font_size": 11}}, W, H,
+    captions.write_ass(chunks, ass, {**cfg, "captions": {**cfg["captions"], **sc_cfg["captions"]}}, W, H,
                        "sketch" if th["surface"] == "light" else "motion")
     final = out_dir / "video.mp4"
-    video.finish(joined, audio, ass, final, work)
+    extras = _sound(cfg, look, _cues(r, offsets) + [cursor], total, work)
+    video.finish(joined, audio, ass, final, work, **extras)
     return final

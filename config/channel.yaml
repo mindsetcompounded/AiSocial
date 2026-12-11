@@ -115,7 +115,8 @@ shorts:
     sentence_pause: 0.18          # seconds between sentences (long video: 0.28)
     trim_silence: true            # cut the voice model's own silence before and after each sentence
   scene_gap: 0.08                 # seconds of air between scenes
-  bridge_line: "Watch the full breakdown, linked below."   # spoken over the end card, no silent ending
+  bridge_line: "Follow for more options breakdowns like this."   # spoken over the end card, no silent ending.
+                                  # Works on YouTube and Instagram alike (Reels have no link below).
   captions:                       # caption band at ~64-68% of the height, above the app's title and buttons
     font_size: 11
     margin_bottom: 92

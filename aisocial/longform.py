@@ -34,7 +34,7 @@ SHORT_DEFAULTS = {        # overridden by `shorts:` in config/channel.yaml
     # short-form creators aim for, with the dead air cut instead of talking faster.
     "voice": {"kokoro_speed": 1.0, "sentence_pause": 0.18, "trim_silence": True},
     "scene_gap": 0.08,
-    "bridge_line": "Watch the full breakdown, linked below.",
+    "bridge_line": "Follow for more options breakdowns like this.",
     # Caption band at about 64-68% of the height: above the Shorts/Reels title and buttons.
     "captions": {"font_size": 11, "margin_bottom": 92, "margin_side": 18},
 }
@@ -192,7 +192,7 @@ class BrandCards:
 
 
     def short_end(self, t: float, dur: float, title: str) -> Image.Image:
-        """Shorts end card, shown while the bridge line is spoken. Everything sits above the
+        """Shorts end card ("Follow for more"), shown while the bridge line is spoken. Everything sits above the
         app's title/buttons zone (bottom ~28%)."""
         img = self.bg.copy()
         d = ImageDraw.Draw(img)
@@ -204,16 +204,13 @@ class BrandCards:
             brand.paste(img, m, self.W / 2 - m.width / 2, y, k)
             y += m.height + 50 * s
         fh = font(self.t, int(100 * s))
-        for line in ("Full breakdown", "linked below"):
-            d.text((self.W / 2, y), line, font=fh, fill=self.t["ink"] if line[0] == "F" else self.t["accent"], anchor="mt")
+        for line, col in (("Follow", self.t["accent"]), ("for more", self.t["ink"])):
+            d.text((self.W / 2, y), line, font=fh, fill=col, anchor="mt")
             y += fh.size * 1.15
-        ax, ay = self.W / 2, y + 30 * s + 14 * s * math.sin(t * 5)  # bobbing arrow
-        d.polygon([(ax - 34 * s, ay), (ax + 34 * s, ay), (ax, ay + 40 * s)], fill=self.t["accent"])
-        y = ay + 110 * s
-        ft = fit_font(d, self.t, title, int(self.W * 0.8), 2, int(65 * s), bold=False, min_size=36)
-        for line in wrap(d, title, ft, int(self.W * 0.8))[:2]:
-            d.text((self.W / 2, y), line, font=ft, fill=self.t["muted"], anchor="mt")
-            y += ft.size * 1.2
+        y += 40 * s
+        sub = "Full breakdowns on the channel"
+        fs2 = fit_font(d, self.t, sub, int(self.W * 0.84), 1, int(65 * s), bold=False, min_size=36)
+        d.text((self.W / 2, y), sub, font=fs2, fill=self.t["muted"], anchor="mt")
         fs = fit_font(d, self.t, DISCLAIMER, int(self.W * 0.84), 3, int(40 * s), bold=False, min_size=30)
         yy = self.H * 0.6
         for line in wrap(d, DISCLAIMER, fs, int(self.W * 0.84)):

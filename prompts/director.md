@@ -26,7 +26,7 @@ Copy the feel, never exact visuals, wording or layout from anywhere.
 - Little text: headline max 6 words; lists max 3 items of max 5 words; tables max 4 rows x 3 columns; compare labels max 4 words.
 - The pipeline reveals bars, rows, list points and lines one at a time across the scene and highlights the one being talked about, so order items in the order the voiceover mentions them.
 - Put labels (Example numbers, period and source) in the visual note. on_screen_text is not shown on the options channel: leave it empty.
-- Shorts: the hook line is on screen from the first frame. Make it scroll-stopping in the first 3 seconds: a specific number, a mistake, or a question, under 12 words. The pipeline ends every Short with the spoken line "Watch the full breakdown, linked below.", so the clip's last scene must not have its own sign-off.
+- Shorts: the hook line is on screen from the first frame. Make it scroll-stopping in the first 3 seconds: a specific number, a mistake, or a question, under 12 words. The pipeline ends every Short with the spoken line "Follow for more options breakdowns like this.", so the clip's last scene must not have its own sign-off.
 
 # INPUTS (in the user message, as JSON)
 - run: today's date and time (Central), the slot to fill (pillar, playlist, required format if any), target length.

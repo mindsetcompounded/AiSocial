@@ -290,6 +290,7 @@ def test_short_settings_merge_config_over_defaults():
     s = longform.short_settings({"shorts": {"voice": {"kokoro_speed": 1.05}, "captions": {"font_size": 12}}})
     assert s["voice"]["kokoro_speed"] == 1.05 and s["voice"]["trim_silence"] is True
     assert s["captions"]["font_size"] == 12 and s["captions"]["margin_bottom"] == 92
+    assert s["captions"]["uppercase"] is False and s["captions"]["font"] == "Montserrat SemiBold"
     assert s["bridge_line"]
 
 

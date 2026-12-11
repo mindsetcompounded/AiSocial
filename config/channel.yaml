@@ -118,7 +118,10 @@ shorts:
   bridge_line: "Follow for more options breakdowns like this."   # spoken over the end card, no silent ending.
                                   # Works on YouTube and Instagram alike (Reels have no link below).
   captions:                       # caption band at ~64-68% of the height, above the app's title and buttons
-    font_size: 11
+    font: "Montserrat SemiBold"   # one step thinner than bold (Andy 2026-12-11)
+    bold: false
+    uppercase: false              # sentence case
+    font_size: 12                 # lowercase reads smaller than the old capitals at 11
     margin_bottom: 92
     margin_side: 18
 
@@ -142,7 +145,8 @@ footage:
 
 captions:
   words_per_caption: 3
-  font: "Montserrat"            # bundled in assets/fonts
+  font: "Montserrat Bold"       # static weights bundled in assets/fonts (libass can't pick a weight
+                                # from the variable Montserrat.ttf and fell back to another font)
   font_size: 10                   # in subtitle units, scaled to the video height (Andy 2026-12-08: 60% of 17)
   primary_colour: "&H00FFFFFF"    # white (ASS &HAABBGGRR)
   outline_colour: "&H00000000"    # black outline

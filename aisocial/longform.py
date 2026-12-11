@@ -36,7 +36,9 @@ SHORT_DEFAULTS = {        # overridden by `shorts:` in config/channel.yaml
     "scene_gap": 0.08,
     "bridge_line": "Follow for more options breakdowns like this.",
     # Caption band at about 64-68% of the height: above the Shorts/Reels title and buttons.
-    "captions": {"font_size": 11, "margin_bottom": 92, "margin_side": 18},
+    # Semi-bold, sentence case, a touch smaller (Andy 2026-12-11): calmer, more premium, still readable.
+    "captions": {"font": "Montserrat SemiBold", "bold": False, "uppercase": False, "font_size": 12,
+                 "margin_bottom": 92, "margin_side": 18},
 }
 DISCLAIMER = ("Educational only. Not financial advice. Options involve risk, including assignment, "
               "gap risk and loss of the full amount invested.")

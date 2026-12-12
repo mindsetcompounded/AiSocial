@@ -47,7 +47,7 @@ shorts:
   bridge_line: "இது போன்ற சினிமா அப்டேட்களுக்கு Follow பண்ணுங்க."
   end_card_line: "தினமும் சினிமா அப்டேட்"
   voice:
-    rate: "+10%"                      # Shorts pace (20-35 s); the softness comes from Pallavi + lower pitch
+    rate: "+20%"                      # Andy 2026-12-12: 1.2x
   captions:
     font: "Hind Madurai SemiBold"     # Montserrat has no Tamil letters
     bold: false

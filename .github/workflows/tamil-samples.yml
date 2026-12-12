@@ -15,6 +15,11 @@ permissions:
 
 jobs:
   render:
+    # Andy 2026-12-12: compare every free female Tamil voice (India, Sri Lanka, Malaysia, Singapore)
+    strategy:
+      fail-fast: false
+      matrix:
+        voice: [ta-IN-PallaviNeural, ta-LK-SaranyaNeural, ta-MY-KaniNeural, ta-SG-VenbaNeural]
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
@@ -31,21 +36,20 @@ jobs:
           sudo apt-get install -y -qq ffmpeg
           pip install -r requirements.txt
       - name: Render the samples
-        run: python -m aisocial ent samples/tamil/*.json
+        run: python -m aisocial ent samples/tamil/*.json --voice ${{ matrix.voice }} --pitch=-4Hz
       - uses: actions/upload-artifact@v4
         with:
-          name: tamil-samples
+          name: tamil-samples-${{ matrix.voice }}
           path: |
-            output/tamil/*/video.mp4
-            output/tamil/*/meta.json
-            output/tamil/*/captions.srt
+            output/tamil/*/*/video.mp4
+            output/tamil/*/*/meta.json
           retention-days: 14
       - name: Also attach them to a draft release (easier to download than artifacts)
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           mkdir -p dl
-          for d in output/tamil/*/; do n=$(basename "$d"); cp "$d/video.mp4" "dl/$n.mp4"; done
-          tag="tamil-samples-${{ github.run_id }}"
+          for d in output/tamil/*/*/; do n=$(basename "$d"); cp "$d/video.mp4" "dl/$n-${{ matrix.voice }}.mp4"; done
+          tag="tamil-samples-${{ github.run_id }}-${{ matrix.voice }}"
           gh release create "$tag" --draft --target "${{ github.sha }}" --title "Tamil samples (draft)" \
             --notes "Sample Shorts for review. Not published anywhere." dl/*.mp4

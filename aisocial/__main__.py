@@ -118,6 +118,8 @@ def main(argv: list[str] | None = None) -> int:
     ep = sub.add_parser("ent", help="Tamil entertainment Shorts from script files (use --channel tamil)")
     ep.add_argument("scripts", nargs="+", help="script JSON files, e.g. samples/tamil/*.json")
     ep.add_argument("--offline", action="store_true", help="silent voice (no network)")
+    ep.add_argument("--voice", help="try another Edge voice, e.g. ta-SG-VenbaNeural (output gets its name)")
+    ep.add_argument("--pitch", help="Edge pitch, e.g. -4Hz")
 
     bp = sub.add_parser("banner", help="draw the YouTube channel banner (2560x1440) to upload in YouTube Studio")
     bp.add_argument("--out", default="banner.png")
@@ -163,6 +165,15 @@ def main(argv: list[str] | None = None) -> int:
         from . import entertainment
         if cfg.get("_channel_key") != "tamil":
             raise SystemExit("Run with --channel tamil (or AISOCIAL_CHANNEL=tamil).")
+        if args.voice or args.pitch:
+            for key in ("voice",):
+                cfg[key] = dict(cfg[key])
+            cfg["shorts"] = {**cfg.get("shorts", {}), "voice": dict((cfg.get("shorts") or {}).get("voice") or {})}
+            if args.voice:
+                cfg["voice"]["edge_voice"] = args.voice
+                cfg["output_dir"] = f"{cfg.get('output_dir', 'output/tamil')}/{args.voice}"
+            if args.pitch:
+                cfg["voice"]["pitch"] = cfg["shorts"]["voice"]["pitch"] = args.pitch
         return entertainment.run(cfg, args.scripts, offline=args.offline)
     elif args.cmd == "log-sync":
         from pathlib import Path

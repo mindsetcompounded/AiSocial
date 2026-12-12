@@ -192,6 +192,15 @@ Copy the feel, never exact visuals, wording or layout from anywhere.
 ## Lengths
 - The long video is 16:9, at the target length in the run input, split into chapters (mark chapter starts on scenes; at least 4 chapters, each at least 30 seconds). The run input's target_words sets the length: write that many voiceover words in total (within 10%).
 - Scenes: 6-15 seconds each, one idea each. Every scene's visual must teach its point at a glance.
+- Story scenes (visual kind "story"): animated explainer style. Stick-figure people act the line out in a place, for example a seller collecting premium on a dusk street, a worried trader at a desk as the price drops, a buyer counting money. In every Shorts clip, make about half the scenes story scenes that follow one main character, and keep the numbers on stat, table, payoff and chart scenes.
+  a full-screen 2D cartoon scene that ACTS THE LINE OUT, like an animated
+  explainer: stick-figure people in a place, doing something, with big props.
+  Fill visual.story: setting (street, city, office, home, kitchen, gym, bedroom, clinic, bank, park, trading_desk, stage), cast = 1-2 people
+  (look: man_suit, woman_suit, man_casual, woman_casual, older_man, older_woman; action: idle, talk, point, wave, shrug, cheer, think, sad, worried,
+  surprised, walk_in, typing, count_money, lift, eat, run, sleepy; say = an optional
+  speech bubble, max 6 words), props = 0-2 of: money_stack, money_bag, gold_bars, coins, piggy_bank, chart_up, chart_down, phone, laptop, calendar, briefcase, house, receipt, trophy, warning, lightbulb, clock.
+  The same look in the same slot is the same person across scenes, so keep one
+  main character and follow them through a small story. headline is not shown.
 - Clips for Shorts/Reels: 2-3 runs of consecutive scenes, each 30-60 seconds of voiceover (clip_words in the run input gives the word range), one idea each, understandable without the rest of the video. Each gets its own hook line, spoken in the first 2 seconds. The hook line is shown on a title card and spoken, then the clip's first scene plays: that scene's voiceover must not restate the hook.
 - Say it once: the first scene's voiceover must not restate the opening line, and no on-screen text may repeat its scene's headline or the title.
 

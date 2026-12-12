@@ -108,6 +108,19 @@ voice:
   elevenlabs_voice_id: ""         # needed only for elevenlabs
 
 # Options-channel Shorts (aisocial/longform.py). Each Short is voiced again at this pace.
+# Free 2D animated style (Andy 2026-12-12: "2D and free"): a flat cartoon guide that hops in, bounces,
+# blinks and points; props that pop in (coins, chart, calendar... / heart, apple, dumbbell...); shapes
+# that burst when something new appears; text that pops in. All drawn in code, no paid tools.
+# Health Compounded inherits this. See docs/animation.md.
+# 2026-12-12 after Andy's reference screenshots: "story" scenes act the narration out with stick
+# figures in dusk streets, skylines and rooms (aisocial/story.py); the writer picks them per scene.
+animation:
+  enabled: true
+  formats: [short]                # add long to use it in 16:9 videos too
+  people: stick                   # stick (Andy's reference) | flat (rounder cartoon people)
+  guide: false                    # true = the round mascot on the number scenes too
+  story_banner: false             # true = a headline banner on story scenes (the reference has none)
+
 shorts:
   voice:
     kokoro_speed: 1.0             # ~175 words a minute on our scripts: top of the 150-175 wpm range

@@ -10,6 +10,8 @@ from typing import Literal
 
 from pydantic import BaseModel, Field
 
+from .storyspec import StorySpec
+
 PILLARS = (
     "earnings_week_ahead", "basics", "taxes_accounts", "psychology", "market_conditions",
     "backtest", "csp", "covered_calls", "wheel", "leaps", "earnings_recap",
@@ -43,7 +45,7 @@ Playlist = Literal["Basics", "Market Conditions", "Backtests", "CSP", "Covered C
                    "Earnings Week Ahead", "Earnings Recap"]
 
 VisualKind = Literal["title", "stat", "line_chart", "bars", "list", "compare", "table", "payoff",
-                     "tree"]
+                     "tree", "story"]
 
 
 # ---------- 1-2: internal checks ----------
@@ -120,7 +122,9 @@ class Visual(BaseModel):
         "compare: items[0] vs items[1], notes in items[2], items[3]. "
         "table: rows (first row = header), max 6 rows x 4 columns, for calendars, scoreboards, "
         "key numbers cards, DTE tables. payoff: P&L at expiry drawn from legs and spot. "
-        "tree: decision tree, items[0] = the question, then 2-4 branches as 'choice: result'."))
+        "tree: decision tree, items[0] = the question, then 2-4 branches as 'choice: result'. "
+        "story: a full-screen cartoon scene that acts the line out with stick-figure people in a "
+        "place (fill story; headline is not shown)."))
     headline: str = Field(description="On-screen heading, max 7 words.")
     value: str = Field(description="stat only, e.g. '1.8%'. Else empty.")
     items: list[str]
@@ -131,6 +135,7 @@ class Visual(BaseModel):
     spot: float = Field(description="payoff only: current underlying price. Else 0.")
     note: str = Field(description="Footnote shown small: data timestamp, 'Period: 2018-2025, "
                                   "source: ...', 'Example numbers' or 'Simplified illustration'.")
+    story: StorySpec | None = Field(None, description="story only: setting, 1-2 people and 0-2 props. Else null.")
 
 
 class Scene(BaseModel):

@@ -103,19 +103,24 @@ def parse_number(value: str):
     return value[:m.start()], float(num.replace(",", "")), value[m.end():], decimals
 
 
+DENSE = {"tree", "table", "payoff", "myth_fact"}  # visuals that need the most height (2D style: compact guide)
 HOOK_INDEX = 99  # scene index of a Short's hook card: shown in full on the very first frame
 
 # ---------- base renderer ----------
 
 class Renderer:
     def __init__(self, style: str, width: int, height: int, seed: int = 7, watermark: str = "",
-                 look: dict | None = None, editorial: bool = False):
+                 look: dict | None = None, editorial: bool = False, animation: dict | None = None,
+                 channel: str = "finance"):
         """look: a theme from looks.theme() (background + palette). Overrides `style`.
 
         editorial: the options channel's design system (viewer feedback, 2026-12-11): three text
         levels (headline 100%, support 65%, footnote 40%), no pill badge, one idea revealed at a
         time with something new on screen every few seconds, and the active element highlighted.
-        Visuals keep clear of the Shorts caption band and the app's buttons."""
+        Visuals keep clear of the Shorts caption band and the app's buttons.
+
+        animation: the free 2D style (cartoon.settings()): a cartoon guide and props on a stage strip
+        above the captions, popping shapes and pop-in text. None = off."""
         self.watermark = watermark
         self.editorial = editorial
         self.look = look
@@ -130,6 +135,15 @@ class Renderer:
         self.bottom = int(height * 0.68) if height > width else int(height * 0.78)
         if editorial and height > width:  # captions sit at ~64-70% of the height, the app's UI below
             self.top, self.bottom = int(height * 0.115), int(height * 0.585)
+        self.cast = None
+        self.anim = animation or {}
+        self.progress: dict[int, tuple[int, int]] = {}  # scene index -> (n, of) for the progress pill
+        self.stage = None  # story scenes (aisocial/story.py), made on first use
+        if animation:
+            from .cartoon import Cast
+            self.cast = Cast(width, height, self.t, channel=channel)
+            if height > width:  # leave the stage strip (~48-63%) to the guide and its prop
+                self.bottom = int(height * 0.47)
         # Type scale: headline, support, footnote (100 / 65 / 40)
         self.TH, self.TS, self.TF = int(100 * self.s), int(65 * self.s), int(40 * self.s)
         self.cues: dict[int, set[float]] = {}  # scene index -> times something new appears (for SFX)
@@ -216,6 +230,16 @@ class Renderer:
             cut = pad + int((bbox[2] - bbox[0]) * reveal)
             ImageDraw.Draw(layer).rectangle([cut, 0, w, h], fill=(0, 0, 0, 0))
             img.paste(layer, (x0, y0), layer)
+        elif self.cast is not None:
+            # pop: scale up from 60% with an overshoot, around the text's own anchor point
+            from .cartoon import back
+            r = ease(reveal)
+            k = 0.6 + 0.4 * back(reveal)
+            ImageDraw.Draw(layer).text(local, txt, font=fnt, fill=color + (int(255 * r),), anchor=anchor)
+            nw, nh = max(1, int(w * k)), max(1, int(h * k))
+            small = layer.resize((nw, nh), Image.BILINEAR)
+            ax, ay = local
+            img.paste(small, (int(xy[0] - ax * k), int(xy[1] - ay * k)), small)
         else:
             # fade + slide up
             r = ease(reveal)
@@ -229,20 +253,38 @@ class Renderer:
         d = ImageDraw.Draw(img)
         if self.style == "motion":
             self._particles(d, t + index * 3)
+        if self.cast is not None and v_kind(scene) != "story":
+            self.cast.background_shapes(img, t + index * 2.3)
         v = scene.visual
         p = t / max(dur, 0.1)  # scene progress 0..1
         self.dur = dur
         self._idx = index
         kind = v.kind if v.kind != "footage" else "title"
+        if self.cast is not None and self.H > self.W:
+            # Busy visuals (decision trees, tables) keep more height; the guide shrinks for them
+            self.bottom = int(self.H * (0.545 if kind in DENSE else 0.47))
         getattr(self, f"_{kind}")(img, d, v, t, p, index)
         if self.watermark:
             fw = font(self.t, int(30 * self.s), bold=True)
             brand.tag(img, d, self.watermark, fw, self.t["accent"] if self.style == "motion" else self.t["muted"],
                       self.W // 2, int(self.H * 0.045))
         self._overlays(img, d, scene, t)
+        if self.cast is not None and index in self.progress:
+            from .cartoon import progress_pill
+            progress_pill(img, *self.progress[index], self.t, self.s, int(self.H * 0.083), t)
+            d = ImageDraw.Draw(img)
+        if self.cast is not None and kind != "story":
+            words = " ".join([v.headline or "", v.value or "", " ".join(v.items or []),
+                              getattr(scene, "voiceover", "") or getattr(scene, "narration", "") or ""])
+            self.cast.draw(img, kind if v.kind != "footage" else "footage", words, t, dur, index,
+                           cues=list(self.cues.get(index, ())), first=index == HOOK_INDEX,
+                           hook=index == HOOK_INDEX, compact=kind in DENSE,
+                           guide=self.anim.get("guide", True))
+            d = ImageDraw.Draw(img)
         if v.note:
             f = font(self.t, self.TF if self.editorial else int(30 * self.s), bold=False)
-            self.text(img, d, (self.W // 2, self.bottom + int(10 * self.s)), v.note, f, self.t["muted"],
+            ny = self.bottom + int((70 if self.cast is not None and v.kind == "stat" else 10) * self.s)
+            self.text(img, d, (self.W // 2, ny), v.note, f, self.t["muted"],
                       reveal=(t - 0.8) / 0.6, anchor="mt")
         # scene fade in (motion) to soften cuts
         if self.style == "motion" and t < 0.25 and not (self.editorial and index == HOOK_INDEX):
@@ -300,6 +342,17 @@ class Renderer:
 
     # ---------- visual kinds ----------
 
+    def _story(self, img, d, v, t, p, idx):
+        """A full-screen cartoon scene: stick-figure people acting the line out in a place."""
+        spec = getattr(v, "story", None)
+        if not spec or not getattr(spec, "cast", None):
+            return self._title(img, d, v, t, p, idx)
+        if self.stage is None:
+            from .story import StoryStage
+            self.stage = StoryStage(self.W, self.H, self.t, people=self.anim.get("people", "stick"),
+                                    banner=bool(self.anim.get("story_banner", False)))
+        img.paste(self.stage.frame(spec, v.headline or "", t, self.dur, idx, cue=self.cue))
+
     def _title(self, img, d, v, t, p, idx):
         text = v.headline or ""
         hook = self.editorial and idx == HOOK_INDEX
@@ -334,6 +387,14 @@ class Renderer:
         f = fit_font(d, self.t, v.value + "0", int(self.W * 0.85), 1, int(300 * self.s))
         cy = (y + self.bottom) // 2 - int(40 * self.s)
         band = getattr(v, "band", "")
+        if self.cast is not None:  # a glowing outlined card behind the number (reference style)
+            from .cartoon import glow_card
+            k_card = ease((t - 0.1) / 0.4)
+            nw = d.textlength(v.value, font=f)
+            glow_card(img, (self.W / 2 - nw / 2 - 70 * self.s, cy - f.size * 0.72, self.W / 2 + nw / 2 + 70 * self.s,
+                            cy + f.size * 0.62), self._band_colour(band) if band else self.t["accent"], k_card, self.s,
+                      light=self.t.get("surface") == "light")
+            d = ImageDraw.Draw(img)
         self.text(img, d, (self.W // 2, cy), shown, f, self._band_colour(band) if band else self.t["accent"],
                   reveal=(t - 0.2) / 0.4, anchor="mm")
         if band:  # word label pill under the number (rule: colour always with a word)
@@ -811,6 +872,21 @@ class Renderer:
         fb = fit_font(d, self.t, max(branches, key=len), int(self.W * 0.8 / n) if self.W > self.H else int(self.W * 0.62),
                       3, int(self.TS * 0.8) if self.editorial else int(44 * self.s), bold=False,
                       min_size=self.TF if self.editorial else 26)
+        res_lines = 2
+        if self.W <= self.H:  # stacked rows: shrink the type until each branch fits its row,
+            row_h, bw_ = space / n, int(self.W * 0.74)  # then keep one result line, not two
+
+            def need(f, k):
+                fc_ = font(self.t, int(f.size / self.t.get("scale", 1.0)), True)
+                return max(len(wrap(d, b.partition(":")[0].strip(), fc_, bw_))
+                           + len(wrap(d, b.partition(":")[2].strip(), f, bw_)[:k]) for b in branches) * f.size * 1.15
+            while need(fb, res_lines) > row_h * 0.88:
+                if fb.size > self.TF:
+                    fb = font(self.t, int((fb.size - 2) / self.t.get("scale", 1.0)), False)
+                elif res_lines == 2:
+                    res_lines = 1
+                else:
+                    break
         step = max(0.6, (self.dur * 0.7 - 1.0) / n)
         start = (self.W / 2, qy + bh)
         for i, b in enumerate(branches):
@@ -839,9 +915,13 @@ class Renderer:
                 cl = wrap(d, choice.strip(), fc, int(box_w))
                 for j, line in enumerate(cl):
                     self.text(img, d, (tx, cy + j * fb.size * 1.15), line, fc, self.t["accent"], reveal=(ti - 0.3) / 0.4, anchor="lm")
-                for j, line in enumerate(wrap(d, result.strip(), fb, int(box_w))[:2]):
+                for j, line in enumerate(wrap(d, result.strip(), fb, int(box_w))[:res_lines]):
                     self.text(img, d, (tx, cy + (len(cl) + j) * fb.size * 1.15), line, fb, self.t["ink"],
                               reveal=(ti - 0.6) / 0.4, anchor="lm")
+
+def v_kind(scene) -> str:
+    return getattr(getattr(scene, "visual", None), "kind", "")
+
 
 def _fade(a, b, k):
     return tuple(int(x + (y - x) * k) for x, y in zip(a, b))
@@ -868,12 +948,16 @@ def _point_at(pts, progress):
 
 def render_scenes(scenes: list[Scene], spans: list[float], out: Path, style: str,
                   width: int, height: int, watermark: str = "", look: dict | None = None,
-                  editorial: bool = False, index: int | None = None) -> dict[int, set[float]]:
+                  editorial: bool = False, index: int | None = None, animation: dict | None = None,
+                  channel: str = "finance", progress: tuple[int, int] | None = None) -> dict[int, set[float]]:
     """Render all scenes into one silent MP4 (no captions, no audio). look: looks.theme() result.
     editorial: the design system (type scale, one-at-a-time reveals) with a new framing every few
     seconds; index: the scene number for a single scene (HOOK_INDEX shows it in full on frame one).
     Returns the times new things appear, per scene index (for click cues)."""
-    r = Renderer(style, width, height, watermark=watermark, look=look, editorial=editorial)
+    r = Renderer(style, width, height, watermark=watermark, look=look, editorial=editorial,
+                 animation=animation, channel=channel)
+    if progress and index is not None:
+        r.progress[index] = progress
     proc = subprocess.Popen(
         ["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24",
          "-s", f"{width}x{height}", "-r", str(FPS), "-i", "-",

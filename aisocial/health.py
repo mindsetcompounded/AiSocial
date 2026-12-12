@@ -24,6 +24,7 @@ from zoneinfo import ZoneInfo
 from pydantic import BaseModel, Field
 
 from .dedupe import sentences, similar
+from .storyspec import StorySpec
 
 ROOT = Path(__file__).resolve().parent.parent
 PROMPTS = ROOT / "prompts" / "health"
@@ -51,7 +52,7 @@ NOT_NEUTRAL = re.compile(
     r"Christmas|Eid|Easter|Hanukkah|thali|roti|paneer|dal|namkeen|chilla|paratha|gutka|paan|NHS|911|999|112|988)\b")
 
 Kind = Literal["title", "stat", "range", "list", "compare", "myth_fact", "alert", "bars",
-               "line_chart", "footage"]
+               "line_chart", "footage", "story"]
 
 
 class HVisual(BaseModel):
@@ -62,6 +63,8 @@ class HVisual(BaseModel):
     items: list[str] = Field(default_factory=list, description="Labels, tips or bands, max 8 words each.")
     numbers: list[float] = Field(default_factory=list, description="bars/line_chart data (fact-bank only).")
     note: str = Field("", description="Small footnote, e.g. the source organisation.")
+    story: StorySpec | None = Field(None, description="story only: a full-screen cartoon scene acting the "
+                                                      "line out (setting, 1-2 stick-figure people, 0-2 props).")
 
 
 class HScene(BaseModel):
@@ -541,7 +544,9 @@ def render(script: HealthScript, cfg: dict, out_dir: Path, offline: bool = False
     # Light clinical background: dark words with a white outline (the "sketch" caption colours)
     captions.write_ass(chunks, ass, cap, W, H, "sketch" if th.get("surface") == "light" else "motion")
 
-    log(f"   {len(scenes)} scenes...")
+    from .cartoon import Cast, settings as anim_settings
+    anim = anim_settings(cfg, "short" if short else "long")
+    log(f"   {len(scenes)} scenes..." + (" (2D animated style)" if anim else ""))
     use_stock = not offline and bool(os.environ.get("PEXELS_API_KEY"))
     segments, credits, used, cues = [], [], set(), []
     for i, (sc, secs) in enumerate(zip(scenes, spans)):
@@ -569,7 +574,8 @@ def render(script: HealthScript, cfg: dict, out_dir: Path, offline: bool = False
         if sc.visual.kind == "footage":  # drawn fallback: the on-screen text as a title card
             ns.visual = HVisual(kind="title", headline=sc.on_screen_text or sc.visual.headline or script.title)
         got = motion.render_scenes([ns], [secs], seg, "motion", W, H, watermark=watermark, look=th,
-                                   editorial=True, index=idx)
+                                   editorial=True, index=idx, animation=anim, channel="health",
+                                   progress=(i, len(scenes) - 1) if short and i > 0 else None)
         cues += [starts[i] + c for cs in got.values() for c in cs]
         segments.append(seg)
     if short:  # follow line + disclaimer over the end card
@@ -577,7 +583,17 @@ def render(script: HealthScript, cfg: dict, out_dir: Path, offline: bool = False
         sub = sc_cfg.get("end_card_line") or "Health tips after 40"
         from .looks import draw_background
         bg = draw_background(th["background"], W, H, th)
-        _render_card(lambda t: end_card(th, W, H, t, sub, watermark, bg), spans[-1], seg, W, H)
+        end_cast = Cast(W, H, th, channel="health") if anim else None
+
+        def end_frame(t):
+            img = end_card(th, W, H, t, sub, watermark, bg)
+            if end_cast and anim.get('guide', True):
+                end_cast.end_wave(img, t)
+            elif anim:
+                from .story import end_wave
+                end_wave(img, th, t)
+            return img
+        _render_card(end_frame, spans[-1], seg, W, H)
         segments.append(seg)
         cues.append(starts[-1])
 

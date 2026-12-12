@@ -1,0 +1,543 @@
+{
+  "fingerprint": {
+    "format": "decision_tree",
+    "pillar": "csp",
+    "ticker": "QQQ",
+    "theme": "dark trading terminal",
+    "palette": "green on black",
+    "music": "minimal piano",
+    "hook_type": "question",
+    "clash_check": "Demo package: first entry in an empty log, nothing to clash with."
+  },
+  "originality": {
+    "reveals_selection": false,
+    "confidentiality_note": "Ticker appears only as the worked example.",
+    "original_element": "A decision tree for a tested 0.20 delta put with a worked example and four exits."
+  },
+  "titles": {
+    "title": "Cash secured puts: what to do when your put is tested",
+    "search_phrase": "cash secured puts",
+    "alternates": [
+      "Cash secured put tested? Four ways out",
+      "Selling puts: the tested put decision tree",
+      "Cash secured puts under pressure: roll, hold or close"
+    ]
+  },
+  "thumbnail": {
+    "text": "Put tested. Now what?",
+    "visual_idea": "Red arrow piercing a strike line on a dark terminal chart",
+    "palette": "green on black"
+  },
+  "numbers_used": [
+    {
+      "label": "QQQ price at entry",
+      "value": "$500",
+      "kind": "example",
+      "stamp": "Example numbers"
+    },
+    {
+      "label": "Put strike",
+      "value": "$480",
+      "kind": "example",
+      "stamp": "Example numbers"
+    },
+    {
+      "label": "Premium",
+      "value": "$3.20",
+      "kind": "example",
+      "stamp": "Example numbers"
+    }
+  ],
+  "earnings_checks": [
+    {
+      "ticker": "QQQ",
+      "next_earnings": "n/a (ETF)",
+      "passes_filter": true
+    }
+  ],
+  "opening_line": "Your cash secured put just went in the money. What do you do in the next ten minutes?",
+  "scenes": [
+    {
+      "chapter": "The setup",
+      "voiceover": "Here's how this plays out on QQQ. With QQQ at five hundred dollars, you sell the four eighty put, twenty one days out, at about a point two zero delta, for three dollars and twenty cents.",
+      "on_screen_text": "Example numbers",
+      "background": "Terminal grid with a price ladder",
+      "visual": {
+        "kind": "payoff",
+        "headline": "Short 480 put, 21 days",
+        "value": "",
+        "items": [],
+        "numbers": [],
+        "numbers2": [],
+        "rows": [],
+        "legs": [
+          {
+            "kind": "put",
+            "side": "short",
+            "strike": 480.0,
+            "premium": 3.2,
+            "qty": 1
+          }
+        ],
+        "spot": 500.0,
+        "note": "Example numbers",
+        "story": null
+      },
+      "camera": "zoom",
+      "transition": "cut",
+      "planned_seconds": 14.0
+    },
+    {
+      "chapter": "",
+      "voiceover": "Your breakeven is four seventy six eighty. You set aside forty eight thousand dollars in cash, and the premium is a point six seven percent yield, or about eleven and a half percent annualized.",
+      "on_screen_text": "",
+      "background": "Same terminal, card slides in",
+      "visual": {
+        "kind": "table",
+        "headline": "Key numbers",
+        "value": "",
+        "items": [],
+        "numbers": [],
+        "numbers2": [],
+        "rows": [
+          [
+            "Key number",
+            "Value"
+          ]
+        ],
+        "legs": [],
+        "spot": 0.0,
+        "note": "Example numbers",
+        "story": null
+      },
+      "camera": "static",
+      "transition": "swipe",
+      "planned_seconds": 14.0
+    },
+    {
+      "chapter": "When the put is tested",
+      "voiceover": "Ten days later QQQ drops to four seventy five. The put is now in the money, and the position shows a loss of about seven hundred dollars. Nothing has to happen yet. You have four real choices.",
+      "on_screen_text": "QQQ at 475",
+      "background": "Price line falling through the strike",
+      "visual": {
+        "kind": "line_chart",
+        "headline": "Price falls through the strike",
+        "value": "",
+        "items": [
+          "QQQ",
+          "Strike 480"
+        ],
+        "numbers": [
+          500.0,
+          503.0,
+          498.0,
+          494.0,
+          490.0,
+          486.0,
+          488.0,
+          482.0,
+          479.0,
+          476.0,
+          475.0
+        ],
+        "numbers2": [],
+        "rows": [],
+        "legs": [],
+        "spot": 0.0,
+        "note": "Example numbers",
+        "story": null
+      },
+      "camera": "pan",
+      "transition": "glitch",
+      "planned_seconds": 15.0
+    },
+    {
+      "chapter": "",
+      "voiceover": "Choice one, roll down and out for a net credit. Choice two, roll to a later day at the same strike. Choice three, take assignment and start the wheel. Choice four, close it and take the loss.",
+      "on_screen_text": "",
+      "background": "Decision tree grows from the question box",
+      "visual": {
+        "kind": "tree",
+        "headline": "My put is tested. Now what?",
+        "value": "",
+        "items": [
+          "Put is in the money",
+          "Roll down and out: only for a net credit",
+          "Roll later, same strike: buys time",
+          "Take assignment: start the wheel",
+          "Close: cap the loss"
+        ],
+        "numbers": [],
+        "numbers2": [],
+        "rows": [],
+        "legs": [],
+        "spot": 0.0,
+        "note": "Common guidelines, not guarantees",
+        "story": null
+      },
+      "camera": "static",
+      "transition": "cut",
+      "planned_seconds": 16.0
+    },
+    {
+      "chapter": "Rolling for a credit",
+      "voiceover": "A roll only makes sense for a net credit. If buying back the four eighty costs six dollars, and a four seventy put two weeks further out pays six forty, you lower your strike by ten dollars and still collect forty cents.",
+      "on_screen_text": "Roll only for a credit",
+      "background": "Two strikes side by side",
+      "visual": {
+        "kind": "compare",
+        "headline": "Roll down and out",
+        "value": "",
+        "items": [
+          "Buy back 480 put: $6.00",
+          "Sell 470 put: $6.40",
+          "Debit to close",
+          "Net credit $0.40"
+        ],
+        "numbers": [],
+        "numbers2": [],
+        "rows": [],
+        "legs": [],
+        "spot": 0.0,
+        "note": "Example numbers",
+        "story": null
+      },
+      "camera": "parallax",
+      "transition": "morph",
+      "planned_seconds": 16.0
+    },
+    {
+      "chapter": "",
+      "voiceover": "Never roll just to avoid admitting a loss. If the only roll available is a debit, the trade is telling you something.",
+      "on_screen_text": "",
+      "background": "Warning card",
+      "visual": {
+        "kind": "title",
+        "headline": "A debit roll is a warning",
+        "value": "",
+        "items": [],
+        "numbers": [],
+        "numbers2": [],
+        "rows": [],
+        "legs": [],
+        "spot": 0.0,
+        "note": "",
+        "story": null
+      },
+      "camera": "zoom",
+      "transition": "cut",
+      "planned_seconds": 9.0
+    },
+    {
+      "chapter": "Taking assignment",
+      "voiceover": "If you'd be happy to own QQQ at four seventy six eighty, assignment is not a failure. You get one hundred shares, then sell covered calls above your cost basis. That's the wheel.",
+      "on_screen_text": "Own it at 476.80",
+      "background": "Shares stack up",
+      "visual": {
+        "kind": "stat",
+        "headline": "Cost basis if assigned",
+        "value": "$476.80",
+        "items": [
+          "480 strike minus 3.20 premium"
+        ],
+        "numbers": [],
+        "numbers2": [],
+        "rows": [],
+        "legs": [],
+        "spot": 0.0,
+        "note": "Example numbers",
+        "story": null
+      },
+      "camera": "static",
+      "transition": "page_turn",
+      "planned_seconds": 13.0
+    },
+    {
+      "chapter": "When to close",
+      "voiceover": "Close when the loss reaches two to three times the credit, when the reason for the trade is gone, or when the position is too big for your account. Decide one to three days before expiry, not in the last hour.",
+      "on_screen_text": "",
+      "background": "Checklist",
+      "visual": {
+        "kind": "list",
+        "headline": "Close the put when",
+        "value": "",
+        "items": [
+          "Loss hits 2-3x the credit",
+          "Your reason is gone",
+          "Size is too big",
+          "Decide 1-3 days early"
+        ],
+        "numbers": [],
+        "numbers2": [],
+        "rows": [],
+        "legs": [],
+        "spot": 0.0,
+        "note": "Common guidelines, not guarantees",
+        "story": null
+      },
+      "camera": "zoom",
+      "transition": "swipe",
+      "planned_seconds": 15.0
+    },
+    {
+      "chapter": "",
+      "voiceover": "Meet Sam. Sam likes a stock at fifty dollars, but wants it cheaper, at forty-five.",
+      "on_screen_text": "",
+      "background": "",
+      "visual": {
+        "kind": "story",
+        "headline": "Sam wants it cheaper",
+        "value": "",
+        "items": [],
+        "numbers": [],
+        "numbers2": [],
+        "rows": [],
+        "legs": [],
+        "spot": 0.0,
+        "note": "",
+        "story": {
+          "setting": "street",
+          "cast": [
+            {
+              "look": "man_casual",
+              "action": "walk_in",
+              "say": "I'd buy at $45"
+            }
+          ],
+          "props": [
+            "chart_up"
+          ]
+        }
+      },
+      "camera": "static",
+      "transition": "cut",
+      "planned_seconds": 6.0
+    },
+    {
+      "chapter": "",
+      "voiceover": "So Sam sells a forty-five dollar put. A buyer pays him about a dollar fifty a share, right now.",
+      "on_screen_text": "",
+      "background": "",
+      "visual": {
+        "kind": "story",
+        "headline": "Sell a $45 put",
+        "value": "",
+        "items": [],
+        "numbers": [],
+        "numbers2": [],
+        "rows": [],
+        "legs": [],
+        "spot": 0.0,
+        "note": "",
+        "story": {
+          "setting": "city",
+          "cast": [
+            {
+              "look": "man_casual",
+              "action": "count_money",
+              "say": ""
+            },
+            {
+              "look": "woman_suit",
+              "action": "talk",
+              "say": "Here's $150"
+            }
+          ],
+          "props": [
+            "money_stack"
+          ]
+        }
+      },
+      "camera": "static",
+      "transition": "cut",
+      "planned_seconds": 6.0
+    },
+    {
+      "chapter": "",
+      "voiceover": "That's one hundred fifty dollars per contract, and it's his to keep.",
+      "on_screen_text": "",
+      "background": "",
+      "visual": {
+        "kind": "stat",
+        "headline": "Premium collected",
+        "value": "$150",
+        "items": [
+          "per contract, paid today"
+        ],
+        "numbers": [],
+        "numbers2": [],
+        "rows": [],
+        "legs": [],
+        "spot": 0.0,
+        "note": "Example numbers",
+        "story": null
+      },
+      "camera": "static",
+      "transition": "cut",
+      "planned_seconds": 6.0
+    },
+    {
+      "chapter": "",
+      "voiceover": "If the stock stays above forty-five, the put expires worthless. Sam keeps all of it.",
+      "on_screen_text": "",
+      "background": "",
+      "visual": {
+        "kind": "story",
+        "headline": "Above $45",
+        "value": "",
+        "items": [],
+        "numbers": [],
+        "numbers2": [],
+        "rows": [],
+        "legs": [],
+        "spot": 0.0,
+        "note": "",
+        "story": {
+          "setting": "home",
+          "cast": [
+            {
+              "look": "man_casual",
+              "action": "cheer",
+              "say": ""
+            }
+          ],
+          "props": [
+            "coins"
+          ]
+        }
+      },
+      "camera": "static",
+      "transition": "cut",
+      "planned_seconds": 6.0
+    },
+    {
+      "chapter": "",
+      "voiceover": "If it drops below, Sam buys a hundred shares at forty-five, the price he wanted anyway.",
+      "on_screen_text": "",
+      "background": "",
+      "visual": {
+        "kind": "story",
+        "headline": "Below $45",
+        "value": "",
+        "items": [],
+        "numbers": [],
+        "numbers2": [],
+        "rows": [],
+        "legs": [],
+        "spot": 0.0,
+        "note": "",
+        "story": {
+          "setting": "office",
+          "cast": [
+            {
+              "look": "man_casual",
+              "action": "shrug",
+              "say": "Fine, I own it"
+            }
+          ],
+          "props": [
+            "briefcase"
+          ]
+        }
+      },
+      "camera": "static",
+      "transition": "cut",
+      "planned_seconds": 6.0
+    },
+    {
+      "chapter": "",
+      "voiceover": "The risk? If it crashes to thirty, he still pays forty-five. Only sell puts on stocks you'd happily own.",
+      "on_screen_text": "",
+      "background": "",
+      "visual": {
+        "kind": "story",
+        "headline": "The real risk",
+        "value": "",
+        "items": [],
+        "numbers": [],
+        "numbers2": [],
+        "rows": [],
+        "legs": [],
+        "spot": 0.0,
+        "note": "",
+        "story": {
+          "setting": "trading_desk",
+          "cast": [
+            {
+              "look": "man_casual",
+              "action": "worried",
+              "say": ""
+            }
+          ],
+          "props": [
+            "chart_down",
+            "warning"
+          ]
+        }
+      },
+      "camera": "static",
+      "transition": "cut",
+      "planned_seconds": 6.0
+    }
+  ],
+  "key_numbers": {
+    "strategy": "csp",
+    "ticker": "QQQ",
+    "underlying_price": 500.0,
+    "strike": 480.0,
+    "expiry": "",
+    "dte": 21,
+    "delta": 0.2,
+    "premium": 3.2,
+    "long_strike": 0.0,
+    "long_premium": 0.0,
+    "win_rate_pct": 0.0,
+    "total_return_pct": 0.0,
+    "buy_hold_return_pct": 0.0,
+    "max_drawdown_pct": 0.0,
+    "numbers_kind": "example"
+  },
+  "clips": [
+    {
+      "first_scene": 8,
+      "last_scene": 13,
+      "hook_line": "What if you got paid to wait for a stock to go on sale?"
+    }
+  ],
+  "call_to_action": {
+    "line": "If this helped, the full wheel walkthrough is next.",
+    "comment_question": "Which of the four do you reach for first?"
+  },
+  "outro_line": "Trade small, and decide before the market decides for you.",
+  "publishing": {
+    "description": "What to do when a cash secured put is tested: roll down and out for a credit, roll to a later day, take assignment and start the wheel, or close for a loss. Worked example on QQQ with example numbers.",
+    "hashtags": [
+      "cashsecuredputs",
+      "optionstrading",
+      "sellingputs",
+      "wheelstrategy",
+      "QQQ",
+      "optionsincome",
+      "thetagang",
+      "riskmanagement"
+    ],
+    "pinned_comment": "Which of the four moves do you use most when a put is tested?",
+    "playlist": "CSP",
+    "instagram_caption": "Your short put is in the money. Now what?\n\nRoll down and out, only for a credit.\nRoll to a later day at the same strike.\nTake assignment and wheel it.\nOr close and cap the loss.\n\n#optionstrading #cashsecuredputs #wheelstrategy"
+  },
+  "accuracy": {
+    "recalculated": [
+      "Breakeven 480 - 3.20 = 476.80",
+      "Yield 3.20 / 480 = 0.667%",
+      "Annualized 0.667% x 365 / 21 = 11.6%",
+      "Capital 480 x 100 = 48,000"
+    ],
+    "unverified": [
+      "All numbers are example numbers, not live quotes."
+    ]
+  },
+  "log_entry": {
+    "summary": "Demo: CSP tested-put decision tree on QQQ.",
+    "analytics_change": "none"
+  }
+}

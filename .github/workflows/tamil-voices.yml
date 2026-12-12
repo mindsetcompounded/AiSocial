@@ -1,0 +1,42 @@
+# Tamil entertainment channel: short voice-only clips to compare the free female Tamil voices
+# at different pitches (Andy 2026-12-12). Nothing is uploaded anywhere; the clips go to a draft release.
+name: Tamil voice clips
+
+on:
+  push:
+    branches: ["claude/**"]
+    paths: [".github/workflows/tamil-voices.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  clips:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Make the clips
+        run: |
+          pip install -q "edge-tts>=7.0"
+          text="2026 தமிழ் பாக்ஸ் ஆபிஸ்: நம்பர் 1 யார்? சாக்னில்க் தரவுப்படி, ஜெயிலர் 2 மூலம் ரஜினி உலக அளவில் 836 கோடி. ஆனால் தமிழ் நெட் வசூலில் சூர்யா தான் முன்னிலை. உங்க ஃபேவரைட் யார்? கமெண்ட் பண்ணுங்க!"
+          mkdir -p dl
+          i=1
+          for v in ta-IN-PallaviNeural ta-LK-SaranyaNeural ta-MY-KaniNeural ta-SG-VenbaNeural; do
+            name=$(echo "$v" | cut -d- -f3 | sed 's/Neural//' | tr 'A-Z' 'a-z')
+            for p in "-10Hz:deep" "-5Hz:low" "+0Hz:natural" "+6Hz:light"; do
+              hz=${p%%:*}; label=${p##*:}
+              edge-tts --voice "$v" --rate=+20% --pitch="$hz" --text "$text" --write-media "dl/$i-$name-$label.mp3"
+            done
+            i=$((i+1))
+          done
+          ls -la dl
+      - name: Attach to a draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "tamil-voices-${{ github.run_id }}" --repo "${{ github.repository }}" --draft \
+            --target "${{ github.sha }}" --title "Tamil voice clips (draft)" --notes "Voice comparison clips." dl/*.mp3

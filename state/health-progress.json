@@ -1,6 +1,6 @@
 {
-  "next_short": 6,
-  "next_long": 1,
+  "next_short": 8,
+  "next_long": 2,
   "titles": [
     "Nearly half of adults have high blood pressure #shorts",
     "What 120/80 actually means #shorts",
@@ -8,7 +8,10 @@
     "How to measure your blood pressure at home #shorts #shorts",
     "The 1-teaspoon salt rule, explained #shorts #shorts",
     "When a high blood pressure reading means get help #shorts #shorts",
-    "Prediabetes: common, quiet and worth a test #shorts #shorts"
+    "Prediabetes: common, quiet and worth a test #shorts #shorts",
+    "What your A1c number really tells you #shorts #shorts",
+    "Fasting glucose: what's normal? #shorts #shorts",
+    "Prediabetes can often be reversed: a complete guide"
   ],
   "made": [
     {
@@ -59,6 +62,27 @@
       "format": "SHORT",
       "id": "20261211-115845-d7-prediabetes-common-quiet-and-worth-a-test-shorts",
       "title": "Prediabetes: common, quiet and worth a test #shorts #shorts"
+    },
+    {
+      "date": "2026-12-12",
+      "day": 8,
+      "format": "SHORT",
+      "id": "20261212-113229-d8-what-your-a1c-number-really-tells-you-shorts",
+      "title": "What your A1c number really tells you #shorts #shorts"
+    },
+    {
+      "date": "2026-12-12",
+      "day": 9,
+      "format": "SHORT",
+      "id": "20261212-113644-d9-fasting-glucose-what-s-normal-shorts",
+      "title": "Fasting glucose: what's normal? #shorts #shorts"
+    },
+    {
+      "date": "2026-12-12",
+      "day": 14,
+      "format": "LONG",
+      "id": "20261212-114403-d14-prediabetes-can-often-be-reversed-a-complete-guide",
+      "title": "Prediabetes can often be reversed: a complete guide"
     }
   ]
 }

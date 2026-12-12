@@ -159,5 +159,31 @@
       "20261211-052509-leaps-strategy-10-months-vs-18-months-which-costs--short3"
     ],
     "video_id": "pPQBoPgYQ9w"
+  },
+  {
+    "id": "20261212-045547-iv-crush-explained-why-sellers-wait-until-after-ea",
+    "date": "2026-12-12",
+    "pillar": "basics",
+    "format": "concept_deep_dive",
+    "ticker": "",
+    "theme": "starfield",
+    "palette": "navy and gold",
+    "music": "lofi",
+    "camera": "static",
+    "transition": "cut",
+    "font": "Montserrat",
+    "hook_type": "before_after",
+    "title": "IV Crush Explained: Why Sellers Wait Until After Earnings",
+    "title_skeleton": "t crush explained: why sellers wait until after",
+    "opening_line": "Before the report, this put paid two dollars thirty. The next morning, five cents.",
+    "outro_line": "Check the calendar before the chain. See you in the next one.",
+    "original": "New worked example built from scratch: a hypothetical stock before and after a report. It covers the straddle-implied move, the same put collapsing from 2.30 to 0.05, a split of that drop into time decay versus the volatility drop, the call buyer who is right on direction and still loses, the seller before versus after the report with good and bad cases, a twice-the-implied-move stress test, and an expiry-placement decision tree.",
+    "summary": "Basics concept_deep_dive on IV crush with a hypothetical 200 dollar stock and example numbers. It covers the 18 dollar straddle and 9 percent implied move, the 180 put going from 2.30 to 0.05 on a flat open (98 percent lost, mostly from volatility rather than time), a call buyer down about 15 percent despite a 3 percent rise, and selling before versus after the report. The bad case is a 15 percent gap and a 770 dollar loss, 3.3x the credit; the after-report case is the 190 put at 0.70, breakeven 189.30, max loss 18,930. Also covers post-gap IV staying high, an expiry-placement decision tree and a twice-the-implied-move stress test. Hook before_after; theme starfield, navy and gold, lofi. Clips: scenes 16-19 (bad-night put) and 33-36 (one question before any put, ending on the Monday-Thursday mistake). Opening line: Before the report, this put paid two dollars thirty. The next morning, five cents. Outro: Check the calendar before the chain. See you in the next one. Revision: removed the phrase 'risk free' from the closing scene; it now says waiting does not remove the risk.",
+    "analytics_change": "none (no analytics provided)",
+    "shorts": [
+      "20261212-045547-iv-crush-explained-why-sellers-wait-until-after-ea-short1",
+      "20261212-045547-iv-crush-explained-why-sellers-wait-until-after-ea-short2"
+    ],
+    "video_id": "BAtSOj3ujsQ"
   }
 ]

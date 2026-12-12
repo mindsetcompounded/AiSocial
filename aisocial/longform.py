@@ -464,7 +464,10 @@ def render_short(pkg: VideoPackage, clip_idx: int, look: dict, cfg: dict, out_di
     watermark = ch.get("watermark", "MINDSET COMPOUNDED")
     cards = BrandCards(W, H, watermark, ch.get("tagline", ""))
     th = look_theme(look["theme"], look["palette"])
-    r = Renderer("motion", W, H, watermark=watermark, look=th, editorial=True)
+    from .cartoon import Cast, settings as anim_settings
+    anim = anim_settings(cfg, "short")
+    channel = "health" if cfg.get("_channel_key") == "health" else "finance"
+    r = Renderer("motion", W, H, watermark=watermark, look=th, editorial=True, animation=anim, channel=channel)
     gap = float(sc_cfg["scene_gap"])
     hook = voice_part(clip.hook_line, work / "p_hook", vcfg, offline)
     idxs = list(range(clip.first_scene, clip.last_scene + 1))
@@ -493,8 +496,14 @@ def render_short(pkg: VideoPackage, clip_idx: int, look: dict, cfg: dict, out_di
         words += [voice.Word(w.text, cursor + w.start, cursor + w.end) for w in p.words]
         cursor += secs
     end_secs = bridge.seconds + 0.35  # the voice runs to the last moment
-    segs.append(Segment(end_secs, lambda t, d: cards.short_end(t, d, pkg.titles.title), camera="beats",
-                        transition="morph"))
+    end_cast = Cast(W, H, th, channel=channel) if anim else None
+
+    def end_frame(t, d):
+        img = cards.short_end(t, d, pkg.titles.title)
+        if end_cast:
+            end_cast.end_wave(img, t)
+        return img
+    segs.append(Segment(end_secs, end_frame, camera="beats", transition="morph"))
     audio_parts.append((bridge.audio, end_secs))
     words += [voice.Word(w.text, cursor + w.start, cursor + w.end) for w in bridge.words]
     total = cursor + end_secs

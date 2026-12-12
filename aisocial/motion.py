@@ -103,19 +103,24 @@ def parse_number(value: str):
     return value[:m.start()], float(num.replace(",", "")), value[m.end():], decimals
 
 
+DENSE = {"tree", "table", "payoff", "myth_fact"}  # visuals that need the most height (2D style: compact guide)
 HOOK_INDEX = 99  # scene index of a Short's hook card: shown in full on the very first frame
 
 # ---------- base renderer ----------
 
 class Renderer:
     def __init__(self, style: str, width: int, height: int, seed: int = 7, watermark: str = "",
-                 look: dict | None = None, editorial: bool = False):
+                 look: dict | None = None, editorial: bool = False, animation: dict | None = None,
+                 channel: str = "finance"):
         """look: a theme from looks.theme() (background + palette). Overrides `style`.
 
         editorial: the options channel's design system (viewer feedback, 2026-12-11): three text
         levels (headline 100%, support 65%, footnote 40%), no pill badge, one idea revealed at a
         time with something new on screen every few seconds, and the active element highlighted.
-        Visuals keep clear of the Shorts caption band and the app's buttons."""
+        Visuals keep clear of the Shorts caption band and the app's buttons.
+
+        animation: the free 2D style (cartoon.settings()): a cartoon guide and props on a stage strip
+        above the captions, popping shapes and pop-in text. None = off."""
         self.watermark = watermark
         self.editorial = editorial
         self.look = look
@@ -130,6 +135,12 @@ class Renderer:
         self.bottom = int(height * 0.68) if height > width else int(height * 0.78)
         if editorial and height > width:  # captions sit at ~64-70% of the height, the app's UI below
             self.top, self.bottom = int(height * 0.115), int(height * 0.585)
+        self.cast = None
+        if animation:
+            from .cartoon import Cast
+            self.cast = Cast(width, height, self.t, channel=channel)
+            if height > width:  # leave the stage strip (~48-63%) to the guide and its prop
+                self.bottom = int(height * 0.47)
         # Type scale: headline, support, footnote (100 / 65 / 40)
         self.TH, self.TS, self.TF = int(100 * self.s), int(65 * self.s), int(40 * self.s)
         self.cues: dict[int, set[float]] = {}  # scene index -> times something new appears (for SFX)
@@ -216,6 +227,16 @@ class Renderer:
             cut = pad + int((bbox[2] - bbox[0]) * reveal)
             ImageDraw.Draw(layer).rectangle([cut, 0, w, h], fill=(0, 0, 0, 0))
             img.paste(layer, (x0, y0), layer)
+        elif self.cast is not None:
+            # pop: scale up from 60% with an overshoot, around the text's own anchor point
+            from .cartoon import back
+            r = ease(reveal)
+            k = 0.6 + 0.4 * back(reveal)
+            ImageDraw.Draw(layer).text(local, txt, font=fnt, fill=color + (int(255 * r),), anchor=anchor)
+            nw, nh = max(1, int(w * k)), max(1, int(h * k))
+            small = layer.resize((nw, nh), Image.BILINEAR)
+            ax, ay = local
+            img.paste(small, (int(xy[0] - ax * k), int(xy[1] - ay * k)), small)
         else:
             # fade + slide up
             r = ease(reveal)
@@ -229,17 +250,29 @@ class Renderer:
         d = ImageDraw.Draw(img)
         if self.style == "motion":
             self._particles(d, t + index * 3)
+        if self.cast is not None:
+            self.cast.background_shapes(img, t + index * 2.3)
         v = scene.visual
         p = t / max(dur, 0.1)  # scene progress 0..1
         self.dur = dur
         self._idx = index
         kind = v.kind if v.kind != "footage" else "title"
+        if self.cast is not None and self.H > self.W:
+            # Busy visuals (decision trees, tables) keep more height; the guide shrinks for them
+            self.bottom = int(self.H * (0.545 if kind in DENSE else 0.47))
         getattr(self, f"_{kind}")(img, d, v, t, p, index)
         if self.watermark:
             fw = font(self.t, int(30 * self.s), bold=True)
             brand.tag(img, d, self.watermark, fw, self.t["accent"] if self.style == "motion" else self.t["muted"],
                       self.W // 2, int(self.H * 0.045))
         self._overlays(img, d, scene, t)
+        if self.cast is not None:
+            words = " ".join([v.headline or "", v.value or "", " ".join(v.items or []),
+                              getattr(scene, "voiceover", "") or getattr(scene, "narration", "") or ""])
+            self.cast.draw(img, kind if v.kind != "footage" else "footage", words, t, dur, index,
+                           cues=list(self.cues.get(index, ())), first=index == HOOK_INDEX,
+                           hook=index == HOOK_INDEX, compact=kind in DENSE)
+            d = ImageDraw.Draw(img)
         if v.note:
             f = font(self.t, self.TF if self.editorial else int(30 * self.s), bold=False)
             self.text(img, d, (self.W // 2, self.bottom + int(10 * self.s)), v.note, f, self.t["muted"],
@@ -811,6 +844,21 @@ class Renderer:
         fb = fit_font(d, self.t, max(branches, key=len), int(self.W * 0.8 / n) if self.W > self.H else int(self.W * 0.62),
                       3, int(self.TS * 0.8) if self.editorial else int(44 * self.s), bold=False,
                       min_size=self.TF if self.editorial else 26)
+        res_lines = 2
+        if self.W <= self.H:  # stacked rows: shrink the type until each branch fits its row,
+            row_h, bw_ = space / n, int(self.W * 0.74)  # then keep one result line, not two
+
+            def need(f, k):
+                fc_ = font(self.t, int(f.size / self.t.get("scale", 1.0)), True)
+                return max(len(wrap(d, b.partition(":")[0].strip(), fc_, bw_))
+                           + len(wrap(d, b.partition(":")[2].strip(), f, bw_)[:k]) for b in branches) * f.size * 1.15
+            while need(fb, res_lines) > row_h * 0.88:
+                if fb.size > self.TF:
+                    fb = font(self.t, int((fb.size - 2) / self.t.get("scale", 1.0)), False)
+                elif res_lines == 2:
+                    res_lines = 1
+                else:
+                    break
         step = max(0.6, (self.dur * 0.7 - 1.0) / n)
         start = (self.W / 2, qy + bh)
         for i, b in enumerate(branches):
@@ -839,7 +887,7 @@ class Renderer:
                 cl = wrap(d, choice.strip(), fc, int(box_w))
                 for j, line in enumerate(cl):
                     self.text(img, d, (tx, cy + j * fb.size * 1.15), line, fc, self.t["accent"], reveal=(ti - 0.3) / 0.4, anchor="lm")
-                for j, line in enumerate(wrap(d, result.strip(), fb, int(box_w))[:2]):
+                for j, line in enumerate(wrap(d, result.strip(), fb, int(box_w))[:res_lines]):
                     self.text(img, d, (tx, cy + (len(cl) + j) * fb.size * 1.15), line, fb, self.t["ink"],
                               reveal=(ti - 0.6) / 0.4, anchor="lm")
 
@@ -868,12 +916,14 @@ def _point_at(pts, progress):
 
 def render_scenes(scenes: list[Scene], spans: list[float], out: Path, style: str,
                   width: int, height: int, watermark: str = "", look: dict | None = None,
-                  editorial: bool = False, index: int | None = None) -> dict[int, set[float]]:
+                  editorial: bool = False, index: int | None = None, animation: dict | None = None,
+                  channel: str = "finance") -> dict[int, set[float]]:
     """Render all scenes into one silent MP4 (no captions, no audio). look: looks.theme() result.
     editorial: the design system (type scale, one-at-a-time reveals) with a new framing every few
     seconds; index: the scene number for a single scene (HOOK_INDEX shows it in full on frame one).
     Returns the times new things appear, per scene index (for click cues)."""
-    r = Renderer(style, width, height, watermark=watermark, look=look, editorial=editorial)
+    r = Renderer(style, width, height, watermark=watermark, look=look, editorial=editorial,
+                 animation=animation, channel=channel)
     proc = subprocess.Popen(
         ["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24",
          "-s", f"{width}x{height}", "-r", str(FPS), "-i", "-",

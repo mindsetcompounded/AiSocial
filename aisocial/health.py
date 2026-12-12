@@ -541,7 +541,9 @@ def render(script: HealthScript, cfg: dict, out_dir: Path, offline: bool = False
     # Light clinical background: dark words with a white outline (the "sketch" caption colours)
     captions.write_ass(chunks, ass, cap, W, H, "sketch" if th.get("surface") == "light" else "motion")
 
-    log(f"   {len(scenes)} scenes...")
+    from .cartoon import Cast, settings as anim_settings
+    anim = anim_settings(cfg, "short" if short else "long")
+    log(f"   {len(scenes)} scenes..." + (" (2D animated style)" if anim else ""))
     use_stock = not offline and bool(os.environ.get("PEXELS_API_KEY"))
     segments, credits, used, cues = [], [], set(), []
     for i, (sc, secs) in enumerate(zip(scenes, spans)):
@@ -569,7 +571,7 @@ def render(script: HealthScript, cfg: dict, out_dir: Path, offline: bool = False
         if sc.visual.kind == "footage":  # drawn fallback: the on-screen text as a title card
             ns.visual = HVisual(kind="title", headline=sc.on_screen_text or sc.visual.headline or script.title)
         got = motion.render_scenes([ns], [secs], seg, "motion", W, H, watermark=watermark, look=th,
-                                   editorial=True, index=idx)
+                                   editorial=True, index=idx, animation=anim, channel="health")
         cues += [starts[i] + c for cs in got.values() for c in cs]
         segments.append(seg)
     if short:  # follow line + disclaimer over the end card
@@ -577,7 +579,14 @@ def render(script: HealthScript, cfg: dict, out_dir: Path, offline: bool = False
         sub = sc_cfg.get("end_card_line") or "Health tips after 40"
         from .looks import draw_background
         bg = draw_background(th["background"], W, H, th)
-        _render_card(lambda t: end_card(th, W, H, t, sub, watermark, bg), spans[-1], seg, W, H)
+        end_cast = Cast(W, H, th, channel="health") if anim else None
+
+        def end_frame(t):
+            img = end_card(th, W, H, t, sub, watermark, bg)
+            if end_cast:
+                end_cast.end_wave(img, t)
+            return img
+        _render_card(end_frame, spans[-1], seg, W, H)
         segments.append(seg)
         cues.append(starts[-1])
 

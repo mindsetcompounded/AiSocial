@@ -1,0 +1,55 @@
+# Tamil entertainment channel: one clip per Google Chirp 3 HD female Tamil voice, at 1.2x, to compare
+# (Andy 2026-12-12). Needs the GOOGLE_TTS_API_KEY secret. Nothing is uploaded; clips go to a draft release.
+name: Tamil Google voice clips
+
+on:
+  push:
+    branches: ["claude/**"]
+    paths: [".github/workflows/tamil-voices-google.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  # Every Google Chirp 3 HD female voice in Tamil, at 1.2x. Runs once the GOOGLE_TTS_API_KEY secret exists.
+  google:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      GOOGLE_TTS_API_KEY: ${{ secrets.GOOGLE_TTS_API_KEY }}
+    steps:
+      - name: Make the clips
+        if: env.GOOGLE_TTS_API_KEY != ''
+        run: |
+          mkdir -p dl
+          python3 - <<'PY'
+          import base64, json, os, urllib.request
+          key = os.environ["GOOGLE_TTS_API_KEY"]
+          api = "https://texttospeech.googleapis.com/v1/"
+          text = ("2026 தமிழ் பாக்ஸ் ஆபிஸ்: நம்பர் 1 யார்? சாக்னில்க் தரவுப்படி, ஜெயிலர் 2 மூலம் ரஜினி உலக அளவில் "
+                  "836 கோடி. ஆனால் தமிழ் நெட் வசூலில் சூர்யா தான் முன்னிலை. உங்க ஃபேவரைட் யார்? கமெண்ட் பண்ணுங்க!")
+          voices = json.load(urllib.request.urlopen(f"{api}voices?languageCode=ta-IN&key={key}"))["voices"]
+          female = sorted(v["name"] for v in voices if v.get("ssmlGender") == "FEMALE")
+          print("Tamil female voices:", female)
+          for i, name in enumerate(female, 1):
+              body = {"input": {"text": text}, "voice": {"languageCode": "ta-IN", "name": name},
+                      "audioConfig": {"audioEncoding": "MP3", "speakingRate": 1.2}}
+              req = urllib.request.Request(f"{api}text:synthesize?key={key}", json.dumps(body).encode(),
+                                           {"Content-Type": "application/json"})
+              try:
+                  audio = base64.b64decode(json.load(urllib.request.urlopen(req))["audioContent"])
+              except Exception as e:
+                  print("skip", name, e)
+                  continue
+              short = name.replace("ta-IN-", "").replace("Chirp3-HD-", "chirp-").lower()
+              open(f"dl/g{i:02}-{short}.mp3", "wb").write(audio)
+          PY
+          ls -la dl
+      - name: Attach to a draft release
+        if: env.GOOGLE_TTS_API_KEY != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "tamil-voices-google-${{ github.run_id }}" --repo "${{ github.repository }}" --draft \
+            --target "${{ github.sha }}" --title "Tamil Google voice clips (draft)" --notes "Voice comparison clips." dl/*.mp3

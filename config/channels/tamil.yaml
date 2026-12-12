@@ -42,12 +42,17 @@ voice:
   edge_voice: ta-IN-PallaviNeural
   rate: "-4%"
   pitch: "-3Hz"
+  # Google Chirp 3 HD (needs the GOOGLE_TTS_API_KEY secret; 1M characters a month free):
+  # provider: google, google_voice: ta-IN-Chirp3-HD-<Name>. Speed via google_rate.
+  google_voice: ta-IN-Chirp3-HD-Aoede
+  google_rate: 1.0
 
 shorts:
   bridge_line: "இது போன்ற சினிமா அப்டேட்களுக்கு Follow பண்ணுங்க."
   end_card_line: "தினமும் சினிமா அப்டேட்"
   voice:
     rate: "+20%"                      # Andy 2026-12-12: 1.2x
+    google_rate: 1.2
   captions:
     font: "Hind Madurai SemiBold"     # Montserrat has no Tamil letters
     bold: false

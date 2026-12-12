@@ -32,6 +32,8 @@ def _synth_mp3(provider: str, text: str, out_path: Path, cfg: dict[str, Any]) ->
         return _edge(text, out_path, cfg["voice"])
     if provider == "elevenlabs":
         return _elevenlabs(text, out_path, cfg["voice"])
+    if provider == "google":
+        return _google(text, out_path, cfg["voice"])
     raise ValueError(f"Unknown voice.provider {provider!r}")
 
 
@@ -138,6 +140,59 @@ def _edge(text: str, out_path: Path, vcfg: dict[str, Any]) -> list[Word]:
         return words
 
     return asyncio.run(run())
+
+
+GOOGLE_TTS = "https://texttospeech.googleapis.com/v1/text:synthesize"
+
+
+def google_tts(text: str, vcfg: dict[str, Any]) -> bytes:
+    """Google Cloud Text-to-Speech (Chirp 3 HD voices: 1M characters a month free). Returns WAV bytes."""
+    import base64
+
+    from .config import require_env
+    name = vcfg.get("google_voice", "ta-IN-Chirp3-HD-Aoede")
+    body = {"input": {"text": text},
+            "voice": {"languageCode": vcfg.get("google_lang", "-".join(name.split("-")[:2])), "name": name},
+            "audioConfig": {"audioEncoding": "LINEAR16", "sampleRateHertz": 24000,
+                            "speakingRate": float(vcfg.get("google_rate", 1.0))}}
+    r = requests.post(GOOGLE_TTS, params={"key": require_env("GOOGLE_TTS_API_KEY")}, json=body, timeout=120)
+    if r.status_code != 200:
+        raise RuntimeError(f"Google TTS {r.status_code}: {r.text[:300]}")
+    return base64.b64decode(r.json()["audioContent"])
+
+
+def _google(text: str, out_path: Path, vcfg: dict[str, Any]) -> list[Word]:
+    """Chirp 3 HD gives no word timings: voice sentence by sentence and spread each sentence's
+    words over its spoken span by length (as for Kokoro). Writes an MP3."""
+    import io
+    import re
+
+    import numpy as np
+    import soundfile as sf
+
+    sentences = [s for s in re.split(r"(?<=[.!?])\s+", text.strip()) if s]
+    pause = float(vcfg.get("sentence_pause", 0.18))
+    chunks, words, cursor, sr = [], [], 0.0, 24000
+    for sent in sentences:
+        audio, sr = sf.read(io.BytesIO(google_tts(sent, vcfg)), dtype="float32")
+        loud = np.where(np.abs(audio) > 0.02)[0]
+        if len(loud):  # trim the model's lead-in and tail, keep 40 ms either side
+            keep = int(0.04 * sr)
+            audio = audio[max(0, loud[0] - keep):min(len(audio), loud[-1] + keep)]
+        start, end = cursor, cursor + len(audio) / sr
+        toks = sent.split()
+        weights = [len(t) + 2 for t in toks]
+        total, acc = sum(weights), 0
+        for tok, w in zip(toks, weights):
+            ws = start + (end - start) * acc / total
+            acc += w
+            words.append(Word(tok, ws, start + (end - start) * acc / total))
+        chunks += [audio, np.zeros(int(pause * sr), dtype=np.float32)]
+        cursor = end + pause
+    wav = out_path.with_suffix(".wav")
+    sf.write(wav, np.concatenate(chunks), sr)
+    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(wav), "-b:a", "192k", str(out_path)], check=True)
+    return words
 
 
 def _elevenlabs(text: str, out_path: Path, vcfg: dict[str, Any]) -> list[Word]:

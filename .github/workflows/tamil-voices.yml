@@ -40,3 +40,4 @@ jobs:
         run: |
           gh release create "tamil-voices-${{ github.run_id }}" --repo "${{ github.repository }}" --draft \
             --target "${{ github.sha }}" --title "Tamil voice clips (draft)" --notes "Voice comparison clips." dl/*.mp3
+

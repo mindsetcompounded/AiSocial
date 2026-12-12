@@ -169,8 +169,11 @@ def main(argv: list[str] | None = None) -> int:
             for key in ("voice",):
                 cfg[key] = dict(cfg[key])
             cfg["shorts"] = {**cfg.get("shorts", {}), "voice": dict((cfg.get("shorts") or {}).get("voice") or {})}
-            if args.voice:
+            if args.voice and "Chirp" in args.voice:  # a Google voice, e.g. ta-IN-Chirp3-HD-Aoede
+                cfg["voice"].update(provider="google", google_voice=args.voice)
+            elif args.voice:
                 cfg["voice"]["edge_voice"] = args.voice
+            if args.voice:
                 cfg["output_dir"] = f"{cfg.get('output_dir', 'output/tamil')}/{args.voice}"
             if args.pitch:
                 cfg["voice"]["pitch"] = cfg["shorts"]["voice"]["pitch"] = args.pitch

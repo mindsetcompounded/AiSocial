@@ -75,6 +75,14 @@ PALETTES = {
         "light": dict(paper=(245, 251, 248), ink=(8, 58, 52), muted=(88, 124, 116),
                       accent=(0, 165, 105), accent2=(8, 58, 52), grid=(210, 236, 226),
                       warn=(224, 49, 49), amber=(232, 150, 0), good=(0, 150, 96))},
+    "cinema maroon and gold": {
+        # Tamil entertainment child channel (GUESS, 2026-12-12): theatre-curtain maroon, marquee gold,
+        # white text. Red only for rare emphasis.
+        "dark": dict(bg_top=(34, 6, 14), bg_bottom=(70, 12, 26), ink=(255, 246, 236), muted=(214, 170, 160),
+                     accent=(245, 190, 60), accent2=(255, 226, 200), grid=(92, 30, 42),
+                     warn=(235, 70, 70), good=(110, 210, 140), amber=(245, 190, 60)),
+        "light": dict(paper=(252, 244, 236), ink=(70, 12, 26), muted=(130, 90, 90),
+                      accent=(200, 140, 20), accent2=(140, 20, 40), grid=(236, 218, 206))},
 }
 
 # The options channel's brand look: navy and gold on a few clean dark backgrounds only, so every

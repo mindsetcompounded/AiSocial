@@ -48,9 +48,19 @@ def _font(size: int, bold=True):
     return _ff(max(8, int(size)), bold)
 
 
+_FONT_FILES = {True: "Montserrat-Bold.ttf", False: "Montserrat-SemiBold.ttf"}
+
+
+def use_fonts(bold: str | None = None, semibold: str | None = None) -> None:
+    """A channel in another script (e.g. Tamil) swaps the speech-bubble fonts for ones that cover it."""
+    _FONT_FILES[True] = bold or "Montserrat-Bold.ttf"
+    _FONT_FILES[False] = semibold or "Montserrat-SemiBold.ttf"
+    _ff.cache_clear()
+
+
 @lru_cache(maxsize=64)
 def _ff(size, bold):
-    return ImageFont.truetype(str(FONTS / ("Montserrat-Bold.ttf" if bold else "Montserrat-SemiBold.ttf")), size)
+    return ImageFont.truetype(str(FONTS / _FONT_FILES[bool(bold)]), size)
 
 
 class Colors:

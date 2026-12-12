@@ -360,9 +360,26 @@ def write_script(row: Row, cfg: dict, titles: list[str], log=print) -> HealthScr
 # ---------------- rendering ----------------
 
 def channel_theme(cfg: dict) -> dict:
+    from . import story
     from .looks import theme
     look = (cfg.get("channel") or {}).get("look") or {"background": "clinical ECG", "palette": "health teal"}
-    return theme(look["background"], look["palette"])
+    th = theme(look["background"], look["palette"])
+    # A channel in another script (Tamil) names fonts that cover it: a variable font for the
+    # graphics (with its heavy and medium instance names) and static files for speech bubbles.
+    if look.get("font"):
+        th.update(font=look["font"], bold=look.get("font_bold", "ExtraBold").encode(),
+                  regular=look.get("font_regular", "Medium").encode(), scale=float(look.get("font_scale", 1.0)))
+    story.use_fonts(look.get("bubble_font_bold"), look.get("bubble_font"))
+    return th
+
+
+def channel_texts(cfg: dict) -> dict:
+    """Fixed words on screen and spoken, per channel (Health's English defaults)."""
+    t = (cfg.get("channel") or {}).get("texts") or {}
+    return {"disclaimer_screen": t.get("disclaimer_screen", DISCLAIMER_SCREEN),
+            "disclaimer_spoken": t.get("disclaimer_spoken", DISCLAIMER_SPOKEN),
+            "disclaimer_tempo": float(t.get("disclaimer_tempo", DISCLAIMER_TEMPO)),
+            "follow": list(t.get("follow", ["Follow", "for more"]))}
 
 
 def _scene_ns(sc: HScene, narration: str) -> SimpleNamespace:
@@ -405,7 +422,7 @@ def _overlay_png(path: Path, W: int, H: int, th: dict, tag: str, watermark: str,
     return path
 
 
-def _disclaimer_png(path: Path, W: int, H: int, th: dict) -> Path:
+def _disclaimer_png(path: Path, W: int, H: int, th: dict, text: str = DISCLAIMER_SCREEN) -> Path:
     from PIL import Image, ImageDraw
 
     from .motion import font, wrap
@@ -414,7 +431,7 @@ def _disclaimer_png(path: Path, W: int, H: int, th: dict) -> Path:
     img = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     d = ImageDraw.Draw(img)
     f = font(th, int(38 * s))
-    lines = wrap(d, DISCLAIMER_SCREEN, f, int(W * 0.8))
+    lines = wrap(d, text, f, int(W * 0.8))
     lh = int(f.size * 1.25)
     top = int(H * 0.022)  # over the brand line, above the headline
     box_h = len(lines) * lh + int(36 * s)
@@ -425,7 +442,8 @@ def _disclaimer_png(path: Path, W: int, H: int, th: dict) -> Path:
     return path
 
 
-def end_card(th: dict, W: int, H: int, t: float, sub: str, watermark: str, bg=None):
+def end_card(th: dict, W: int, H: int, t: float, sub: str, watermark: str, bg=None,
+             follow: tuple[str, str] = ("Follow", "for more"), disclaimer: str = DISCLAIMER_SCREEN):
     """Shorts end card ("Follow for more"), up while the follow line and the disclaimer are spoken.
     Everything sits above the caption band and the app's title/buttons (bottom ~30%)."""
     from PIL import ImageDraw
@@ -443,7 +461,7 @@ def end_card(th: dict, W: int, H: int, t: float, sub: str, watermark: str, bg=No
         brand.paste(img, m, W / 2 - m.width / 2, y, k)
         y += m.height + 50 * s
     fh = font(th, int(100 * s))
-    for line, col in (("Follow", th["accent"]), ("for more", th["ink"])):
+    for line, col in zip(follow, (th["accent"], th["ink"])):
         d.text((W / 2, y), line, font=fh, fill=col, anchor="mt")
         y += fh.size * 1.15
     y += 30 * s
@@ -453,7 +471,7 @@ def end_card(th: dict, W: int, H: int, t: float, sub: str, watermark: str, bg=No
         y += fs.size * 1.2
     fd = font(th, int(40 * s), bold=False)  # footnote level: the disclaimer being spoken
     yy = max(y + 40 * s, H * 0.5)
-    for line in wrap(d, DISCLAIMER_SCREEN, fd, int(W * 0.8)):
+    for line in wrap(d, disclaimer, fd, int(W * 0.8)):
         d.text((W / 2, yy), line, font=fd, fill=th["muted"], anchor="mt")
         yy += fd.size * 1.25
     if watermark:
@@ -523,6 +541,7 @@ def render(script: HealthScript, cfg: dict, out_dir: Path, offline: bool = False
     W, H = fmt["width"], fmt["height"]
     ccfg = {**cfg, "_format": fmt}
     th = channel_theme(cfg)
+    tx = channel_texts(cfg)
     work = out_dir / "work"
     work.mkdir(parents=True, exist_ok=True)
     watermark = cfg["channel"].get("watermark", "")
@@ -540,15 +559,16 @@ def render(script: HealthScript, cfg: dict, out_dir: Path, offline: bool = False
     say = voice.offline_voice if offline else (lambda text, d: voice.synthesize(text, d, vcfg))
     main_audio, words = say(narration, work / "main")
     main_dur = video.probe_duration(main_audio)
-    disc_raw, dwords = say(DISCLAIMER_SPOKEN, work / "disc")
+    disc_raw, dwords = say(tx["disclaimer_spoken"], work / "disc")
+    tempo = tx["disclaimer_tempo"]
     # The disclaimer, sped up, at the very end; captions follow it
     audio = work / "voice_all.wav"
     fmt_a = "aformat=sample_rates=24000:channel_layouts=mono"
     _ff(["-i", str(main_audio), "-i", str(disc_raw), "-filter_complex",
-         f"[0:a]{fmt_a}[a0];[1:a]atempo={DISCLAIMER_TEMPO},{fmt_a}[a1];[a0][a1]concat=n=2:v=0:a=1[a]",
+         f"[0:a]{fmt_a}[a0];[1:a]atempo={tempo},{fmt_a}[a1];[a0][a1]concat=n=2:v=0:a=1[a]",
          "-map", "[a]", str(audio)])
-    words = list(words) + [voice.Word(w.text, main_dur + w.start / DISCLAIMER_TEMPO,
-                                      main_dur + w.end / DISCLAIMER_TEMPO) for w in dwords]
+    words = list(words) + [voice.Word(w.text, main_dur + w.start / tempo,
+                                      main_dur + w.end / tempo) for w in dwords]
     duration = video.probe_duration(audio)
     chunks = captions.chunk_words(words, cfg["captions"].get("words_per_caption", 3))
     captions.write_srt(chunks, out_dir / "captions.srt")
@@ -573,6 +593,7 @@ def render(script: HealthScript, cfg: dict, out_dir: Path, offline: bool = False
 
     from .cartoon import Cast, settings as anim_settings
     anim = anim_settings(cfg, "short" if short else "long")
+    pchan = (cfg.get("animation") or {}).get("props", "health")  # which prop table the cartoon picks from
     log(f"   {len(scenes)} scenes..." + (" (2D animated style)" if anim else ""))
     use_stock = not offline and bool(os.environ.get("PEXELS_API_KEY"))
     segments, credits, used, cues = [], [], set(), []
@@ -601,7 +622,7 @@ def render(script: HealthScript, cfg: dict, out_dir: Path, offline: bool = False
         if sc.visual.kind == "footage":  # drawn fallback: the on-screen text as a title card
             ns.visual = HVisual(kind="title", headline=sc.on_screen_text or sc.visual.headline or script.title)
         got = motion.render_scenes([ns], [secs], seg, "motion", W, H, watermark=watermark, look=th,
-                                   editorial=True, index=idx, animation=anim, channel="health",
+                                   editorial=True, index=idx, animation=anim, channel=pchan,
                                    progress=(i, len(scenes) - 1) if short and i > 0 else None)
         cues += [starts[i] + c for cs in got.values() for c in cs]
         segments.append(seg)
@@ -610,10 +631,10 @@ def render(script: HealthScript, cfg: dict, out_dir: Path, offline: bool = False
         sub = sc_cfg.get("end_card_line") or "Health tips after 40"
         from .looks import draw_background
         bg = draw_background(th["background"], W, H, th)
-        end_cast = Cast(W, H, th, channel="health") if anim else None
+        end_cast = Cast(W, H, th, channel=pchan) if anim else None
 
         def end_frame(t):
-            img = end_card(th, W, H, t, sub, watermark, bg)
+            img = end_card(th, W, H, t, sub, watermark, bg, tx["follow"], tx["disclaimer_screen"])
             if end_cast and anim.get('guide', True):
                 end_cast.end_wave(img, t)
             elif anim:
@@ -630,7 +651,7 @@ def render(script: HealthScript, cfg: dict, out_dir: Path, offline: bool = False
          "-crf", "18", "-r", "30", "-pix_fmt", "yuv420p", str(joined.resolve())], cwd=work)
 
     log("   disclaimer, captions, music, clicks...")
-    banner = _disclaimer_png(work / "disclaimer.png", W, H, th)
+    banner = _disclaimer_png(work / "disclaimer.png", W, H, th, tx["disclaimer_screen"])
     # Retention (Andy 2026-12-12): never on the first frame. Shorts show it on the end card while it is
     # spoken (no banner); long videos show the banner for 4 seconds right after the hook is said.
     nh = len(script.hook.split())
@@ -642,7 +663,7 @@ def render(script: HealthScript, cfg: dict, out_dir: Path, offline: bool = False
     clicks = make_clicks([c for c in cues if c > 0.15], duration + 0.5, work / "clicks.wav") \
         if snd["clicks"] and cues else None
     fonts = os.path.relpath(video.FONTS, work).replace("\\", "/")
-    vol = float((cfg.get("health") or {}).get("music_volume", 0.35))
+    vol = float((cfg.get("health") or cfg.get("sound") or {}).get("music_volume", 0.35))
     inputs = ["-i", str(joined.resolve()), "-i", str(audio.resolve()), "-i", str(music.resolve()),
               "-i", str(banner.resolve())]
     mix = f"[2:a]volume={vol}[m];[1:a][m]amix=inputs=2:duration=first:normalize=0[a]"

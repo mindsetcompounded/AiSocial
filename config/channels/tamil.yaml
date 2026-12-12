@@ -1,0 +1,84 @@
+# Tamil entertainment: a child channel of Mindset Compounded (the parent brand, config/channel.yaml).
+# Tamil and South Indian cinema, TV serials and celebrity buzz, narrated in Tamil.
+# Only what differs from the parent is listed here. Values marked GUESS are placeholders.
+# Status (2026-12-12): SAMPLES ONLY. No workflow runs it on a schedule yet, and no YouTube/Instagram ids.
+
+channel:
+  name: "Thirai Talk"                 # GUESS: working name until Andy picks one
+  tagline: "Tamil cinema buzz, every day."   # GUESS
+  watermark: "THIRAI TALK"
+  language: ta
+  audience: "Tamil speakers worldwide who follow Tamil and South Indian films, TV serials and stars."
+  # Legal rules every script must follow (Andy 2026-12-12: stay out of legal trouble).
+  rules:
+    - "Hype, trailers, teasers, release dates, box office, trending serials and official announcements first."
+    - "Rumors only as reports: say who reported it ('reports say', 'according to <source>'); never as fact."
+    - "Never private life: no relationships, marriage or divorce, pregnancy, health, money troubles, family."
+    - "Never accuse anyone of a crime or wrongdoing, and no court cases or police matters."
+    - "No insults, body shaming, caste, religion or political attacks; no fan-war bait."
+    - "No film clips, posters, stills, songs or logos: our own 2D animation and text only."
+  look:
+    background: abstract gradient motion
+    palette: cinema maroon and gold   # GUESS: theatre maroon + marquee gold
+    font: Catamaran.ttf               # covers Tamil and English (SIL OFL)
+    font_bold: ExtraBold
+    font_regular: Medium
+    bubble_font_bold: HindMadurai-Bold.ttf
+    bubble_font: HindMadurai-SemiBold.ttf
+  texts:
+    disclaimer_screen: "ஊடகச் செய்திகளின் அடிப்படையில். அதிகாரப்பூர்வ உறுதிப்படுத்தல் அல்ல."
+    disclaimer_spoken: "இந்தத் தகவல்கள் ஊடகச் செய்திகளின் அடிப்படையிலானவை."
+    disclaimer_tempo: 1.3             # Tamil at 2x (Health's tempo) is hard to follow
+    follow: ["Follow", "பண்ணுங்க"]
+
+topic_mix:
+  entertainment: 1
+
+# Free Microsoft neural Tamil voice through edge-tts (runs on GitHub Actions; the cloud sandbox
+# can't reach it). Andy 2026-12-12: a soft female voice = ta-IN-PallaviNeural, a touch slower and
+# lower than her default. (ta-IN-ValluvarNeural is the male voice.)
+voice:
+  provider: edge
+  edge_voice: ta-IN-PallaviNeural
+  rate: "-4%"
+  pitch: "-3Hz"
+
+shorts:
+  bridge_line: "இது போன்ற சினிமா அப்டேட்களுக்கு Follow பண்ணுங்க."
+  end_card_line: "தினமும் சினிமா அப்டேட்"
+  voice:
+    rate: "+0%"                       # Shorts pace, still soft
+  captions:
+    font: "Hind Madurai SemiBold"     # Montserrat has no Tamil letters
+    bold: false
+    font_size: 11
+
+captions:
+  words_per_caption: 2                # Tamil words are long
+
+animation:
+  enabled: true
+  formats: [short]
+  people: stick
+  guide: false
+  props: finance                      # coins / charts / calendars suit box office and release dates
+
+sound:
+  music: true
+  music_volume: 0.35
+  clicks: true
+
+constant_tags: [TamilCinema, Kollywood]   # GUESS
+
+# Cadence (Andy 2026-12-12): more Shorts for the first 2-4 weeks, then 1 Short a day.
+entertainment:
+  shorts_per_day_launch: 3            # GUESS for "more"
+  launch_weeks: 3                     # GUESS within Andy's 2-4
+  shorts_per_day: 1
+
+director:
+  enabled: false
+
+idea_log: tamil-ideas.json
+output_dir: output/tamil
+review_queue_dir: data/queue-tamil

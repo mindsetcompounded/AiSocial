@@ -125,7 +125,7 @@ def _edge(text: str, out_path: Path, vcfg: dict[str, Any]) -> list[Word]:
     async def run() -> list[Word]:
         comm = edge_tts.Communicate(
             text, vcfg.get("edge_voice", "en-US-AndrewNeural"),
-            rate=vcfg.get("rate", "+0%"), boundary="WordBoundary",
+            rate=vcfg.get("rate", "+0%"), pitch=vcfg.get("pitch", "+0Hz"), boundary="WordBoundary",
         )
         words: list[Word] = []
         with open(out_path, "wb") as f:

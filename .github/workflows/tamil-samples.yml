@@ -1,0 +1,39 @@
+# Tamil entertainment channel (config/channels/tamil.yaml): renders the sample Shorts in
+# samples/tamil/ with the Edge Tamil voice and keeps them as a downloadable artifact.
+# Samples only: nothing is uploaded anywhere and no secrets are used.
+name: Tamil samples
+
+on:
+  push:
+    branches: ["claude/**"]
+    paths: ["samples/tamil/**", "config/channels/tamil.yaml", "aisocial/entertainment.py",
+            ".github/workflows/tamil-samples.yml"]
+  workflow_dispatch:
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      AISOCIAL_CHANNEL: tamil
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Install ffmpeg and Python packages
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg
+          pip install -r requirements.txt
+      - name: Render the samples
+        run: python -m aisocial ent samples/tamil/*.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tamil-samples
+          path: |
+            output/tamil/*/video.mp4
+            output/tamil/*/meta.json
+            output/tamil/*/captions.srt
+          retention-days: 14

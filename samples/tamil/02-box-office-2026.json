@@ -1,0 +1,29 @@
+{
+  "kind": "box_office",
+  "title": "2026 தமிழ் பாக்ஸ் ஆபிஸ்: நம்பர் 1 யார்?",
+  "hook": "2026 தமிழ் பாக்ஸ் ஆபிஸ்: நம்பர் 1 யார்?",
+  "scenes": [
+    {
+      "voiceover": "சாக்னில்க் தரவுகளின்படி, ஜெயிலர் 2 மூலம் ரஜினிகாந்த் உலக அளவில் 836 கோடி ரூபாய் வசூல்.",
+      "on_screen_text": "உலக வசூலில் முதலிடம்",
+      "visual": {"kind": "stat", "headline": "ரஜினிகாந்த் · ஜெயிலர் 2", "value": "836 கோடி", "note": "உலக வசூல் · சாக்னில்க்"}
+    },
+    {
+      "voiceover": "ஆனால் தமிழ் நெட் வசூலில் சூர்யா முன்னிலை. மூன்று படங்களில் 358 கோடி.",
+      "on_screen_text": "தமிழ் நெட் வசூல்",
+      "visual": {"kind": "bars", "headline": "தமிழ் நெட் வசூல் (கோடி)", "items": ["சூர்யா", "ரஜினி", "விஜய்"], "numbers": [358.82, 328.86, 172.64]}
+    },
+    {
+      "voiceover": "இந்த மூவரும் சேர்ந்து, இந்த ஆண்டின் தமிழ் நெட் வசூலில் 47 சதவீதத்திற்கும் மேல்.",
+      "on_screen_text": "மூவருக்கு 47%+",
+      "visual": {"kind": "story", "headline": "மூன்று நட்சத்திரங்கள்",
+                 "story": {"setting": "stage", "cast": [{"look": "man_casual", "action": "cheer", "say": "47% மேல்!"}], "props": ["trophy", "money_stack"]}}
+    }
+  ],
+  "call_to_action": "உங்க ஃபேவரைட் யார்? கமெண்ட் பண்ணுங்க!",
+  "description": "சாக்னில்க் தரவுகளின்படி (நவம்பர் 23, 2026 வரை) 2026 தமிழ் பாக்ஸ் ஆபிஸ்: உலக வசூலில் ரஜினிகாந்த் (ஜெயிலர் 2, ₹836 கோடி), தமிழ் நெட் வசூலில் சூர்யா (₹358.82 கோடி) முன்னிலை.",
+  "hashtags": ["BoxOffice", "Jailer2", "Rajinikanth", "Suriya", "Vijay"],
+  "sources": [
+    {"name": "Sacnilk, Kollywood Box Office 2026 star rankings (data to Nov 23, 2026)", "url": "https://www.sacnilk.com/news/kollywood-box-office-2026-top-10-star-rankings-rajinikanth-leads-worldwide-suriya-tops-tamil-net-as-the-duo-and-vijay-contribute-over-47-of-annual-collections"}
+  ]
+}

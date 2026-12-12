@@ -115,6 +115,10 @@ def main(argv: list[str] | None = None) -> int:
     hp.add_argument("--day", type=int, help="make this calendar day's video (one-off)")
     hp.add_argument("--offline", action="store_true", help="no API calls: canned script, silent voice")
 
+    ep = sub.add_parser("ent", help="Tamil entertainment Shorts from script files (use --channel tamil)")
+    ep.add_argument("scripts", nargs="+", help="script JSON files, e.g. samples/tamil/*.json")
+    ep.add_argument("--offline", action="store_true", help="silent voice (no network)")
+
     bp = sub.add_parser("banner", help="draw the YouTube channel banner (2560x1440) to upload in YouTube Studio")
     bp.add_argument("--out", default="banner.png")
 
@@ -155,6 +159,11 @@ def main(argv: list[str] | None = None) -> int:
             raise SystemExit("Run with --channel health (or AISOCIAL_CHANNEL=health).")
         return health.run(cfg, test=args.test, offline=args.offline, day=args.day,
                           formats=[f.upper() for f in args.format] if args.format else None)
+    elif args.cmd == "ent":
+        from . import entertainment
+        if cfg.get("_channel_key") != "tamil":
+            raise SystemExit("Run with --channel tamil (or AISOCIAL_CHANNEL=tamil).")
+        return entertainment.run(cfg, args.scripts, offline=args.offline)
     elif args.cmd == "log-sync":
         from pathlib import Path
         from .options_pipeline import sync_log_video_ids

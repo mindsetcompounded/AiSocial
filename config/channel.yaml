@@ -100,7 +100,10 @@ llm:
 
 voice:
   provider: kokoro                # kokoro (free, runs on your computer) | edge (free, online) | elevenlabs (paid)
-  kokoro_voice: am_michael        # GUESS: mature US male. Others: am_fenrir, am_onyx, am_adam
+  # Andy 2026-12-12 picked sample 9: a mix of Fenrir (60%) and British Fable (40%), British pronunciation.
+  # One name (am_michael, am_fenrir, bm_lewis...) or a weighted mix "voice:weight+voice:weight".
+  kokoro_voice: "am_fenrir:0.6+bm_fable:0.4"
+  kokoro_lang: en-gb              # en-us = American pronunciation
   kokoro_speed: 1.14              # 1.2x the original 0.95 (Andy, 2026-12-07), ~180 words a minute
   kokoro_model_dir: models        # model downloads here on first run (~350 MB)
   edge_voice: en-US-ChristopherNeural

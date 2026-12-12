@@ -71,3 +71,14 @@ def test_daily_topic_default_and_override(tmp_path, monkeypatch):
     import pytest
     with pytest.raises(SystemExit):
         cli.run_daily(cfg, 1, "crypto")
+
+
+def test_kokoro_voice_mix():
+    import numpy as np
+    from aisocial.voice import kokoro_style
+
+    class K:
+        def get_voice_style(self, name):
+            return np.full(3, {"a": 1.0, "b": 0.0}[name])
+    assert kokoro_style(K(), "am_fenrir") == "am_fenrir"
+    assert np.allclose(kokoro_style(K(), "a:0.6+b:0.4"), 0.6)

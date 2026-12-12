@@ -66,6 +66,11 @@ playlists:
 styles:
   health: motion
 
+# Health Compounded's own narrator (Andy 2026-12-12 picked sample 4): British male "Lewis"
+voice:
+  kokoro_voice: bm_lewis
+  kokoro_lang: en-gb
+
 # Shorts (viewer feedback 2026-12-11, same as the options channel): Shorts pace with the dead air cut,
 # captions in the band above the app's buttons, semi-bold sentence case. Voice and captions are
 # inherited from the parent's shorts: block; only the spoken ending differs.

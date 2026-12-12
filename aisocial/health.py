@@ -235,7 +235,9 @@ def check_script(s: HealthScript, row: Row) -> list[str]:
         problems.append(f"safety_check is false for: {', '.join(false)}")
     spoken = s.full_narration()
     screen = " ".join([s.title, s.thumbnail_text] + [x.on_screen_text + " " + x.visual.headline + " " + x.visual.value
-                                                    + " " + " ".join(x.visual.items) for x in s.scenes])
+                                                    + " " + " ".join(x.visual.items)
+                                                    + " " + " ".join(a.say for a in (x.visual.story.cast if x.visual.story else []))
+                                                    for x in s.scenes])  # speech bubbles count as on-screen text
     allowed = _numbers(bank) | {str(i) for i in range(0, 11)} | {"40"}
     stray = sorted(n for n in _numbers(spoken + " " + screen) if n not in allowed)
     if stray:

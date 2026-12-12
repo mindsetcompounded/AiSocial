@@ -25,8 +25,8 @@ A child inherits everything it doesn't set (LLM, voice, captions, footage). `top
   spoken disclaimer) and asks for a rewrite up to 3 times; then renders it: clinical ECG
   background in emerald/navy, green/amber/red number cards, myth/fact and emergency cards,
   Pexels clips for people, food and exercise (needs `PEXELS_API_KEY`), the on-screen disclaimer
-  for the first 4 seconds, navy captions and a soft generated music bed.
-- Schedule (`health:` in `config/channels/health.yaml`): 2 Shorts a day, a long video on Wed and
+  (Shorts: on the end card while spoken; long: 4 seconds right after the hook, never the first frame), navy captions and a soft generated music bed.
+- Schedule (`health:` in `config/channels/health.yaml`): 3 Shorts a day (20-35 seconds), a long video on Wed and
   Sat. Nothing is made on a schedule until `start_date` is set. Test by hand: Actions >
   Health Compounded videos > Run workflow, "test" ticked (calendar not moved, never on Instagram).
 

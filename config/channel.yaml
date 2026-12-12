@@ -77,7 +77,7 @@ playlists:
         - "Emotional intelligence: the skill that outlasts IQ"
 
 # Options channel director (selling options + LEAPs). When enabled, daily finance runs make one
-# long 16:9 video for the day's slot plus 2-3 Shorts, from prompts/director.md and the private
+# long 16:9 video for the day's slot plus 3 Shorts, from prompts/director.md and the private
 # DIRECTOR_SETTINGS secret. Set enabled: false to go back to the old 2-Shorts-a-day finance videos.
 director:
   enabled: true
@@ -122,6 +122,11 @@ animation:
   story_banner: false             # true = a headline banner on story scenes (the reference has none)
 
 shorts:
+  # Retention tweaks (Andy 2026-12-12, after week 1: Shorts 6-12 views, best one 52.5% viewed).
+  # Shorter Shorts lift the share of each video people watch, which YouTube rewards most.
+  target_seconds: [20, 35]        # whole Short, hook card to the last word of the follow line
+  clips_per_video: [3, 3]         # Shorts cut from each long video (was 2-3). 3 = one per Instagram slot,
+                                  # and 1 long + 3 Shorts stays within the 4 YouTube uploads per run
   voice:
     kokoro_speed: 1.0             # ~175 words a minute on our scripts: top of the 150-175 wpm range
                                   # short-form creators use (the long video keeps kokoro_speed above)

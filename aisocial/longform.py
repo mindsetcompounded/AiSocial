@@ -2,7 +2,7 @@
 
 - the long video (16:9) with intro sting, disclaimer cards, chapters (lower thirds), the
   recalculated key numbers card, and an end screen;
-- 2-3 Shorts/Reels (9:16) cut from the marked clips, each with its own spoken hook.
+- 3 Shorts/Reels (9:16) of 20-35 seconds cut from the marked clips, each with its own spoken hook.
 
 Each narration part is voiced separately, so scene timings, chapter times and clip cuts are exact.
 """
@@ -25,7 +25,6 @@ from .optmath import key_numbers
 from .package import Scene, VideoPackage, Visual
 
 INTRO_SECONDS = 2.0       # brand constant: intro sting, 2 seconds max
-DISCLAIMER_SECONDS = 3.0
 END_MIN_SECONDS = 10.0    # end screen needs room for YouTube's end-screen elements
 SHORT_END_SECONDS = 2.0   # old silent end card; Shorts now end on the spoken bridge line
 BEAT_SECONDS = 4.5        # Shorts: the camera steps to a new framing at least this often
@@ -34,6 +33,9 @@ SHORT_DEFAULTS = {        # overridden by `shorts:` in config/channel.yaml
     # short-form creators aim for, with the dead air cut instead of talking faster.
     "voice": {"kokoro_speed": 1.0, "sentence_pause": 0.18, "trim_silence": True},
     "scene_gap": 0.08,
+    # Retention (Andy 2026-12-12): 20-35 second Shorts, 3 of them from each long video
+    "target_seconds": [20, 35],
+    "clips_per_video": [3, 3],
     "bridge_line": "Follow for more options breakdowns like this.",
     # Caption band at about 64-68% of the height: above the Shorts/Reels title and buttons.
     # Semi-bold, sentence case, a touch smaller (Andy 2026-12-11): calmer, more premium, still readable.
@@ -214,7 +216,7 @@ class BrandCards:
         fs2 = fit_font(d, self.t, sub, int(self.W * 0.84), 1, int(65 * s), bold=False, min_size=36)
         d.text((self.W / 2, y), sub, font=fs2, fill=self.t["muted"], anchor="mt")
         fs = fit_font(d, self.t, DISCLAIMER, int(self.W * 0.84), 3, int(40 * s), bold=False, min_size=30)
-        yy = self.H * 0.6
+        yy = y + fs2.size + 60 * s  # right under the subline, clear of the waving figure below
         for line in wrap(d, DISCLAIMER, fs, int(self.W * 0.84)):
             d.text((self.W / 2, yy), line, font=fs, fill=self.t["muted"], anchor="mt")
             yy += fs.size * 1.25
@@ -346,6 +348,22 @@ def short_settings(cfg: dict) -> dict:
     return out
 
 
+SHORTS_WPM = 175          # measured Shorts pace (kokoro_speed 1.0 + trimmed silence)
+SHORT_END_ALLOWANCE = 3.0  # the spoken follow line over the end card, plus the gaps
+
+
+def short_word_range(cfg: dict | None) -> tuple[int, int]:
+    """Words for a Short's hook + scenes so the whole Short lands in shorts.target_seconds."""
+    lo_s, hi_s = short_settings(cfg or {})["target_seconds"]
+    wps = SHORTS_WPM / 60
+    return int((lo_s - SHORT_END_ALLOWANCE) * wps), int((hi_s - SHORT_END_ALLOWANCE) * wps)
+
+
+def clips_range(cfg: dict | None) -> tuple[int, int]:
+    lo, hi = short_settings(cfg or {})["clips_per_video"]
+    return int(lo), int(hi)
+
+
 def _cues(r: Renderer, offsets: dict[int, float]) -> list[float]:
     """Sound cues on the video's timeline: each scene's reveal times plus its start offset."""
     return sorted(offsets[i] + c for i, cs in r.cues.items() if i in offsets for c in cs)
@@ -384,6 +402,7 @@ def render_long(pkg: VideoPackage, look: dict, cfg: dict, out_dir: Path, offline
     cards = BrandCards(W, H, watermark, ch.get("tagline", ""))
     th = look_theme(look["theme"], look["palette"])
     r = Renderer("motion", W, H, watermark=watermark, look=th, editorial=True)
+    r.no_fade.add(0)  # cold open: the first scene is on screen from frame one
 
     log("   voicing narration...")
     opening = voice_part(pkg.opening_line, work / "p_open", cfg, offline)
@@ -396,37 +415,47 @@ def render_long(pkg: VideoPackage, look: dict, cfg: dict, out_dir: Path, offline
     outro = voice_part(pkg.outro_line, work / "p_outro", cfg, offline)
 
     gap = 0.25
-    lead = INTRO_SECONDS + DISCLAIMER_SECONDS
+    # Cold open (Andy 2026-12-12, retention): the opening line and first scene play from frame one,
+    # then the 2-second brand sting. The disclaimer is on the end screen and in the description,
+    # not on a card before the content.
     scene_secs = [p.seconds + gap for p in parts]
     scene_secs[0] += opening.seconds + gap
     end_secs = max(END_MIN_SECONDS, cta.seconds + outro.seconds + 1.0)
+    sting = _silence(work / "sting.wav", 0.1)
 
-    audio_parts = [(_silence(work / "lead.wav", 0.1), lead), (opening.audio, opening.seconds + gap)]
-    audio_parts += [(p.audio, p.seconds + gap) for p in parts]
-    audio_parts += [(cta.audio, cta.seconds + 0.4), (outro.audio, end_secs - cta.seconds - 0.4)]
+    slots = [(opening, opening.seconds + gap), (parts[0], parts[0].seconds + gap), (None, INTRO_SECONDS)]
+    slots += [(p, p.seconds + gap) for p in parts[1:]]
+    slots += [(cta, cta.seconds + 0.4), (outro, end_secs - cta.seconds - 0.4)]
+    audio_parts = [(p.audio if p else sting, secs) for p, secs in slots]
     audio = work / "voice_full.wav"
     concat_audio(audio_parts, audio, work)
 
     # word timings on the full timeline
-    words, cursor = [], lead
-    for p, slot in [(opening, opening.seconds + gap)] + [(p, p.seconds + gap) for p in parts] \
-            + [(cta, cta.seconds + 0.4), (outro, outro.seconds)]:
-        words += [voice.Word(w.text, cursor + w.start, cursor + w.end) for w in p.words]
+    words, cursor = [], 0.0
+    for p, slot in slots:
+        if p:
+            words += [voice.Word(w.text, cursor + w.start, cursor + w.end) for w in p.words]
         cursor += slot
 
-    scene_starts, acc = [], lead
-    for s in scene_secs:
+    scene_starts, acc = [], 0.0
+    for i, s in enumerate(scene_secs):
+        if i == 1:
+            acc += INTRO_SECONDS
         scene_starts.append(acc)
         acc += s
-    # YouTube chapters: first at 0:00 (it covers the intro sting), then each marked scene.
+    if len(scene_secs) == 1:
+        acc += INTRO_SECONDS
+    # YouTube chapters: first at 0:00, then each marked scene.
     chapters = [(scene_starts[i] if i else 0.0, s.chapter) for i, s in enumerate(pkg.scenes) if s.chapter]
     if not chapters or chapters[0][0] > 0:
         chapters.insert(0, (0.0, "Intro"))
 
-    segs = [Segment(INTRO_SECONDS, cards.intro), Segment(DISCLAIMER_SECONDS, cards.disclaimer, transition="morph")]
+    segs = []
     for i, (scene, secs) in enumerate(zip(pkg.scenes, scene_secs)):
         segs.append(Segment(secs, (lambda sc, idx: (lambda t, d: r.frame(sc, t, d, idx)))(scene, i),
                             camera=scene.camera, transition=scene.transition))
+        if i == 0:
+            segs.append(Segment(INTRO_SECONDS, cards.intro, transition="morph"))
     segs.append(Segment(end_secs, lambda t, d: cards.end_screen(t, d, pkg.call_to_action.line), transition="morph"))
     joined = work / "joined.mp4"
     log(f"   drawing {len(segs)} segments ({acc + end_secs:.0f}s, {look['theme']} / {look['palette']})...")
@@ -435,8 +464,7 @@ def render_long(pkg: VideoPackage, look: dict, cfg: dict, out_dir: Path, offline
     chunks = captions.chunk_words(words, cfg["captions"].get("words_per_caption", 3) + 2)
     v0 = pkg.scenes[0].visual
     if v0.kind == "title" and similar(v0.headline, pkg.opening_line):  # the card shows it: no second copy
-        end = lead + opening.seconds
-        chunks = [c for c in chunks if not (lead - 0.05 <= c[0] < end - 0.05)]
+        chunks = [c for c in chunks if not c[0] < opening.seconds - 0.05]
     srt = out_dir / "captions.srt"
     captions.write_srt(chunks, srt)
     ass = work / "captions.ass"

@@ -3,8 +3,9 @@
 Each run takes the next calendar rows (Shorts and long videos keep separate places), asks Claude
 for a script that follows prompts/health/master.md and uses only prompts/health/fact-bank.md
 numbers, checks the safety rules in code, and renders it: animated medical cards on a clinical
-background, Pexels clips for people, food and exercise, the on-screen disclaimer for the first
-seconds, burned-in captions and a soft generated music bed. Nothing here publishes: YouTube gets
+background, Pexels clips for people, food and exercise, the disclaimer (Shorts: on the end card
+while it is spoken; long videos: on screen for 4 seconds right after the hook), burned-in captions
+and a soft generated music bed. Nothing here publishes: YouTube gets
 private drafts (the scheduler), Instagram posts the Shorts (its own workflow).
 """
 from __future__ import annotations
@@ -93,9 +94,11 @@ class HealthScript(BaseModel):
     format: Literal["SHORT", "LONG"]
     topic: str
     angle: str
-    title: str = Field(description="<= 60 characters, no clickbait, no ALL CAPS.")
+    title: str = Field(description="<= 60 characters, no ALL CAPS. Click-worthy and curiosity-driven, but true "
+                                   "and about what the video actually covers (rule 14).")
     thumbnail_text: str = Field(description="<= 5 words.")
-    hook: str = Field(description="First line spoken, under 3 seconds.")
+    hook: str = Field(description="First line spoken and on screen from frame one, under 2 seconds: the payoff "
+                                  "or a catchy phrase (a question is optional). Never a disclaimer or caveat.")
     scenes: list[HScene]
     disclaimer_spoken: str = Field(DISCLAIMER_SPOKEN, description="Leave as is: the fixed disclaimer is "
                                                                      "added at the very end automatically.")
@@ -196,7 +199,9 @@ def system_prompt() -> str:
 
 
 def daily_request(row: Row, titles: list[str]) -> str:
-    words = "80-150 spoken words, 4-7 scenes" if row.format == "SHORT" else \
+    words = (f"{SHORT_WORDS[0]}-{SHORT_WORDS[1]} spoken words before the automatic follow line and disclaimer "
+             "(a 20-35 second Short; up to 90 if a required safety line is needed), 3-5 scenes") \
+        if row.format == "SHORT" else \
         "700-1,100 spoken words, 14-24 scenes, with 4-7 chapters (set 'chapter' on the first scene of each)"
     return (f"DAY {row.day} of 730\nPillar: {row.pillar_code} – {row.pillar}\nFormat: {row.format} ({words})\n"
             f"Topic: {row.topic}\nAngle: {row.angle}\n"
@@ -207,6 +212,13 @@ def daily_request(row: Row, titles: list[str]) -> str:
             f"Last 30 titles (do not repeat): {'; '.join(titles[-30:]) or 'none yet'}\n"
             "Follow every rule in the master prompt. Return only the JSON.")
 
+
+# Retention (Andy 2026-12-12): 20-35 second Shorts at Shorts pace (~175 wpm), with the follow line and
+# the 2x disclaimer added after these words
+SHORT_WORDS = (50, 80)
+# No caveat or disclaimer wording where the viewer decides to stay: the hook, title, thumbnail, first scene
+CAVEAT = re.compile(r"\b(not (medical|financial) advice|general information|educational (only|purposes)|"
+                    r"disclaimer|talk to your (own )?doctor|consult (a|your)|for (general )?awareness)\b", re.I)
 
 DRUGS = ("metformin", "statin", "atorvastatin", "rosuvastatin", "aspirin", "ozempic", "wegovy", "mounjaro",
          "semaglutide", "tirzepatide", "levothyroxine", "ibuprofen", "paracetamol", "acetaminophen",
@@ -294,10 +306,23 @@ def check_script(s: HealthScript, row: Row) -> list[str]:
         if "chest pain" not in low:
             problems.append("exercise video: say 'stop and get help if you feel chest pain, severe breathlessness, "
                             "dizziness or faintness' (rule 7)")
-    n = len(spoken.split())
-    lo, hi = (70, 175) if row.format == "SHORT" else (600, 1250)
-    if not lo <= n <= hi:
-        problems.append(f"{n} spoken words; aim for {'80-150' if row.format == 'SHORT' else '700-1,100'}")
+    if row.format == "SHORT":
+        n = len(" ".join(s.narration_parts()).split())  # the follow line and disclaimer are added after
+        if not 40 <= n <= 95:
+            problems.append(f"{n} spoken words; aim for {SHORT_WORDS[0]}-{SHORT_WORDS[1]} so the Short runs "
+                            "20-35 seconds")
+    else:
+        n = len(spoken.split())
+        if not 600 <= n <= 1250:
+            problems.append(f"{n} spoken words; aim for 700-1,100")
+    first = s.scenes[0] if s.scenes else None
+    for where, text in [("hook", s.hook), ("title", s.title), ("thumbnail text", s.thumbnail_text),
+                        ("first scene", " ".join([first.on_screen_text, first.visual.headline, first.visual.note,
+                                                  *first.visual.items]) if first else "")]:
+        m = CAVEAT.search(text or "")
+        if m:
+            problems.append(f"'{m.group(0)}' in the {where}: open on the payoff or a catchy line; the disclaimer "
+                            "is added at the end and in the description (rule 13)")
     if row.format == "LONG" and len([x for x in s.scenes if x.chapter.strip()]) < 3:
         problems.append("LONG: mark at least 3 chapters (set 'chapter' on the first scene of each)")
     return problems
@@ -606,6 +631,11 @@ def render(script: HealthScript, cfg: dict, out_dir: Path, offline: bool = False
 
     log("   disclaimer, captions, music, clicks...")
     banner = _disclaimer_png(work / "disclaimer.png", W, H, th)
+    # Retention (Andy 2026-12-12): never on the first frame. Shorts show it on the end card while it is
+    # spoken (no banner); long videos show the banner for 4 seconds right after the hook is said.
+    nh = len(script.hook.split())
+    hook_end = words[nh - 1].end if 0 < nh <= len(words) else 3.0
+    show = "0" if short else f"between(t,{hook_end + 0.3:.2f},{hook_end + 4.3:.2f})"
     mood = next((sc.music_mood for sc in script.scenes if sc.music_mood), "calm")
     music = make_music(duration + 0.5, work / "music.wav", mood)
     snd = {"clicks": True, **(cfg.get("sound") or {})}
@@ -620,7 +650,7 @@ def render(script: HealthScript, cfg: dict, out_dir: Path, offline: bool = False
         inputs += ["-i", str(clicks.resolve())]
         mix = f"[2:a]volume={vol}[m];[1:a][m][4:a]amix=inputs=3:duration=first:normalize=0[a]"
     _ff([*inputs, "-filter_complex",
-         f"[0:v][3:v]overlay=0:0:enable='between(t,0.2,4.2)'[v1];[v1]ass={ass.name}:fontsdir={fonts}[v];{mix}",
+         f"[0:v][3:v]overlay=0:0:enable='{show}'[v1];[v1]ass={ass.name}:fontsdir={fonts}[v];{mix}",
          "-map", "[v]", "-map", "[a]", "-c:v", "libx264", "-preset", "medium", "-crf", "20",
          "-c:a", "aac", "-b:a", "192k", "-shortest", "-movflags", "+faststart",
          str((out_dir / "video.mp4").resolve())], cwd=work)
@@ -788,6 +818,8 @@ def sample_script(row: Row) -> HealthScript:
                visual=v(kind="list", headline="Do this today",
                         items=["Measure once at home", "Write it down", "Share it with your doctor"])),
     ]
+    if not long:  # a 20-35 second Short: skip the footage and myth scenes
+        scenes = [sc for i, sc in enumerate(scenes) if i not in (2, 3)]
     return HealthScript(
         day=row.day, pillar_code=row.pillar_code, format=row.format, topic=row.topic, angle=row.angle,
         title="High blood pressure: why you can feel fine", thumbnail_text="Feel fine? Check it",

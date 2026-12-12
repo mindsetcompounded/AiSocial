@@ -32,8 +32,8 @@ def test_schedule_waits_for_start_date():
     assert health.todays_plan(cfg, dt.date(2026, 12, 9)) == {}
     cfg["health"]["start_date"] = "2026-12-09"
     assert health.todays_plan(cfg, dt.date(2026, 12, 8)) == {}
-    assert health.todays_plan(cfg, dt.date(2026, 12, 9)) == {"SHORT": 2, "LONG": 1}   # Wednesday
-    assert health.todays_plan(cfg, dt.date(2026, 12, 10)) == {"SHORT": 2}              # Thursday
+    assert health.todays_plan(cfg, dt.date(2026, 12, 9)) == {"SHORT": 3, "LONG": 1}   # Wednesday
+    assert health.todays_plan(cfg, dt.date(2026, 12, 10)) == {"SHORT": 3}              # Thursday
 
 
 def test_sample_script_passes_checks():
@@ -43,7 +43,7 @@ def test_sample_script_passes_checks():
 def test_checks_catch_rule_breaks():
     s = health.sample_script(row())
     s.scenes[0].voiceover = "Take metformin and this tea cures it. 73% of people agree."
-    s.scenes[4].visual.kind = "title"
+    s.scenes[2].visual.kind = "title"
     s.call_to_action = "This is not medical advice, so talk to your own doctor."
     s.facts_used.append("ZZ9")
     out = " | ".join(health.check_script(s, row()))
@@ -56,7 +56,7 @@ def test_exercise_and_mood_rules():
     out = " | ".join(health.check_script(s, row(code="MOVE")))
     assert "check with your doctor" in out
     s = health.sample_script(row())
-    s.scenes[3].voiceover += " Low mood can follow."
+    s.scenes[2].voiceover += " Low mood can follow."
     assert any("crisis line" in p for p in health.check_script(s, row()))
 
 
@@ -68,7 +68,7 @@ def test_prompt_has_rules_and_facts():
 
 def test_no_ordering_viewers():
     s = health.sample_script(row())
-    s.scenes[4].visual.headline = "This is an emergency"
+    s.scenes[2].visual.headline = "This is an emergency"
     assert any("orders the viewer" in p for p in health.check_script(s, row()))
 
 
@@ -142,3 +142,13 @@ def test_no_follow_or_promises_in_script():
     s = health.sample_script(row)
     s.scenes[-1] = s.scenes[-1].model_copy(update={"voiceover": "Follow your doctor's advice and write it down."})
     assert not any("follow or subscribe" in p for p in health.check_script(s, row))
+
+
+def test_short_is_20_to_35_seconds_and_opens_without_caveats():
+    s = health.sample_script(row())
+    assert 40 <= len(" ".join(s.narration_parts()).split()) <= 95
+    s.hook = "General information: blood pressure basics"
+    assert any("in the hook" in p for p in health.check_script(s, row()))
+    s = health.sample_script(row())
+    s.scenes[0].voiceover += " " + " ".join(["Measure it at home this week."] * 12)
+    assert any("20-35 seconds" in p for p in health.check_script(s, row()))

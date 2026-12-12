@@ -56,6 +56,12 @@ REVEAL_PATTERNS = [
 ]
 HYPE_PATTERNS = [r"free money", r"(?<!not )(?<!no )(?<!n't )(?<!never )\bguarantee", r"can'?t lose", r"risk[- ]free", r"easy money",
                  r"sure thing", r"get rich"]
+# Retention (Andy 2026-12-12): no caveat or disclaimer wording in the first seconds of a video or Short,
+# nor on a thumbnail/cover. The disclaimer is on the end card and in the description, added by code.
+CAVEAT_PATTERN = (r"\b(not (financial|investment|medical|tax) advice|educational (only|purposes)|for education|"
+                  r"disclaimer|not a (forecast|prediction|recommendation)|comparison tool|"
+                  r"(example|illustration|hypothetical)s? only|past performance|not advice|"
+                  r"general information)\b")
 TRADE_INSTRUCTION = [r"\byou should (buy|sell|open|place)\b", r"\b(buy|sell) (this|it) now\b",
                      r"\bplace (this|the) trade\b"]
 
@@ -321,6 +327,32 @@ def allowed_hooks(log: list[dict]) -> list[str]:
 
 # ---------- validation of the director's package ----------
 
+def caveat_problems(pkg) -> list[str]:
+    """Caveats belong at the end and in the description: not in the hook, the opening, the first scene
+    of the long video or of any Short, the title or the thumbnail (they read as a disclaimer and lose
+    the viewer in the first 2 seconds)."""
+    out = []
+
+    def scene_text(i: int) -> str:
+        if not 0 <= i < len(pkg.scenes):
+            return ""
+        sc = pkg.scenes[i]
+        v = sc.visual
+        return " ".join([sc.voiceover, sc.on_screen_text, v.headline, v.value, v.note, *v.items,
+                         *[c for r in v.rows for c in r]])
+    spots = [("opening line", pkg.opening_line), ("title", pkg.titles.title),
+             ("thumbnail text", pkg.thumbnail.text), ("first scene", scene_text(0))]
+    for c in pkg.clips:
+        spots += [(f"hook line '{c.hook_line}'", c.hook_line),
+                  (f"first scene of the Short starting at scene {c.first_scene}", scene_text(c.first_scene))]
+    for where, text in spots:
+        m = re.search(CAVEAT_PATTERN, text or "", re.I)
+        if m:
+            out.append(f"'{m.group(0)}' in the {where}: open on the payoff or a catchy line; caveats go in "
+                       "later scenes (the disclaimer is added at the end and in the description)")
+    return out
+
+
 def check_package(pkg, plan) -> tuple[list[str], list[str]]:
     """(problems that must be fixed, warnings for the reviewer)."""
     problems, warnings = [], []
@@ -378,16 +410,20 @@ def check_package(pkg, plan) -> tuple[list[str], list[str]]:
     if not lo <= words <= hi:
         problems.append(f"voiceover is {words} words; aim for about {plan.minutes * wpm} "
                         f"({plan.minutes} minutes at {wpm} wpm)")
-    if not 2 <= len(pkg.clips) <= 3:
-        problems.append("mark 2-3 clips")
+    lo_c, hi_c = getattr(plan, "clips", (3, 3))
+    if not lo_c <= len(pkg.clips) <= hi_c:
+        problems.append(f"mark {lo_c} clips" if lo_c == hi_c else f"mark {lo_c}-{hi_c} clips")
+    lo_w, hi_w = getattr(plan, "clip_words", (49, 93))
     for c in pkg.clips:
         if not (0 <= c.first_scene <= c.last_scene < len(pkg.scenes)):
             problems.append(f"clip scenes {c.first_scene}-{c.last_scene} out of range")
             continue
         n = sum(len(pkg.scenes[i].voiceover.split()) for i in range(c.first_scene, c.last_scene + 1))
         n += len(c.hook_line.split())
-        if not wpm * 0.4 <= n <= wpm * 1.1:
-            problems.append(f"clip {c.first_scene}-{c.last_scene} has {n} words; needs {wpm // 2}-{wpm} (30-60 s)")
+        if not lo_w * 0.85 <= n <= hi_w * 1.1:
+            problems.append(f"clip {c.first_scene}-{c.last_scene} has {n} words; needs {lo_w}-{hi_w} "
+                            "(a 20-35 second Short)")
+    problems += caveat_problems(pkg)
     if any(n.kind == "example" for n in pkg.numbers_used) and \
             not any("example" in s.visual.note.lower() for s in pkg.scenes):
         problems.append("example numbers are used but no scene note says 'Example numbers'")

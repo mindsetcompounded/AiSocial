@@ -10,6 +10,9 @@ on:
             ".github/workflows/tamil-samples.yml"]
   workflow_dispatch:
 
+permissions:
+  contents: write   # the draft release below (drafts are visible only to repo admins)
+
 jobs:
   render:
     runs-on: ubuntu-latest
@@ -37,3 +40,12 @@ jobs:
             output/tamil/*/meta.json
             output/tamil/*/captions.srt
           retention-days: 14
+      - name: Also attach them to a draft release (easier to download than artifacts)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p dl
+          for d in output/tamil/*/; do n=$(basename "$d"); cp "$d/video.mp4" "dl/$n.mp4"; done
+          tag="tamil-samples-${{ github.run_id }}"
+          gh release create "$tag" --draft --target "${{ github.sha }}" --title "Tamil samples (draft)" \
+            --notes "Sample Shorts for review. Not published anywhere." dl/*.mp4

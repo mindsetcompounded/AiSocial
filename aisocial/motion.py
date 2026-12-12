@@ -136,6 +136,9 @@ class Renderer:
         if editorial and height > width:  # captions sit at ~64-70% of the height, the app's UI below
             self.top, self.bottom = int(height * 0.115), int(height * 0.585)
         self.cast = None
+        self.anim = animation or {}
+        self.progress: dict[int, tuple[int, int]] = {}  # scene index -> (n, of) for the progress pill
+        self.stage = None  # story scenes (aisocial/story.py), made on first use
         if animation:
             from .cartoon import Cast
             self.cast = Cast(width, height, self.t, channel=channel)
@@ -250,7 +253,7 @@ class Renderer:
         d = ImageDraw.Draw(img)
         if self.style == "motion":
             self._particles(d, t + index * 3)
-        if self.cast is not None:
+        if self.cast is not None and v_kind(scene) != "story":
             self.cast.background_shapes(img, t + index * 2.3)
         v = scene.visual
         p = t / max(dur, 0.1)  # scene progress 0..1
@@ -266,16 +269,22 @@ class Renderer:
             brand.tag(img, d, self.watermark, fw, self.t["accent"] if self.style == "motion" else self.t["muted"],
                       self.W // 2, int(self.H * 0.045))
         self._overlays(img, d, scene, t)
-        if self.cast is not None:
+        if self.cast is not None and index in self.progress:
+            from .cartoon import progress_pill
+            progress_pill(img, *self.progress[index], self.t, self.s, int(self.H * 0.083), t)
+            d = ImageDraw.Draw(img)
+        if self.cast is not None and kind != "story":
             words = " ".join([v.headline or "", v.value or "", " ".join(v.items or []),
                               getattr(scene, "voiceover", "") or getattr(scene, "narration", "") or ""])
             self.cast.draw(img, kind if v.kind != "footage" else "footage", words, t, dur, index,
                            cues=list(self.cues.get(index, ())), first=index == HOOK_INDEX,
-                           hook=index == HOOK_INDEX, compact=kind in DENSE)
+                           hook=index == HOOK_INDEX, compact=kind in DENSE,
+                           guide=self.anim.get("guide", True))
             d = ImageDraw.Draw(img)
         if v.note:
             f = font(self.t, self.TF if self.editorial else int(30 * self.s), bold=False)
-            self.text(img, d, (self.W // 2, self.bottom + int(10 * self.s)), v.note, f, self.t["muted"],
+            ny = self.bottom + int((70 if self.cast is not None and v.kind == "stat" else 10) * self.s)
+            self.text(img, d, (self.W // 2, ny), v.note, f, self.t["muted"],
                       reveal=(t - 0.8) / 0.6, anchor="mt")
         # scene fade in (motion) to soften cuts
         if self.style == "motion" and t < 0.25 and not (self.editorial and index == HOOK_INDEX):
@@ -333,6 +342,17 @@ class Renderer:
 
     # ---------- visual kinds ----------
 
+    def _story(self, img, d, v, t, p, idx):
+        """A full-screen cartoon scene: stick-figure people acting the line out in a place."""
+        spec = getattr(v, "story", None)
+        if not spec or not getattr(spec, "cast", None):
+            return self._title(img, d, v, t, p, idx)
+        if self.stage is None:
+            from .story import StoryStage
+            self.stage = StoryStage(self.W, self.H, self.t, people=self.anim.get("people", "stick"),
+                                    banner=bool(self.anim.get("story_banner", False)))
+        img.paste(self.stage.frame(spec, v.headline or "", t, self.dur, idx, cue=self.cue))
+
     def _title(self, img, d, v, t, p, idx):
         text = v.headline or ""
         hook = self.editorial and idx == HOOK_INDEX
@@ -367,6 +387,14 @@ class Renderer:
         f = fit_font(d, self.t, v.value + "0", int(self.W * 0.85), 1, int(300 * self.s))
         cy = (y + self.bottom) // 2 - int(40 * self.s)
         band = getattr(v, "band", "")
+        if self.cast is not None:  # a glowing outlined card behind the number (reference style)
+            from .cartoon import glow_card
+            k_card = ease((t - 0.1) / 0.4)
+            nw = d.textlength(v.value, font=f)
+            glow_card(img, (self.W / 2 - nw / 2 - 70 * self.s, cy - f.size * 0.72, self.W / 2 + nw / 2 + 70 * self.s,
+                            cy + f.size * 0.62), self._band_colour(band) if band else self.t["accent"], k_card, self.s,
+                      light=self.t.get("surface") == "light")
+            d = ImageDraw.Draw(img)
         self.text(img, d, (self.W // 2, cy), shown, f, self._band_colour(band) if band else self.t["accent"],
                   reveal=(t - 0.2) / 0.4, anchor="mm")
         if band:  # word label pill under the number (rule: colour always with a word)
@@ -891,6 +919,10 @@ class Renderer:
                     self.text(img, d, (tx, cy + (len(cl) + j) * fb.size * 1.15), line, fb, self.t["ink"],
                               reveal=(ti - 0.6) / 0.4, anchor="lm")
 
+def v_kind(scene) -> str:
+    return getattr(getattr(scene, "visual", None), "kind", "")
+
+
 def _fade(a, b, k):
     return tuple(int(x + (y - x) * k) for x, y in zip(a, b))
 
@@ -917,13 +949,15 @@ def _point_at(pts, progress):
 def render_scenes(scenes: list[Scene], spans: list[float], out: Path, style: str,
                   width: int, height: int, watermark: str = "", look: dict | None = None,
                   editorial: bool = False, index: int | None = None, animation: dict | None = None,
-                  channel: str = "finance") -> dict[int, set[float]]:
+                  channel: str = "finance", progress: tuple[int, int] | None = None) -> dict[int, set[float]]:
     """Render all scenes into one silent MP4 (no captions, no audio). look: looks.theme() result.
     editorial: the design system (type scale, one-at-a-time reveals) with a new framing every few
     seconds; index: the scene number for a single scene (HOOK_INDEX shows it in full on frame one).
     Returns the times new things appear, per scene index (for click cues)."""
     r = Renderer(style, width, height, watermark=watermark, look=look, editorial=editorial,
                  animation=animation, channel=channel)
+    if progress and index is not None:
+        r.progress[index] = progress
     proc = subprocess.Popen(
         ["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24",
          "-s", f"{width}x{height}", "-r", str(FPS), "-i", "-",

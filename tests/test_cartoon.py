@@ -37,3 +37,24 @@ def test_animated_frames_render_for_both_channels():
         c = cartoon.Cast(540, 960, look, ch)
         img = r.bg.copy()
         c.end_wave(img, 0.5)
+
+
+def test_story_scenes_render_in_both_formats():
+    from aisocial.storyspec import StorySpec
+    spec = StorySpec.model_validate({"setting": "street", "cast": [
+        {"look": "man_casual", "action": "walk_in", "say": "I'd buy at $45"},
+        {"look": "woman_suit", "action": "talk"}], "props": ["money_stack", "chart_up"]})
+    for look in (theme("blueprint grid", "navy and gold"), theme("clinical ECG", "health teal")):
+        for W, H in ((540, 960), (960, 540)):
+            r = Renderer("motion", W, H, look=look, editorial=True, animation={"enabled": True, "guide": False})
+            sc = _scene("story", story=spec)
+            for t in (0.0, 1.0, 3.0):
+                assert r.frame(sc, t, 4.0, 1).size == (W, H)
+
+
+def test_story_package_sample_validates():
+    from pathlib import Path
+
+    from aisocial.package import VideoPackage
+    pkg = VideoPackage.model_validate_json(Path("samples/options-story-demo.json").read_text())
+    assert any(s.visual.kind == "story" for s in pkg.scenes)

@@ -220,6 +220,16 @@ SCENE VISUAL KINDS (pick one per scene)
              items = the emergency numbers line(s)
   bars / line_chart  only with fact-bank numbers
   footage    stock clip (set footage_query); on_screen_text is shown over it
+  story      a full-screen 2D cartoon scene that ACTS THE LINE OUT, like an animated
+             explainer: stick-figure people in a place, doing something, with big props.
+             Fill visual.story: setting (street, city, office, home, kitchen, gym, bedroom, clinic, bank, park, trading_desk, stage), cast = 1-2 people
+             (look: man_casual, woman_casual, older_man, older_woman, man_workout, woman_workout (never doctor looks); action: idle, talk, point, wave, shrug, cheer, think, sad, worried,
+             surprised, walk_in, typing, count_money, lift, eat, run, sleepy; say = an optional
+             speech bubble, max 6 words), props = 0-2 of: heart, apple, salad, dumbbell, water, scale, bp_monitor, coffee, shoe, clipboard, moon, clock, calendar, phone, warning, lightbulb, trophy.
+             The same look in the same slot is the same person across scenes, so keep one
+             main character and follow them through a small story. headline is not shown.
+  In Shorts, make about half the scenes story scenes (a person living the habit or the
+  problem), and keep numbers on stat/range cards. Story scenes replace most footage.
 
 OUTPUT FORMAT
 Return one JSON object only (no text before or after, no code fences) that matches the JSON

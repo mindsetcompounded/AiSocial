@@ -471,6 +471,7 @@ def render_short(pkg: VideoPackage, clip_idx: int, look: dict, cfg: dict, out_di
     gap = float(sc_cfg["scene_gap"])
     hook = voice_part(clip.hook_line, work / "p_hook", vcfg, offline)
     idxs = list(range(clip.first_scene, clip.last_scene + 1))
+    r.progress = {i: (j + 1, len(idxs)) for j, i in enumerate(idxs)}  # "2 / 4" pill (2D style)
     if parts is not None and offline:
         scene_parts = [parts[i] for i in idxs]
     else:
@@ -500,8 +501,11 @@ def render_short(pkg: VideoPackage, clip_idx: int, look: dict, cfg: dict, out_di
 
     def end_frame(t, d):
         img = cards.short_end(t, d, pkg.titles.title)
-        if end_cast:
+        if end_cast and anim.get('guide', True):
             end_cast.end_wave(img, t)
+        elif anim:
+            from .story import end_wave
+            end_wave(img, th, t)
         return img
     segs.append(Segment(end_secs, end_frame, camera="beats", transition="morph"))
     audio_parts.append((bridge.audio, end_secs))

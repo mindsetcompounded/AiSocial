@@ -125,6 +125,7 @@ class Cast:
             self.char_h = int(H * 0.2)
             self.char_x = int(W * 0.07)
             self.prop_x = int(W * 0.93)
+        self._bokeh = None
         rng = random.Random(seed)
         self.floaters = [(rng.random(), rng.random(), rng.uniform(10, 26), rng.uniform(0.01, 0.03),
                           rng.choice(["circle", "tri", "plus", "ring"]), rng.uniform(0, 6.28)) for _ in range(9)]
@@ -132,40 +133,26 @@ class Cast:
     # ----- public -----
 
     def background_shapes(self, img: Image.Image, t: float) -> None:
-        """Soft geometric shapes drifting behind the visual."""
-        layer = Image.new("RGBA", img.size, (0, 0, 0, 0))
-        d = ImageDraw.Draw(layer)
-        for fx, fy, r, sp, kind, ph in self.floaters:
-            x = (fx * self.W + math.sin(t * 0.6 + ph) * 30 * self.s)
-            y = ((fy - t * sp) % 1.0) * self.H
-            r *= self.s
-            a = int(50 + 30 * math.sin(t * 1.3 + ph))
-            col = (self.t["accent"] if kind in ("circle", "ring") else self.t.get("accent2", self.t["ink"])) + (a,)
-            rot = t * 0.8 + ph
-            if kind == "circle":
-                d.ellipse([x - r, y - r, x + r, y + r], fill=col)
-            elif kind == "ring":
-                d.ellipse([x - r, y - r, x + r, y + r], outline=col, width=max(2, int(4 * self.s)))
-            elif kind == "tri":
-                pts = [(x + r * math.cos(rot + k * 2.094), y + r * math.sin(rot + k * 2.094)) for k in range(3)]
-                d.polygon(pts, fill=col)
-            else:
-                w = max(2, int(5 * self.s))
-                for k in (0, 1):
-                    a2 = rot + k * math.pi / 2
-                    d.line([(x - r * math.cos(a2), y - r * math.sin(a2)), (x + r * math.cos(a2), y + r * math.sin(a2))],
-                           fill=col, width=w)
-        img.paste(layer, (0, 0), layer)
+        """Soft out-of-focus lights (bokeh) drifting slowly behind the visual."""
+        if self._bokeh is None:
+            self._bokeh = _bokeh_layer(self.W, self.H, self.t)
+        bw, bh = self._bokeh.size
+        dx = int((bw - self.W) / 2 + math.sin(t * 0.25) * (bw - self.W) / 2)
+        dy = int((bh - self.H) / 2 + math.cos(t * 0.2) * (bh - self.H) / 2)
+        crop = self._bokeh.crop((dx, dy, dx + self.W, dy + self.H))
+        img.paste(crop, (0, 0), crop)
 
     def draw(self, img: Image.Image, kind: str, text: str, t: float, dur: float, idx: int,
              cues: list[float] | None = None, first: bool = False, hook: bool = False,
-             compact: bool = False, _prop: bool = True) -> None:
+             compact: bool = False, _prop: bool = True, guide: bool = True) -> None:
         """Guide + prop + bursts for one frame of a scene. t: seconds into the scene.
         compact: a busy visual needs more height, so the guide and prop are drawn smaller."""
         if compact and self.portrait:  # smaller, at the right edge, no prop: the visual and its footnote need the room
             full, fx = self.char_h, self.char_x
             self.char_h, self.char_x = int(full * 0.68), int(self.W * 0.9)
             try:
+                if not guide:
+                    return None
                 return self.draw(img, kind, text, t, dur, idx, cues, first, hook, False, _prop=False)
             finally:
                 self.char_h, self.char_x = full, fx
@@ -188,8 +175,9 @@ class Cast:
         squash = 1 + 0.08 * math.cos(t * math.pi * 2.5) * (1 if hop == 0 and jump == 0 else 0)
         if since < 0.12:
             squash = 0.9
-        self._shadow(img, x, hop + bounce + jump)
-        self._guide(img, x, y, pose, t, squash, react, hook)
+        if guide:
+            self._shadow(img, x, hop + bounce + jump)
+            self._guide(img, x, y, pose, t, squash, react, hook)
         if _prop:
             self._prop(img, pick_prop(text, self.channel, idx), t, since)
         if _prop and since < 0.7:
@@ -527,6 +515,78 @@ class Cast:
                    (x + w * math.cos(ang) + h * math.sin(ang), y + w * math.sin(ang) - h * math.cos(ang))]
             d.polygon(pts, fill=cols[i % 3] + (a,))
         img.paste(layer, (0, 0), layer)
+
+
+def _bokeh_layer(W: int, H: int, th: dict) -> Image.Image:
+    from PIL import ImageFilter
+    light = th.get("surface") == "light"
+    pad = int(W * 0.06)
+    small = 6
+    w, h = (W + 2 * pad) // small, (H + 2 * pad) // small
+    layer = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    d = ImageDraw.Draw(layer)
+    rng = random.Random(17)
+    cols = [th["accent"], th.get("accent2", th["ink"]), (255, 214, 150)]
+    for i in range(16):
+        x, y = rng.uniform(0, w), rng.uniform(0, h * 0.9)
+        r = rng.uniform(30, 110) * W / 1080 / small
+        a = int(rng.uniform(18, 46) * (0.7 if light else 1))
+        d.ellipse([x - r, y - r, x + r, y + r], fill=cols[i % 3] + (a,))
+    layer = layer.filter(ImageFilter.GaussianBlur(3)).resize((W + 2 * pad, H + 2 * pad), Image.BILINEAR)
+    return layer
+
+
+def glow_card(img: Image.Image, box, color, k: float, s: float, light: bool = False) -> None:
+    """A rounded, outlined card with a soft glow (the reference's stat card)."""
+    from PIL import ImageFilter
+    if k <= 0.02:
+        return
+    x0, y0, x1, y1 = box
+    cx, cy = (x0 + x1) / 2, (y0 + y1) / 2
+    w, h = (x1 - x0) * (0.85 + 0.15 * k), (y1 - y0) * (0.85 + 0.15 * k)
+    x0, y0, x1, y1 = cx - w / 2, cy - h / 2, cx + w / 2, cy + h / 2
+    pad = int(60 * s)
+    W, H = img.size
+    gl = Image.new("RGBA", (W // 4, H // 4), (0, 0, 0, 0))
+    ImageDraw.Draw(gl).rounded_rectangle([x0 / 4, y0 / 4, x1 / 4, y1 / 4], radius=int(36 * s / 4),
+                                         outline=color + (int(170 * k),), width=max(2, int(14 * s / 4)))
+    gl = gl.filter(ImageFilter.GaussianBlur(max(2, pad / 8))).resize((W, H), Image.BILINEAR)
+    img.paste(gl, (0, 0), gl)
+    layer = Image.new("RGBA", img.size, (0, 0, 0, 0))
+    d = ImageDraw.Draw(layer)
+    fill = (255, 255, 255, int(170 * k)) if light else (6, 12, 26, int(170 * k))
+    d.rounded_rectangle([x0, y0, x1, y1], radius=int(36 * s), fill=fill, outline=color + (int(255 * k),),
+                        width=max(3, int(7 * s)))
+    img.paste(layer, (0, 0), layer)
+
+
+def progress_pill(img: Image.Image, n: int, of: int, th: dict, s: float, y: int, t: float) -> None:
+    """'2 / 6' with dots, in a rounded pill near the top (the reference's progress counter)."""
+    if of < 2:
+        return
+    d0 = ImageDraw.Draw(img)
+    f = _font(int(40 * s))
+    label = f"{n} / {of}"
+    tw = d0.textlength(label, font=f)
+    dot, gap = 12 * s, 16 * s
+    w = tw + 40 * s + of * (dot + gap) + 30 * s
+    h = 64 * s
+    x0 = img.size[0] / 2 - w / 2
+    layer = Image.new("RGBA", img.size, (0, 0, 0, 0))
+    d = ImageDraw.Draw(layer)
+    light = th.get("surface") == "light"
+    d.rounded_rectangle([x0, y - h / 2, x0 + w, y + h / 2], radius=int(h / 2),
+                        fill=(255, 255, 255, 150) if light else (0, 0, 0, 110),
+                        outline=th["muted"] + (200,), width=max(2, int(3 * s)))
+    d.text((x0 + 30 * s, y), label, font=f, fill=th["ink"] + (255,), anchor="lm")
+    x = x0 + 30 * s + tw + 26 * s
+    pop = back(t / 0.4)
+    for i in range(of):
+        r = dot / 2 * (1 + 0.5 * max(0, pop - 1) * 4 if i == n - 1 else 1)
+        on = i == n - 1
+        d.ellipse([x - r, y - r, x + r, y + r], fill=(th["accent"] if on else th["muted"]) + (255 if on else 150,))
+        x += dot + gap
+    img.paste(layer, (0, 0), layer)
 
 
 _fonts: dict = {}

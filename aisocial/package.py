@@ -177,7 +177,8 @@ class KeyNumbers(BaseModel):
 class Clip(BaseModel):
     first_scene: int = Field(description="0-based index of the first scene in the clip.")
     last_scene: int
-    hook_line: str = Field(description="Spoken in the first 2 seconds of the Short.")
+    hook_line: str = Field(description="Spoken in the first 2 seconds of the Short and used as its title: "
+                                         "a catchy, true payoff line about this clip. Never a caveat.")
 
 
 class CallToAction(BaseModel):
@@ -213,10 +214,11 @@ class VideoPackage(BaseModel):
     thumbnail: Thumbnail
     numbers_used: list[NumberUsed]
     earnings_checks: list[EarningsCheck]
-    opening_line: str = Field(description="First spoken line. The hook, under 2 seconds to grab.")
+    opening_line: str = Field(description="First spoken line, on screen from frame one: the payoff or a "
+                                            "catchy line, under 2 seconds. Never a caveat.")
     scenes: list[Scene]
     key_numbers: KeyNumbers
-    clips: list[Clip] = Field(description="2-3 Shorts clips, each 30-60 seconds of narration.")
+    clips: list[Clip] = Field(description="3 Shorts clips, each 20-35 seconds (clip_words in the run input).")
     call_to_action: CallToAction
     outro_line: str = Field(description="Last spoken line after the call to action.")
     publishing: Publishing

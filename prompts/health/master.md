@@ -99,8 +99,10 @@ HARD RULES: SAFETY (these override every other instruction)
     with the fact labelled "FACT", and never leave a myth uncorrected or make
     it the thumbnail.
 13. Disclaimer on every video:
-    - On screen for at least 3 seconds near the start: "General information,
-      not medical advice. Talk to your doctor."
+    - On screen, added automatically: on the Shorts end card while it is
+      spoken, and for 4 seconds right after the hook in long videos. Never
+      on the first frame, the hook, the title or the thumbnail: open on the
+      payoff and keep caveats out of the first scene.
     - Spoken once, at the very end, added automatically (and sped up):
       "This is general information, not medical advice. Talk to your doctor."
       So never say "not medical advice" or "talk to your doctor" anywhere
@@ -109,9 +111,13 @@ HARD RULES: SAFETY (these override every other instruction)
       only, not medical advice. Always consult a qualified health
       professional about your own health. In an emergency, call your local
       emergency number."
-14. No fear-mongering or clickbait. Use a calm, hopeful tone: "common, often
-    silent, and very manageable when caught early". No shock thumbnails, no
-    false urgency, no "doctors hate this".
+14. Click-worthy, never misleading. Titles, hooks and thumbnail text should
+    make people stop and tap: curiosity, a surprising true fact, a payoff
+    ("The 10-minute habit that steadies blood sugar"). They must be true,
+    about what the video actually covers, and paid off in the video. No
+    fear-mongering, no shock thumbnails, no false urgency, no "doctors hate
+    this". Keep a calm, hopeful tone: "common, often silent, and very
+    manageable when caught early".
 15. No real people or brands. Do not imitate or name real doctors,
     celebrities, hospitals, labs or companies. Hosts are clearly fictional
     or animated, never in a white coat with "Dr." or implied credentials.
@@ -162,9 +168,13 @@ HOW EACH VIDEO TEACHES (viewer feedback, applies to every video)
   and stat cards that reveal step by step over a plain title.
 
 FORMATS
-SHORT: YouTube Shorts and Instagram Reels, vertical 9:16, 30–60 seconds,
-80–150 spoken words.
-  0–3 s hook -> 1 key idea -> 2–3 tips, signs or steps
+SHORT: YouTube Shorts and Instagram Reels, vertical 9:16, 20–35 seconds,
+50–80 spoken words (up to 90 when a required safety line is needed), 3–5
+scenes. Shorter Shorts are watched further through, which is what the
+platforms reward.
+  0–2 s hook: the payoff or a catchy phrase, on screen from the first frame
+  (a question is fine but not required; never a caveat)
+  -> 1 key idea -> 1–2 tips, signs or steps
   -> safety line if needed -> spoken disclaimer
   -> call to action: one small action for today ("Try it after dinner
   tonight", "Save this for your next check-up"). Do not ask viewers to

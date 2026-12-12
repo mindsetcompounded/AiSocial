@@ -338,3 +338,29 @@ def test_banner_is_2560x1440(tmp_path):
     from aisocial.banner import render_banner
     out = render_banner(tmp_path / "b.png")
     assert Image.open(out).size == (2560, 1440)
+
+
+def test_caveats_stay_out_of_the_first_seconds():
+    """Retention (2026-12-12): no disclaimer-style wording in hooks, the opening or a Short's first scene."""
+    p = pkg()
+    assert rules.caveat_problems(p) == []
+    first = p.clips[0].first_scene
+    p.scenes[first].visual.note = "A comparison tool only. Annualized, not a forecast."
+    p.clips[1].hook_line = "Educational only: rolling explained"
+    probs = rules.caveat_problems(p)
+    assert any("comparison tool" in x for x in probs) and any("Educational only" in x for x in probs)
+    p.scenes[first].visual.note = "Example numbers"   # the required label is fine
+    p.clips[1].hook_line = "Your put is losing. Here are four ways out."
+    assert rules.caveat_problems(p) == []
+
+
+def test_shorts_are_20_to_35_seconds():
+    from aisocial.config import load_config
+    cfg = load_config()
+    lo, hi = longform.short_word_range(cfg)
+    assert 45 <= lo <= 55 and 85 <= hi <= 100
+    assert longform.clips_range(cfg) == (3, 3)
+    long_clip = pkg().model_copy(deep=True)
+    long_clip.clips[0].last_scene = 7
+    problems, _ = rules.check_package(long_clip, _plan(clip_words=(lo, hi)))
+    assert any("20-35 second Short" in x for x in problems)

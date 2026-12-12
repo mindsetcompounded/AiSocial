@@ -1,6 +1,6 @@
 # Options channel director
 
-Daily finance runs now make **one long 16:9 video for the day's slot plus 2-3 Shorts** about
+Daily finance runs now make **one long 16:9 video for the day's slot plus 3 Shorts of 20-35 seconds** about
 selling options (cash-secured puts, covered calls, the Wheel) and LEAPs. Claude writes a
 14-section video package; the code enforces the rules it shouldn't be trusted with, recalculates
 the numbers, and draws the video locally.
@@ -37,16 +37,19 @@ Manual run: Actions > Daily videos > Run workflow, category `finance`, and optio
 - **Numbers**: breakeven, yield, annualized return, capital required and max loss are recalculated
   from the trade inputs and drawn on the key numbers card. PMCC short strike is checked against
   LEAP strike + debit. DTE ranges (0-25, 10-18 months) are checked.
-- **Length and structure**: word count for the target length, at least 4 chapters, 2-3 clips of
-  30-60 seconds, 8-12 hashtags, title under 60 characters with the search phrase in the first 40.
+- **Length and structure**: word count for the target length, at least 4 chapters, 3 clips of
+  20-35 seconds (`shorts.target_seconds`, `shorts.clips_per_video`), no caveat or disclaimer wording
+  in the opening, hooks, title, thumbnail or first scenes, 8-12 hashtags, title under 60 characters with the search phrase in the first 40.
 
 If a package breaks a rule, Claude gets the list once and must fix it; if it still fails, no video
 is made that run.
 
 ## Brand constants (fixed in code)
 
-Watermark at the top, 2-second intro sting, disclaimer card at the start, lower-third chapter
-titles, end screen with "watch next" and "subscribe" slots plus the disclaimer, same narrator voice.
+Watermark at the top, a cold open (the opening line and first scene from frame one), then the
+2-second intro sting, lower-third chapter titles, end screen with "watch next" and "subscribe" slots
+plus the disclaimer, same narrator voice. The disclaimer is also in every description. Shorts open
+on the hook card and show the disclaimer on the end card (retention tweaks, 2026-12-12).
 
 ## Private settings (required)
 

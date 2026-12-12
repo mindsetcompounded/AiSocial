@@ -138,6 +138,7 @@ class Renderer:
         self.cast = None
         self.anim = animation or {}
         self.progress: dict[int, tuple[int, int]] = {}  # scene index -> (n, of) for the progress pill
+        self.no_fade: set[int] = {HOOK_INDEX}  # scenes shown from frame one (hook card, a long video's cold open)
         self.stage = None  # story scenes (aisocial/story.py), made on first use
         if animation:
             from .cartoon import Cast
@@ -287,7 +288,7 @@ class Renderer:
             self.text(img, d, (self.W // 2, ny), v.note, f, self.t["muted"],
                       reveal=(t - 0.8) / 0.6, anchor="mt")
         # scene fade in (motion) to soften cuts
-        if self.style == "motion" and t < 0.25 and not (self.editorial and index == HOOK_INDEX):
+        if self.style == "motion" and t < 0.25 and not (self.editorial and index in self.no_fade):
             img = Image.blend(Image.new("RGB", img.size, self.t["bg_top"]), img, ease(t / 0.25))
         return img
 

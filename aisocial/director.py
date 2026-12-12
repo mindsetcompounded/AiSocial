@@ -44,6 +44,8 @@ class Plan:
     earnings: dict | None = None
     analytics: dict | None = None
     idea: str | None = None
+    clip_words: tuple[int, int] = (49, 93)   # hook + scenes of one Short (20-35 s at Shorts pace)
+    clips: tuple[int, int] = (3, 3)          # Shorts cut from the long video
     notes: list[str] = field(default_factory=list)   # for the reviewer (data gaps etc.)
 
 
@@ -109,6 +111,8 @@ def make_plan(settings: dict | None = None, when: dt.datetime | None = None, run
     plan = Plan(today=today, now=now, run=run, pillar=pillar, playlist=rules.PILLAR_PLAYLIST[pillar],
                 minutes=int(minutes), wpm=words_per_minute(cfg), log=vlog, look=look, formats=rules.allowed_formats(pillar, vlog, settings),
                 hooks=rules.allowed_hooks(vlog), tickers=[], has_live_data=False, idea=idea)
+    from .longform import clips_range, short_word_range
+    plan.clip_words, plan.clips = short_word_range(cfg), clips_range(cfg)
     plan.market = {**rules.market_week(today), "macro_events": macro_events(today)}
     if not live and not offline:
         # No live data: universe + rotation only; numbers must be example or historical.
@@ -177,7 +181,7 @@ def user_message(plan: Plan) -> str:
     data = {
         "run": {"now": plan.now.strftime("%A %Y-%m-%d %H:%M CT"), "slot": plan.pillar, "playlist": plan.playlist,
                 "target_minutes": plan.minutes, "target_words": plan.minutes * plan.wpm,
-                "clip_words": [plan.wpm // 2, plan.wpm], "live_data": plan.has_live_data},
+                "clip_words": list(plan.clip_words), "clips": list(plan.clips), "live_data": plan.has_live_data},
         "log": [slim(e) for e in plan.log[-10:]],
         "look": plan.look,
         "allowed": {"formats": plan.formats, "hook_types": plan.hooks, "tickers": plan.tickers},

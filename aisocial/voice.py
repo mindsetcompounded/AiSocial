@@ -60,6 +60,19 @@ def ensure_kokoro(model_dir: Path) -> tuple[Path, Path]:
 _kokoro_instance = None
 
 
+def kokoro_style(kokoro, spec: str):
+    """A voice name ("am_fenrir"), or a mix of voices with weights ("am_fenrir:0.6+bm_fable:0.4"),
+    which blends their styles into one voice."""
+    if ":" not in spec and "+" not in spec:
+        return spec
+    parts = []
+    for item in spec.split("+"):
+        name, _, w = item.strip().partition(":")
+        parts.append((name.strip(), float(w or 1)))
+    total = sum(w for _, w in parts)
+    return sum(kokoro.get_voice_style(n) * (w / total) for n, w in parts)
+
+
 def _kokoro(text: str, out_path: Path, vcfg: dict[str, Any]) -> list[Word]:
     """Kokoro: free, local, good quality. No word timings from the model, so we
     synthesize sentence by sentence and spread each sentence's words over its
@@ -76,14 +89,15 @@ def _kokoro(text: str, out_path: Path, vcfg: dict[str, Any]) -> list[Word]:
     if _kokoro_instance is None:
         model, voices = ensure_kokoro(ROOT / vcfg.get("kokoro_model_dir", "models"))
         _kokoro_instance = Kokoro(str(model), str(voices))
-    voice_name = vcfg.get("kokoro_voice", "am_michael")
+    voice_name = kokoro_style(_kokoro_instance, vcfg.get("kokoro_voice", "am_michael"))
+    lang = vcfg.get("kokoro_lang", "en-us")  # en-gb = British pronunciation
     speed = float(vcfg.get("kokoro_speed", 0.95))
     sentences = [s for s in re.split(r"(?<=[.!?])\s+", text.strip()) if s]
     pause = float(vcfg.get("sentence_pause", 0.28))
     trim = bool(vcfg.get("trim_silence", False))  # cut the model's own lead-in/tail silence
     chunks, words, cursor, sr = [], [], 0.0, 24000
     for sent in sentences:
-        audio, sr = _kokoro_instance.create(sent, voice=voice_name, speed=speed, lang="en-us")
+        audio, sr = _kokoro_instance.create(sent, voice=voice_name, speed=speed, lang=lang)
         audio = np.asarray(audio, dtype=np.float32)
         loud = np.where(np.abs(audio) > 0.02)[0]
         a, b = (loud[0], loud[-1]) if len(loud) else (0, len(audio))

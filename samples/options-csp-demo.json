@@ -50,7 +50,8 @@
   "key_numbers": {"strategy": "csp", "ticker": "QQQ", "underlying_price": 500, "strike": 480, "expiry": "", "dte": 21, "delta": 0.2,
     "premium": 3.2, "long_strike": 0, "long_premium": 0, "win_rate_pct": 0, "total_return_pct": 0, "buy_hold_return_pct": 0, "max_drawdown_pct": 0, "numbers_kind": "example"},
   "clips": [
-    {"first_scene": 3, "last_scene": 5, "hook_line": "Your short put is in the money. Here are your four moves."},
+    {"first_scene": 1, "last_scene": 2, "hook_line": "The safe-looking put that turned on you in ten days."},
+    {"first_scene": 3, "last_scene": 4, "hook_line": "Your short put is in the money. Here are your four moves."},
     {"first_scene": 6, "last_scene": 7, "hook_line": "Getting assigned on a put isn't always bad."}],
   "call_to_action": {"line": "If this helped, the full wheel walkthrough is next.", "comment_question": "Which of the four do you reach for first?"},
   "outro_line": "Trade small, and decide before the market decides for you.",

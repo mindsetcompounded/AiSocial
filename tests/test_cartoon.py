@@ -58,3 +58,14 @@ def test_story_package_sample_validates():
     from aisocial.package import VideoPackage
     pkg = VideoPackage.model_validate_json(Path("samples/options-story-demo.json").read_text())
     assert any(s.visual.kind == "story" for s in pkg.scenes)
+
+
+def test_health_checks_read_speech_bubbles():
+    from aisocial import health
+    from aisocial.storyspec import StorySpec
+    row = next(r for r in health.load_calendar() if r.format == "SHORT")
+    s = health.sample_script(row)
+    sc = s.scenes[0].model_copy(update={"visual": health.HVisual(kind="story", story=StorySpec.model_validate(
+        {"setting": "street", "cast": [{"look": "older_man", "action": "talk", "say": "Only 9876 steps"}]}))})
+    s = s.model_copy(update={"scenes": [sc] + s.scenes[1:]})
+    assert any("9876" in p for p in health.check_script(s, row))

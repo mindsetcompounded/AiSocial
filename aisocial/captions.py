@@ -77,8 +77,20 @@ Style: Default,{c.get('font', 'Arial')},{c.get('font_size', 18)},{c.get('primary
 [Events]
 Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
 """
-    events = [
-        f"Dialogue: 0,{_ass_time(s)},{_ass_time(e)},Default,,0,0,0,,{t.upper() if upper else t}"
-        for s, e, t in chunks
-    ]
+    hl = c.get("highlight_colour")  # e.g. "&H0046B9E8" (gold): the word being spoken lights up
+    events = []
+    for s, e, t in chunks:
+        text = t.upper() if upper else t
+        words = text.split()
+        if not hl or len(words) < 2:
+            events.append(f"Dialogue: 0,{_ass_time(s)},{_ass_time(e)},Default,,0,0,0,,{text}")
+            continue
+        # word timings aren't kept per chunk: share the chunk's time by word length
+        weights = [len(w) + 2 for w in words]
+        total, t0 = sum(weights), s
+        for i, wgt in enumerate(weights):
+            t1 = e if i == len(words) - 1 else t0 + (e - s) * wgt / total
+            line = " ".join(("{\\c" + hl + "&}" + w + "{\\r}") if j == i else w for j, w in enumerate(words))
+            events.append(f"Dialogue: 0,{_ass_time(t0)},{_ass_time(t1)},Default,,0,0,0,,{line}")
+            t0 = t1
     path.write_text(header + "\n".join(events) + "\n", encoding="utf-8")

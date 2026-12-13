@@ -119,10 +119,32 @@ voice:
 # figures in dusk streets, skylines and rooms (aisocial/story.py); the writer picks them per scene.
 animation:
   enabled: true
+  # Andy 2026-12-13: options sellers expect a professional look, not a cartoon. pro = glass panels
+  # with depth, extruded 3D bars, light sweeps, real photo scenes with a caption bar instead of stick
+  # figures, no mascot/props/confetti, and the trade ticket (the example's numbers pinned top-right).
+  # cartoon = the 2D stick-figure style (Health Compounded keeps it). See docs/animation.md.
+  style: pro
   formats: [short]                # add long to use it in 16:9 videos too
   people: stick                   # stick (Andy's reference) | flat (rounder cartoon people)
   guide: false                    # true = the round mascot on the number scenes too
   story_banner: false             # true = a headline banner on story scenes (the reference has none)
+
+# Topic photos (Andy 2026-12-13): real photos of what the narrator is talking about, switching about
+# every 2.5 seconds with a slow zoom, behind the graphics and captions, tinted with the channel's
+# colours so text stays readable. Free-licence sources only: Pexels (PEXELS_API_KEY), Pixabay (optional
+# PIXABAY_API_KEY), Wikimedia Commons (public domain / CC0 / CC BY / CC BY-SA, credited in the
+# description). Never random search-engine images. Health Compounded inherits this. See docs/photos.md.
+photos:
+  enabled: true
+  formats: [short, long]
+  providers: [pexels, pixabay]   # tried in order; a source without its key is skipped. Add wikimedia
+                                  # to fill gaps from Commons (tested 2026-12-13: often off-topic)
+  seconds_per_photo: 2.5
+  max_per_scene: 3
+  story_scenes: false             # true = photos behind the stick-figure story scenes too
+  tint: 0.58                      # navy over the photo on dark looks (higher = calmer, more readable)
+  tint_light: 0.74                # mint over the photo on light looks (Health)
+  fallback_query: "stock market trading screen"   # when a scene gives nothing better to search
 
 shorts:
   # Retention tweaks (Andy 2026-12-12, after week 1: Shorts 6-12 views, best one 52.5% viewed).

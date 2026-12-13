@@ -392,6 +392,16 @@ class LongResult:
     srt: Path
 
 
+def _set_tickets(r: Renderer, pkg: VideoPackage, idxs: list[int], max_rows: int) -> None:
+    """The trade ticket per scene (aisocial/pro.py): the example's numbers so far, pinned top-right."""
+    from .pro import tickets
+    prev = None
+    for i, (rows, new) in zip(idxs, tickets([getattr(pkg.scenes[i], "ticket", []) for i in idxs], max_rows)):
+        if rows:
+            r.tickets[i] = (rows, new, not prev)
+        prev = rows
+
+
 def render_long(pkg: VideoPackage, look: dict, cfg: dict, out_dir: Path, offline: bool = False,
                 log=print) -> LongResult:
     W, H = 1920, 1080
@@ -401,7 +411,9 @@ def render_long(pkg: VideoPackage, look: dict, cfg: dict, out_dir: Path, offline
     watermark = ch.get("watermark", "MINDSET COMPOUNDED")
     cards = BrandCards(W, H, watermark, ch.get("tagline", ""))
     th = look_theme(look["theme"], look["palette"])
-    r = Renderer("motion", W, H, watermark=watermark, look=th, editorial=True)
+    from . import pro
+    r = Renderer("motion", W, H, watermark=watermark, look=th, editorial=True, pro=pro.enabled(cfg))
+    _set_tickets(r, pkg, list(range(len(pkg.scenes))), max_rows=5)
     r.no_fade.add(0)  # cold open: the first scene is on screen from frame one
 
     log("   voicing narration...")
@@ -450,6 +462,9 @@ def render_long(pkg: VideoPackage, look: dict, cfg: dict, out_dir: Path, offline
     if not chapters or chapters[0][0] > 0:
         chapters.insert(0, (0.0, "Intro"))
 
+    from . import photos
+    photos.attach(r, [(i, sc, secs) for i, (sc, secs) in enumerate(zip(pkg.scenes, scene_secs))],
+                  cfg, "long", out_dir, offline=offline, log=log)
     segs = []
     for i, (scene, secs) in enumerate(zip(pkg.scenes, scene_secs)):
         segs.append(Segment(secs, (lambda sc, idx: (lambda t, d: r.frame(sc, t, d, idx)))(scene, i),
@@ -478,7 +493,7 @@ def render_long(pkg: VideoPackage, look: dict, cfg: dict, out_dir: Path, offline
 
 
 def render_short(pkg: VideoPackage, clip_idx: int, look: dict, cfg: dict, out_dir: Path,
-                 parts: list[Part] | None = None, offline: bool = False) -> Path:
+                 parts: list[Part] | None = None, offline: bool = False, log=print) -> Path:
     """One Short (9:16). Re-voiced at Shorts pace with the dead air cut (`parts` from the long video
     is only used offline), the hook on screen from frame one, scenes that change every few seconds,
     and the voice running to the end over the "full breakdown" card. No silent ending."""
@@ -495,11 +510,17 @@ def render_short(pkg: VideoPackage, clip_idx: int, look: dict, cfg: dict, out_di
     from .cartoon import Cast, settings as anim_settings
     anim = anim_settings(cfg, "short")
     channel = "health" if cfg.get("_channel_key") == "health" else "finance"
-    r = Renderer("motion", W, H, watermark=watermark, look=th, editorial=True, animation=anim, channel=channel)
+    from . import pro
+    is_pro = pro.enabled(cfg)
+    if is_pro:  # professional look: no cartoon cast, confetti or stick figures (Andy 2026-12-13)
+        anim = None
+    r = Renderer("motion", W, H, watermark=watermark, look=th, editorial=True, animation=anim, channel=channel,
+                 pro=is_pro)
     gap = float(sc_cfg["scene_gap"])
     hook = voice_part(clip.hook_line, work / "p_hook", vcfg, offline)
     idxs = list(range(clip.first_scene, clip.last_scene + 1))
     r.progress = {i: (j + 1, len(idxs)) for j, i in enumerate(idxs)}  # "2 / 4" pill (2D style)
+    _set_tickets(r, pkg, idxs, max_rows=4)
     if parts is not None and offline:
         scene_parts = [parts[i] for i in idxs]
     else:
@@ -524,6 +545,13 @@ def render_short(pkg: VideoPackage, clip_idx: int, look: dict, cfg: dict, out_di
         audio_parts.append((p.audio, secs))
         words += [voice.Word(w.text, cursor + w.start, cursor + w.end) for w in p.words]
         cursor += secs
+    # Topic photos behind the hook and each scene (the hook borrows the first scene's search)
+    from . import photos
+    first = pkg.scenes[idxs[0]]
+    hook_like = first.model_copy(update={"visual": hook_scene.visual})
+    photos.attach(r, [(HOOK_INDEX, hook_like, hook_secs)]
+                  + [(i, pkg.scenes[i], p.seconds + gap) for i, p in zip(idxs, scene_parts)],
+                  cfg, "short", out_dir, offline=offline, log=log)
     end_secs = bridge.seconds + 0.35  # the voice runs to the last moment
     end_cast = Cast(W, H, th, channel=channel) if anim else None
 

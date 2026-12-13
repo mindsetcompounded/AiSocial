@@ -73,6 +73,10 @@ class HScene(BaseModel):
     on_screen_text: str = Field("", description="<= 8 words shown on screen.")
     visual: HVisual
     footage_query: str = Field("", description="For footage: 2-5 word Pexels search, e.g. 'older man walking park'.")
+    photo_query: str = Field("", description=(
+        "2-5 word free stock photo search (Pexels) for real photos shown behind this scene while it is "
+        "said, e.g. 'woman 50s checking blood pressure', 'oatmeal berries breakfast', 'older man lifting "
+        "dumbbells'. Concrete people, foods and objects; adults 40+; no brand names, logos or words."))
     music_mood: str = Field("", description="calm | hopeful | serious")
     chapter: str = Field("", description="LONG only: chapter name when this scene starts a new chapter.")
 
@@ -367,6 +371,7 @@ def channel_theme(cfg: dict) -> dict:
 
 def _scene_ns(sc: HScene, narration: str) -> SimpleNamespace:
     return SimpleNamespace(narration=narration, visual=sc.visual, footage_query=sc.footage_query,
+                           photo_query=sc.photo_query,
                            on_screen_text=sc.on_screen_text, chapter=sc.chapter)
 
 
@@ -500,7 +505,8 @@ def short_parts(script: HealthScript, bridge: str) -> tuple[list[str], list[HSce
     first = script.scenes[0].visual
     if first.kind == "title" and similar(first.headline, hook):
         return [f"{hook} {said[0]}".strip()] + said[1:] + [bridge], list(script.scenes)
-    card = HScene(voiceover=hook, visual=HVisual(kind="title", headline=hook))
+    card = HScene(voiceover=hook, visual=HVisual(kind="title", headline=hook),
+                  photo_query=script.scenes[0].photo_query)  # the hook shows the first scene's photos
     return [hook] + said + [bridge], [card] + list(script.scenes)
 
 
@@ -576,6 +582,17 @@ def render(script: HealthScript, cfg: dict, out_dir: Path, offline: bool = False
     log(f"   {len(scenes)} scenes..." + (" (2D animated style)" if anim else ""))
     use_stock = not offline and bool(os.environ.get("PEXELS_API_KEY"))
     segments, credits, used, cues = [], [], set(), []
+    # Topic photos (aisocial/photos.py) behind every drawn scene, 2-3 per scene, switching as it's said
+    from . import photos as ph
+    pset = ph.settings(cfg, "short" if short else "long")
+    photo_map: dict = {}
+    if pset and not offline:
+        finder = ph.Finder(pset, "portrait" if H > W else "landscape", log=log)
+        wanted = [(i, sc, secs) for i, (sc, secs) in enumerate(zip(scenes, spans))
+                  if (pset.get("story_scenes") or sc.visual.kind != "story")
+                  and not (sc.visual.kind == "footage" and use_stock and sc.footage_query)]
+        photo_map = ph.fetch_scene_photos(finder, wanted, pset, pset.get("fallback_query", ""))
+        ph.write_credits(out_dir, finder.credits)
     for i, (sc, secs) in enumerate(zip(scenes, spans)):
         seg = work / f"seg_{i:02}.mp4"
         ns = _scene_ns(sc, parts[i])
@@ -602,7 +619,8 @@ def render(script: HealthScript, cfg: dict, out_dir: Path, offline: bool = False
             ns.visual = HVisual(kind="title", headline=sc.on_screen_text or sc.visual.headline or script.title)
         got = motion.render_scenes([ns], [secs], seg, "motion", W, H, watermark=watermark, look=th,
                                    editorial=True, index=idx, animation=anim, channel="health",
-                                   progress=(i, len(scenes) - 1) if short and i > 0 else None)
+                                   progress=(i, len(scenes) - 1) if short and i > 0 else None,
+                                   photos=photo_map.get(i), photo_settings=pset)
         cues += [starts[i] + c for cs in got.values() for c in cs]
         segments.append(seg)
     if short:  # follow line + disclaimer over the end card
@@ -670,7 +688,8 @@ def fmt_ts(sec: float) -> str:
     return f"{sec // 3600}:{sec % 3600 // 60:02}:{sec % 60:02}" if sec >= 3600 else f"{sec // 60}:{sec % 60:02}"
 
 
-def description(script: HealthScript, chapters: list, credits: list, tags: list[str]) -> str:
+def description(script: HealthScript, chapters: list, credits: list, tags: list[str],
+                photo_credits: list | None = None) -> str:
     from .pipeline import drop_repeated_sentences
 
     body = drop_repeated_sentences(script.description.strip(), DISCLAIMER_DESC + " " + DISCLAIMER_SPOKEN)
@@ -681,6 +700,9 @@ def description(script: HealthScript, chapters: list, credits: list, tags: list[
         parts.append("\n".join(f"{fmt_ts(t)} {name}" for t, name in chapters))
     if credits:
         parts.append("Footage: Pexels (" + ", ".join(sorted({c["author"] for c in credits})) + ")")
+    if photo_credits:
+        from .photos import credit_line
+        parts.append(credit_line(photo_credits))
     parts.append(" ".join("#" + t for t in tags))
     return "\n\n".join(p for p in parts if p)
 
@@ -710,7 +732,8 @@ def make_health_video(cfg: dict, row: Row, titles: list[str], offline: bool = Fa
     else:
         render_cover(script.thumbnail_text or script.hook, look, out_dir / "cover.jpg", brand=brand)
     tags = with_constant_tags(script.hashtags, cfg.get("constant_tags") or [], limit=12 if is_long else 10)
-    desc = description(script, r["chapters"], r["credits"], tags)
+    from .photos import credits_for
+    desc = description(script, r["chapters"], r["credits"], tags, credits_for(out_dir))
     title = script.title if is_long else (script.title + " #shorts")[:100]
     meta = {
         "status": "pending_review", "created": dt.datetime.now().isoformat(timespec="seconds"),
@@ -798,11 +821,12 @@ def sample_script(row: Row) -> HealthScript:
         HScene(voiceover="Nearly half of adults have high blood pressure, and most feel completely fine.",
                on_screen_text="Often no symptoms", visual=v(kind="stat", headline="Adults with high BP",
                                                              value="45.4%", band="red", items=["CDC"]),
-               music_mood="calm", chapter="Why it matters" if long else ""),
+               music_mood="calm", chapter="Why it matters" if long else "",
+               photo_query="older man checking blood pressure"),
         HScene(voiceover="Normal is under 120 over 80. 130 over 80 or more counts as high.",
                visual=v(kind="range", headline="Know your number",
                         items=["Normal: under 120/80", "Elevated: 120-129 top", "High: 130/80 or more"]),
-               chapter="The numbers" if long else ""),
+               chapter="The numbers" if long else "", photo_query="blood pressure monitor arm"),
         HScene(voiceover="Measure at home: sit quietly for 5 minutes, feet flat, arm at heart level.",
                on_screen_text="Sit quietly 5 minutes", footage_query="older woman blood pressure monitor home",
                visual=v(kind="footage", headline="Measure at home")),
@@ -813,10 +837,11 @@ def sample_script(row: Row) -> HealthScript:
                          "is, call your local emergency number.",
                visual=v(kind="alert", headline="If you think it's an emergency",
                         items=["Call your local", "emergency number"]),
-               chapter="When to get help" if long else ""),
+               chapter="When to get help" if long else "", photo_query="ambulance emergency night"),
         HScene(voiceover="Try one home reading this week, and write it down.",
                visual=v(kind="list", headline="Do this today",
-                        items=["Measure once at home", "Write it down", "Share it with your doctor"])),
+                        items=["Measure once at home", "Write it down", "Share it with your doctor"]),
+               photo_query="woman writing notebook kitchen table"),
     ]
     if not long:  # a 20-35 second Short: skip the footage and myth scenes
         scenes = [sc for i, sc in enumerate(scenes) if i not in (2, 3)]

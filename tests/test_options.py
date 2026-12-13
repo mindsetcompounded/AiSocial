@@ -364,3 +364,25 @@ def test_shorts_are_20_to_35_seconds():
     long_clip.clips[0].last_scene = 7
     problems, _ = rules.check_package(long_clip, _plan(clip_words=(lo, hi)))
     assert any("20-35 second Short" in x for x in problems)
+
+
+def test_cut_off_reply_retries_at_lower_effort(monkeypatch):
+    calls = []
+
+    def fake_call(client, model, effort, system, messages):
+        calls.append(effort)
+        if effort != "low":
+            raise director.CutOff("cut off")
+        return "{}"
+
+    monkeypatch.setattr(director, "_call", fake_call)
+    assert director._call_fitting(None, "m", "high", "s", [], logf=lambda m: None) == "{}"
+    assert calls == ["high", "medium", "low"]
+
+    def always_cut(client, model, effort, system, messages):
+        raise director.CutOff("cut off")
+
+    monkeypatch.setattr(director, "_call", always_cut)
+    import pytest
+    with pytest.raises(director.CutOff):
+        director._call_fitting(None, "m", "high", "s", [], logf=lambda m: None)

@@ -185,5 +185,32 @@
       "20261212-045547-iv-crush-explained-why-sellers-wait-until-after-ea-short2"
     ],
     "video_id": "BAtSOj3ujsQ"
+  },
+  {
+    "id": "20261213-050915-revenge-trading-in-options-the-trade-after-the-los",
+    "date": "2026-12-13",
+    "pillar": "psychology",
+    "format": "mistake_autopsy",
+    "ticker": "",
+    "theme": "dark trading terminal",
+    "palette": "navy and gold",
+    "music": "cinematic tension",
+    "camera": "zoom",
+    "transition": "morph",
+    "font": "Montserrat",
+    "hook_type": "bold_number",
+    "title": "Revenge Trading in Options: The Trade After the Loss",
+    "title_skeleton": "revenge trading in : the trade after the loss",
+    "opening_line": "Twelve winning weeks, wiped out by one Friday.",
+    "outro_line": "Keep a normal loss normal. Until next time.",
+    "original": "A new worked example follows one trader through four steps: a 12-week weekly put streak, an overnight gap from 100 to 80, and an oversized revenge trade, tracked to the account value. It adds a break-even win rate calculation (93 percent vs a delta-implied 80 percent), recovery-time math in weeks of income (34 vs 22), a three-branch after-loss decision tree, and journal fields that flag revenge trades.",
+    "summary": "Psychology slot, Basics playlist. Mistake autopsy of a revenge trade with no featured ticker and example numbers only. A 12-week weekly CSP streak (strike 95, 1.00 premium) is erased by a gap from 100 to 80 (-1,400). An oversized revenge trade (3 puts at 78, 600 credit) loses 1,200 more as the stock slides to 72, taking the account from a 51,200 peak to 47,800. The video covers break-even win rate (93 vs about 80 percent), recovery math (34 vs 22 weeks), a three-branch after-loss tree, journal fields (size percent, mood, days since loss) and size caps. Clips: gap vs stop-loss (scenes 5-6), wait a day and set limits first (28-29), why a winning revenge trade is worse (16-17). Revision: removed 'guarantee' wording from the limits scene note, made scenes 28-29 stand alone as a clip, and shortened clip hooks to under 12 words. Hook bold_number; opening line 'Twelve winning weeks, wiped out by one Friday.'; outro 'Keep a normal loss normal. Until next time.' Title skeleton: 'revenge trading in : the trade after the loss'.",
+    "analytics_change": "none (no analytics provided)",
+    "shorts": [
+      "20261213-050915-revenge-trading-in-options-the-trade-after-the-los-short1",
+      "20261213-050915-revenge-trading-in-options-the-trade-after-the-los-short2",
+      "20261213-050915-revenge-trading-in-options-the-trade-after-the-los-short3"
+    ],
+    "video_id": "YOwB61Mef-c"
   }
 ]

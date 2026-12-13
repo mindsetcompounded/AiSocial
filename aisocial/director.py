@@ -222,6 +222,27 @@ def _extract_json(text: str) -> str:
     return text[start:end + 1]
 
 
+class CutOff(RuntimeError):
+    """The reply ran out of room (max_tokens): thinking plus the package didn't fit."""
+
+
+LOWER_EFFORT = {"max": "high", "xhigh": "high", "high": "medium", "medium": "low"}
+
+
+def _call_fitting(client, model, effort, system, messages, logf=print) -> str:
+    """_call, and when the reply is cut off at the token limit, again at a lower thinking level
+    (less thinking leaves more room for the package) until it fits or there is no lower level."""
+    while True:
+        try:
+            return _call(client, model, effort, system, messages)
+        except CutOff:
+            lower = LOWER_EFFORT.get(effort)
+            if not lower:
+                raise
+            logf(f"   Package reply was cut off at the token limit; retrying at effort {lower}")
+            effort = lower
+
+
 def _call(client, model, effort, system, messages) -> str:
     # Long output (a 6-12 minute script): stream so the request never hits the HTTP timeout.
     # Server-side fallback re-runs a declined request on another model instead of failing.
@@ -237,7 +258,7 @@ def _call(client, model, effort, system, messages) -> str:
     if not text.strip():
         raise RuntimeError(f"No package returned (stop_reason={response.stop_reason})")
     if response.stop_reason == "max_tokens":
-        raise RuntimeError("Package reply was cut off at the token limit")
+        raise CutOff("Package reply was cut off at the token limit")
     return text
 
 
@@ -260,7 +281,7 @@ def write_package(plan: Plan, cfg: dict, settings: dict | None = None, logf=prin
     messages = [{"role": "user", "content": user_message(plan)}]
     problems: list[str] = []
     for attempt in range(3):
-        text = _call(client, model, effort, system, messages)
+        text = _call_fitting(client, model, effort, system, messages, logf)
         try:
             pkg = parse_package(text)
         except ValueError as e:

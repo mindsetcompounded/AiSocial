@@ -1,4 +1,4 @@
-# TEMPORARY (removed before merge, run 2): renders sample videos with topic photos for review and attaches
+# TEMPORARY (removed before merge, run 3): renders sample videos with topic photos for review and attaches
 # them to a draft release (visible only to repo admins). Nothing is uploaded to YouTube or Instagram.
 name: Photo samples
 
@@ -15,7 +15,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        channel: [mindset, health]
+        channel: [mindset, mindset-main]
     runs-on: ubuntu-latest
     timeout-minutes: 120
     env:
@@ -26,6 +26,8 @@ jobs:
       FMP_API_KEY: ${{ secrets.FMP_API_KEY }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ matrix.channel == 'mindset-main' && 'main' || github.sha }}
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"

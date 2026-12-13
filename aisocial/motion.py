@@ -686,11 +686,16 @@ class Renderer:
     def _alert(self, img, d, v, t, p, idx):
         red = self.t.get("warn", (224, 49, 49))
         x0, x1 = int(self.W * 0.06), int(self.W * 0.94)
-        f = fit_font(d, self.t, v.headline or "When to get help", int((x1 - x0) * 0.86), 3, int(96 * self.s))
-        f2 = fit_font(d, self.t, max(v.items or [""], key=len) or " ", int((x1 - x0) * 0.84), 3, int(60 * self.s))
-        need = (len(wrap(d, v.headline or "When to get help", f, int((x1 - x0) * 0.86))) * f.size * 1.12
-                + sum(len(wrap(d, it, f2, int((x1 - x0) * 0.84))) * f2.size * 1.2 + 20 * self.s for it in v.items[:4])
-                + 190 * self.s)
+        for k in (1.0, 0.88, 0.77, 0.67, 0.58):  # shrink until the card fits above the stage/captions
+            f = fit_font(d, self.t, v.headline or "When to get help", int((x1 - x0) * 0.86), 3, int(96 * self.s * k))
+            f2 = fit_font(d, self.t, max(v.items or [""], key=len) or " ", int((x1 - x0) * 0.84), 3,
+                          int(60 * self.s * k), min_size=min(40, int(60 * self.s * k)))
+            need = (len(wrap(d, v.headline or "When to get help", f, int((x1 - x0) * 0.86))) * f.size * 1.12
+                    + sum(len(wrap(d, it, f2, int((x1 - x0) * 0.84))) * f2.size * 1.2 + 20 * self.s
+                          for it in v.items[:4])
+                    + 190 * self.s)
+            if need <= self.bottom - self.top:
+                break
         mid = (self.top + self.bottom) / 2
         top, bot = max(self.top, mid - need / 2), min(self.bottom, mid + need / 2)
         pulse = 0.5 + 0.5 * math.sin(t * 5)

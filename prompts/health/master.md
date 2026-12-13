@@ -241,7 +241,8 @@ SCENE VISUAL KINDS (pick one per scene)
   Every scene also gets a photo_query: a 2-5 word free stock photo search for real photos of
   what that line is about (adults 40+, foods, everyday objects: "woman 50s checking blood
   pressure", "oatmeal berries breakfast", "older man lifting dumbbells"). The photos switch
-  behind the scene every 2-3 seconds, so keep each query concrete and specific to that line. No
+  behind the scene every 2-3 seconds and must show what that line is talking about, so keep each
+  query concrete and literal for that line (the food, habit or object the narrator names). No
   brand names, logos or words; nothing graphic or clinical-gory.
   In Shorts, make about half the scenes story scenes (a person living the habit or the
   problem), and keep numbers on stat/range cards. Story scenes replace most footage.

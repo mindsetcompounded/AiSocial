@@ -106,7 +106,7 @@ class Finder:
                     self._warned.add(name)
                     self.log(f"   photos: {name} search failed ({str(e)[:120]})")
                 continue
-            for hit in hits:
+            for hit in rank(hits, query):
                 if len(out) >= n:
                     break
                 key = f"{hit['source']}:{hit['id']}"
@@ -145,7 +145,7 @@ def search_pexels(query: str, orientation: str) -> list[dict]:
     if not key:
         return []
     r = requests.get(PEXELS, headers={"Authorization": key, "User-Agent": UA}, timeout=30,
-                     params={"query": query, "orientation": orientation, "per_page": 15})
+                     params={"query": query, "orientation": orientation, "per_page": 30})
     r.raise_for_status()
     return parse_pexels(r.json())
 
@@ -157,7 +157,8 @@ def parse_pexels(data: dict) -> list[dict]:
         img = src.get("large2x") or src.get("original") or src.get("large")
         if img:
             out.append({"source": "pexels", "id": p["id"], "image": img, "page": p.get("url", ""),
-                        "author": p.get("photographer", ""), "licence": "Pexels License"})
+                        "author": p.get("photographer", ""), "licence": "Pexels License",
+                        "words": p.get("alt", "")})
     return out
 
 
@@ -168,7 +169,7 @@ def search_pixabay(query: str, orientation: str) -> list[dict]:
     r = requests.get(PIXABAY, timeout=30, headers={"User-Agent": UA},
                      params={"key": key, "q": query[:100], "image_type": "photo", "safesearch": "true",
                              "orientation": "vertical" if orientation == "portrait" else "horizontal",
-                             "per_page": 20})
+                             "per_page": 40})
     r.raise_for_status()
     return parse_pixabay(r.json())
 
@@ -179,7 +180,8 @@ def parse_pixabay(data: dict) -> list[dict]:
         img = p.get("largeImageURL") or p.get("webformatURL")
         if img:
             out.append({"source": "pixabay", "id": p["id"], "image": img, "page": p.get("pageURL", ""),
-                        "author": p.get("user", ""), "licence": "Pixabay Content License"})
+                        "author": p.get("user", ""), "licence": "Pixabay Content License",
+                        "words": p.get("tags", "")})
     return out
 
 
@@ -221,6 +223,43 @@ def parse_wikimedia(data: dict, orientation: str) -> list[dict]:
 
 
 PROVIDERS = {"pexels": search_pexels, "pixabay": search_pixabay, "wikimedia": search_wikimedia}
+
+
+def _stem(w: str) -> str:
+    w = w.lower()
+    for suf in ("ing", "es", "s"):
+        if len(w) > 4 and w.endswith(suf):
+            return w[: -len(suf)]
+    return w
+
+
+def match(hit: dict, query: str) -> int:
+    """How many of the query's words the photo's own tags/description carry (Andy 2026-12-13: keep
+    the pictures close to what is being said)."""
+    want = {_stem(w) for w in re.findall(r"[A-Za-z]+", query) if w.lower() not in STOP and len(w) > 2}
+    have = {_stem(w) for w in re.findall(r"[A-Za-z]+", hit.get("words", ""))}
+    return len(want & have)
+
+
+def rank(hits: list[dict], query: str) -> list[dict]:
+    """Best-matching photos first; the source's own order breaks ties. With 3+ query words, photos
+    that match none of them are dropped."""
+    nwords = len([w for w in re.findall(r"[A-Za-z]+", query) if w.lower() not in STOP and len(w) > 2])
+    scored = [(match(h, query), i, h) for i, h in enumerate(hits)]
+    if nwords >= 2:
+        scored = [x for x in scored if x[0] > 0 or not x[2].get("words")]
+    return [h for _, _, h in sorted(scored, key=lambda x: (-x[0], x[1]))]
+
+
+def simpler(query: str) -> list[str]:
+    """Shorter searches to try when a specific one finds too little: the last two content words
+    (usually the subject: 'trader placing order computer' -> 'order computer'), then the first two."""
+    words = [w for w in query.split() if w.lower() not in STOP]
+    out = []
+    for q in (" ".join(words[-2:]), " ".join(words[:2])):
+        if q and q != query and q not in out and len(words) > 2:
+            out.append(q)
+    return out
 
 
 # ---------- what to search for ----------
@@ -313,8 +352,12 @@ def fetch_scene_photos(finder: Finder, scenes: list[tuple[Any, Any, float]], p: 
         q = query_for(scene, fallback)
         n = count_for(secs, p)
         got = finder.find(q, n)
-        if len(got) < n and fallback and q != fallback:  # too specific: top up with the channel's theme
-            got += finder.find(fallback, n - len(got))
+        for q2 in simpler(q):  # too specific: a shorter search on the same subject
+            if len(got) >= n:
+                break
+            got += finder.find(q2, n - len(got))
+        if not got and fallback and q != fallback:  # nothing at all: the channel's theme, one photo
+            got = finder.find(fallback, 1)
         if got:
             out[key] = [g.path for g in got]
         finder.log(f"   photos: scene {key}: {len(got)}/{n} for {q!r}")

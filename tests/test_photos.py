@@ -15,7 +15,7 @@ def test_settings_follow_config():
 def test_parse_sources():
     px = photos.parse_pexels({"photos": [{"id": 1, "url": "u", "photographer": "A", "src": {"large2x": "img"}}]})
     assert px == [{"source": "pexels", "id": 1, "image": "img", "page": "u", "author": "A",
-                   "licence": "Pexels License"}]
+                   "licence": "Pexels License", "words": ""}]
     pb = photos.parse_pixabay({"hits": [{"id": 2, "largeImageURL": "i", "pageURL": "p", "user": "B"}]})
     assert pb[0]["source"] == "pixabay" and pb[0]["image"] == "i"
 
@@ -95,3 +95,11 @@ def test_trade_ticket_carries_numbers_in_place():
     assert out[2][0][2] == ("Premium", "$0.60") and out[2][1] == {"Premium"}
     assert [r[0] for r in out[3][0]] == ["Strike", "Premium", "DTE", "Breakeven"]  # oldest unmentioned drops
     assert out[4][0] == out[3][0]
+
+
+def test_photos_closest_to_the_line_come_first():
+    hits = [{"id": 1, "words": "beach, sunset"}, {"id": 2, "words": "laptop, stock chart, trader"},
+            {"id": 3, "words": "chart, office"}, {"id": 4}]
+    assert [h["id"] for h in photos.rank(hits, "trader stock chart laptop")] == [2, 3, 4]
+    assert photos.simpler("man looking at stock chart laptop") == ["chart laptop", "man looking"]
+    assert photos.simpler("cash envelope") == []

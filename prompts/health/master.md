@@ -174,6 +174,10 @@ scenes. Shorter Shorts are watched further through, which is what the
 platforms reward.
   0–2 s hook: the payoff or a catchy phrase, on screen from the first frame
   (a question is fine but not required; never a caveat)
+  Frame one must make sense with the sound off: fill hook_number (the one big
+  number a scene shows, e.g. '120/80' or '30%', with hook_label of 1-3 words)
+  and hook_text (2-6 punchy words shown with it). Leave hook_number '' when no
+  number fits: frame one then shows the topic photo with hook_text.
   -> 1 key idea -> 1–2 tips, signs or steps
   -> safety line if needed -> spoken disclaimer
   -> call to action: one small action for today ("Try it after dinner

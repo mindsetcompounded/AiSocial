@@ -1,0 +1,78 @@
+# TEMPORARY (removed before merge): renders sample Shorts to check the new first frame, and attaches
+# them to a draft release (visible only to repo admins). Nothing is uploaded to YouTube or Instagram.
+name: First-frame samples
+
+on:
+  push:
+    branches: ["claude/project-thread-sspzvf"]
+    paths: [".github/workflows/first-frame-samples.yml"]
+
+permissions:
+  contents: write
+
+jobs:
+  render:
+    strategy:
+      fail-fast: false
+      matrix:
+        channel: [mindset, health]
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env:
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+      PEXELS_API_KEY: ${{ secrets.PEXELS_API_KEY }}
+      PIXABAY_API_KEY: ${{ secrets.PIXABAY_API_KEY }}
+      DIRECTOR_SETTINGS: ${{ secrets.DIRECTOR_SETTINGS }}
+      FMP_API_KEY: ${{ secrets.FMP_API_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Install ffmpeg and Python packages
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg
+          pip install -r requirements.txt
+      - name: Cache the voice model
+        uses: actions/cache@v4
+        with:
+          path: models
+          key: kokoro-v1.0
+      - name: Check the Pixabay key
+        run: |
+          python - <<'PY' | tee keycheck.log
+          import os, requests
+          k = os.environ.get("PIXABAY_API_KEY", "")
+          if not k:
+              print("Pixabay key: NOT SET")
+          else:
+              r = requests.get("https://pixabay.com/api/", params={"key": k, "q": "walking", "per_page": 3}, timeout=30)
+              print("Pixabay key: HTTP", r.status_code, (r.json().get("totalHits") if r.ok else r.text[:200]))
+          PY
+      - name: Render
+        run: |
+          { echo "Pexels key set: $([ -n "$PEXELS_API_KEY" ] && echo yes || echo NO)";
+            echo "Pixabay key set: $([ -n "$PIXABAY_API_KEY" ] && echo yes || echo NO)"; } | tee keys.log
+          if [ "${{ matrix.channel }}" = "health" ]; then
+            python -c "from aisocial.config import load_config; from aisocial import health as h; cfg = load_config(channel='health'); row = next(r for r in h.load_calendar() if r.format == 'SHORT'); s = h.sample_script(row); h.make_health_video(cfg, row, [], test=True, script=s); h.make_health_video(cfg, row, [], test=True, script=s.model_copy(update={'hook_text': 'Feeling fine proves nothing', 'hook_number': ''}))" 2>&1 | tee render.log
+          else
+            python -m aisocial options --package samples/options-pro-demo.json 2>&1 | tee render.log
+          fi
+      - name: Attach to a draft release
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p dl
+          cat keycheck.log keys.log render.log > "dl/${{ matrix.channel }}-render.log" || true
+          for f in $(find output -name video.mp4); do
+            d=$(dirname "$f"); n=$(basename "$d")
+            cp "$f" "dl/${{ matrix.channel }}-$n.mp4"
+            ffmpeg -loglevel error -y -i "$f" -frames:v 1 "dl/${{ matrix.channel }}-$n-frame1.png" || true
+            [ -f "$d/metadata.json" ] && cp "$d/metadata.json" "dl/${{ matrix.channel }}-$n.json"
+          done
+          gh release create "first-frame-samples-${{ github.run_id }}-${{ matrix.channel }}" --draft \
+            --target "${{ github.sha }}" --title "First-frame samples (draft)" \
+            --notes "Sample Shorts for the new first frame. Not published anywhere." dl/*

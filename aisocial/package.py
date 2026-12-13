@@ -188,6 +188,14 @@ class Clip(BaseModel):
     last_scene: int
     hook_line: str = Field(description="Spoken in the first 2 seconds of the Short and used as its title: "
                                          "a catchy, true payoff line about this clip. Never a caveat.")
+    hook_number: str = Field("", description=(
+        "Frame one of the Short (sound off): the one big number to show, as shown, e.g. '$3.20', '40%', "
+        "'21 days'. It must be a number this clip's visuals or ticket show. '' if no number fits: "
+        "frame one then shows the topic photo with hook_text."))
+    hook_label: str = Field("", description="1-3 words under hook_number, e.g. 'premium collected'. Or ''.")
+    hook_text: str = Field("", description=(
+        "2-6 punchy words on frame one with the number or photo, e.g. 'Paid to wait'. The voice still says "
+        "hook_line. Not a caveat; true to the clip."))
 
 
 class CallToAction(BaseModel):

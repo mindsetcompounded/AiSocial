@@ -402,6 +402,9 @@ def attach(renderer: Any, scenes: list[tuple[Any, Any, float]], cfg: dict, fmt: 
         try:
             story = getattr(getattr(dict((a, b) for a, b, _ in keep).get(k), "visual", None), "kind", "") == "story"
             bp = {**p, "tint": p.get("story_tint", 0.34)} if pro and story else p  # the photo is the hero
+            if getattr(getattr(dict((a, b) for a, b, _ in keep).get(k), "visual", None), "kind", "") == "hook":
+                from .hook import photo_settings
+                bp = photo_settings(p, cfg)  # a Short's first frame: the photo comes through brighter
             renderer.photos[k] = Backdrop(paths, renderer.W, renderer.H, renderer.t, bp)
         except Exception as e:  # noqa: BLE001  a broken file: that scene keeps its plain background
             log(f"   photos: scene {k}: {e}")

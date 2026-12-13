@@ -576,17 +576,26 @@
     {
       "first_scene": 8,
       "last_scene": 10,
-      "hook_line": "Get paid to wait for a stock to go on sale."
+      "hook_line": "Get paid to wait for a stock to go on sale.",
+      "hook_number": "$150",
+      "hook_label": "collected today",
+      "hook_text": "Paid to wait"
     },
     {
       "first_scene": 11,
       "last_scene": 13,
-      "hook_line": "Two endings for one put. Only one hurts."
+      "hook_line": "Two endings for one put. Only one hurts.",
+      "hook_number": "$43.50",
+      "hook_label": "breakeven",
+      "hook_text": "Two endings. One hurts."
     },
     {
       "first_scene": 3,
       "last_scene": 4,
-      "hook_line": "Your short put is in the money. Here are your four moves."
+      "hook_line": "Your short put is in the money. Here are your four moves.",
+      "hook_number": "",
+      "hook_label": "",
+      "hook_text": "Your put just went in the money"
     }
   ],
   "call_to_action": {

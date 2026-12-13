@@ -531,6 +531,11 @@ def render_short(pkg: VideoPackage, clip_idx: int, look: dict, cfg: dict, out_di
                        visual=Visual(kind="title", headline=clip.hook_line, value="", items=[], numbers=[],
                                      numbers2=[], rows=[], legs=[], spot=0, note=""),
                        camera="zoom", transition="cut", planned_seconds=hook.seconds)
+    from . import hook as hookmod
+    first_frame = hookmod.settings(cfg)
+    if first_frame:  # frame one: the big number or a striking photo, not a plain title card
+        card = hookmod.options_card(pkg, clip, int(first_frame["max_words"]))
+        hook_scene = hook_scene.model_copy(update={"visual": hookmod.visual(hook_scene.visual, card)})
     hook_secs = hook.seconds + gap
     segs = [Segment(hook_secs, lambda t, d: r.frame(hook_scene, t, d, HOOK_INDEX), camera="beats")]
     audio_parts = [(hook.audio, hook_secs)]

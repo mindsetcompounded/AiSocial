@@ -28,7 +28,10 @@ and long videos (Andy, 2026-12-13). Code: `aisocial/photos.py`. Settings: `photo
 | Pixabay | `PIXABAY_API_KEY` (optional, free at pixabay.com/api/docs) | Pixabay Content License |
 | Wikimedia Commons | none | only public domain, CC0, CC BY, CC BY-SA JPEG photos |
 
-They are tried in that order; a source without its key is skipped. Every video's photos are listed
+They are tried in that order; a source without its key is skipped. Wikimedia Commons is off by
+default: in the 2026-12-13 test runs its search often returned off-topic photos (a vintage car
+for "monitor showing price table", app logos). Add `wikimedia` to `providers` to fill gaps from it.
+With no key and no Commons, scenes keep the plain channel background. Every video's photos are listed
 in `photos.json` next to it, and the description gets a "Photos:" line (with author and licence
 for Commons photos, as CC BY / BY-SA ask).
 

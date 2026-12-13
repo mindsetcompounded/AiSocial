@@ -132,7 +132,8 @@ animation:
 photos:
   enabled: true
   formats: [short, long]
-  providers: [pexels, pixabay, wikimedia]   # tried in this order; a source without its key is skipped
+  providers: [pexels, pixabay]   # tried in order; a source without its key is skipped. Add wikimedia
+                                  # to fill gaps from Commons (tested 2026-12-13: often off-topic)
   seconds_per_photo: 2.5
   max_per_scene: 3
   story_scenes: false             # true = photos behind the stick-figure story scenes too

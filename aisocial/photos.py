@@ -37,7 +37,7 @@ OK_LICENCE = re.compile(r"^(cc0|public domain|pd\b|pd-|cc[- ]by(-sa)?[- ]\d)", r
 DEFAULTS: dict[str, Any] = {
     "enabled": True,
     "formats": ["short", "long"],
-    "providers": ["pexels", "pixabay", "wikimedia"],
+    "providers": ["pexels", "pixabay"],  # "wikimedia" is opt-in: its search is often off-topic
     "seconds_per_photo": 2.5,   # a new photo about every 2-3 seconds while the narrator talks
     "max_per_scene": 3,
     "story_scenes": False,      # story scenes keep their full cartoon (the 2D look Andy picked)

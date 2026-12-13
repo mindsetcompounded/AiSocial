@@ -53,3 +53,22 @@ card behind the big number, and a "2 / 6" progress pill under the brand tag.
 Settings: `animation.people` (stick | flat), `animation.guide` (the round mascot, off by default now),
 `animation.story_banner` (a headline banner on story scenes; off, like the reference).
 Sample package: samples/options-story-demo.json.
+
+## First frame of a Short (aisocial/hook.py)
+
+Frame one decides the scroll, and most people watch with the sound off, so a Short no longer opens
+on a plain title card with the whole hook line. Both channels open on one of:
+
+- **Number:** 2-6 punchy words over one big number in the accent colour, with a 1-3 word label, on a
+  glass panel (Mindset's professional look) or a glowing card (Health's 2D look), over the topic photo.
+- **Photo:** when no number fits, the topic photo comes through brighter (less channel tint) with the
+  punchy words in big type on a soft scrim.
+
+Everything is on screen at frame one; only an accent underline sweeps in and the number gives one
+small pulse as the voice lands. The voice still says the full hook line.
+
+The script fills `hook_number`, `hook_label` and `hook_text` (package clips for Mindset, the health
+script for Health). The number must be one the clip shows (its visuals, ticket or hook line), or it
+is dropped. Older scripts without these fields borrow the clip's own stat card or worked-example
+number. Settings: `shorts.first_frame` in config/channel.yaml (`enabled: false` brings back the old
+title card).

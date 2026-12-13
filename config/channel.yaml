@@ -158,6 +158,13 @@ shorts:
     sentence_pause: 0.18          # seconds between sentences (long video: 0.28)
     trim_silence: true            # cut the voice model's own silence before and after each sentence
   scene_gap: 0.08                 # seconds of air between scenes
+  first_frame:                    # Andy 2026-12-13 (Shorts study): frame one stops the scroll with the sound
+                                  # off: one big number from the clip (glass panel / glowing card) or a
+                                  # brighter topic photo, with 2-6 punchy words. Not a plain title card.
+    enabled: true                 # false = the old title card with the full hook line
+    max_words: 7                  # longer on-screen text falls back to the hook line, fitted smaller
+    photo_tint: 0.30              # navy over the hook photo (scenes use photos.tint 0.58): brighter photo
+    photo_tint_light: 0.22        # mint over the hook photo on Health (scenes use 0.74)
   bridge_line: "Follow for more options breakdowns like this."   # spoken over the end card, no silent ending.
                                   # Works on YouTube and Instagram alike (Reels have no link below).
   captions:                       # caption band at ~64-68% of the height, above the app's title and buttons

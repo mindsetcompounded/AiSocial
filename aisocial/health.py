@@ -103,6 +103,13 @@ class HealthScript(BaseModel):
     thumbnail_text: str = Field(description="<= 5 words.")
     hook: str = Field(description="First line spoken and on screen from frame one, under 2 seconds: the payoff "
                                   "or a catchy phrase (a question is optional). Never a disclaimer or caveat.")
+    hook_number: str = Field("", description=(
+        "SHORT: the one big number on frame one (sound off), as shown, e.g. '120/80', '30%', '7 hours'. "
+        "It must be a number a scene shows. '' if none fits: frame one then shows the photo with hook_text."))
+    hook_label: str = Field("", description="SHORT: 1-3 words under hook_number, e.g. 'blood pressure'. Or ''.")
+    hook_text: str = Field("", description=(
+        "SHORT: 2-6 punchy words on frame one with the number or photo, e.g. 'Check this after 40'. The "
+        "voice still says the hook. Never a caveat."))
     scenes: list[HScene]
     disclaimer_spoken: str = Field(DISCLAIMER_SPOKEN, description="Leave as is: the fixed disclaimer is "
                                                                      "added at the very end automatically.")
@@ -320,7 +327,8 @@ def check_script(s: HealthScript, row: Row) -> list[str]:
         if not 600 <= n <= 1250:
             problems.append(f"{n} spoken words; aim for 700-1,100")
     first = s.scenes[0] if s.scenes else None
-    for where, text in [("hook", s.hook), ("title", s.title), ("thumbnail text", s.thumbnail_text),
+    for where, text in [("hook", s.hook), ("first-frame text", f"{s.hook_text} {s.hook_label}"),
+                        ("title", s.title), ("thumbnail text", s.thumbnail_text),
                         ("first scene", " ".join([first.on_screen_text, first.visual.headline, first.visual.note,
                                                   *first.visual.items]) if first else "")]:
         m = CAVEAT.search(text or "")
@@ -577,8 +585,10 @@ def render(script: HealthScript, cfg: dict, out_dir: Path, offline: bool = False
     # Light clinical background: dark words with a white outline (the "sketch" caption colours)
     captions.write_ass(chunks, ass, cap, W, H, "sketch" if th.get("surface") == "light" else "motion")
 
+    from . import hook as hookmod
     from .cartoon import Cast, settings as anim_settings
     anim = anim_settings(cfg, "short" if short else "long")
+    first_frame = hookmod.settings(cfg) if short else None
     log(f"   {len(scenes)} scenes..." + (" (2D animated style)" if anim else ""))
     use_stock = not offline and bool(os.environ.get("PEXELS_API_KEY"))
     segments, credits, used, cues = [], [], set(), []
@@ -617,10 +627,15 @@ def render(script: HealthScript, cfg: dict, out_dir: Path, offline: bool = False
                 log(f"   scene {i + 1}: stock clip failed ({e}); drawing it instead")
         if sc.visual.kind == "footage":  # drawn fallback: the on-screen text as a title card
             ns.visual = HVisual(kind="title", headline=sc.on_screen_text or sc.visual.headline or script.title)
+        pset_i = pset
+        if short and i == 0 and first_frame:  # frame one: the big number or a striking photo (hook.py)
+            ns.visual = hookmod.visual(HVisual(kind="title"), hookmod.health_card(script, int(first_frame["max_words"])))
+            ns.on_screen_text = ""
+            pset_i = hookmod.photo_settings(pset, cfg)
         got = motion.render_scenes([ns], [secs], seg, "motion", W, H, watermark=watermark, look=th,
                                    editorial=True, index=idx, animation=anim, channel="health",
                                    progress=(i, len(scenes) - 1) if short and i > 0 else None,
-                                   photos=photo_map.get(i), photo_settings=pset)
+                                   photos=photo_map.get(i), photo_settings=pset_i)
         cues += [starts[i] + c for cs in got.values() for c in cs]
         segments.append(seg)
     if short:  # follow line + disclaimer over the end card

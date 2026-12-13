@@ -344,6 +344,7 @@ def caveat_problems(pkg) -> list[str]:
              ("thumbnail text", pkg.thumbnail.text), ("first scene", scene_text(0))]
     for c in pkg.clips:
         spots += [(f"hook line '{c.hook_line}'", c.hook_line),
+                  (f"first-frame text of the Short '{c.hook_line}'", f"{c.hook_text} {c.hook_label}"),
                   (f"first scene of the Short starting at scene {c.first_scene}", scene_text(c.first_scene))]
     for where, text in spots:
         m = re.search(CAVEAT_PATTERN, text or "", re.I)

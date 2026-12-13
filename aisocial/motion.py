@@ -284,7 +284,7 @@ class Renderer:
                 self.TH = int(self.base_TH * 0.78)
                 if self.cast is None:
                     self.bottom = int(self.H * 0.605)
-        if self.pro and kind not in ("story", "title", "stat"):
+        if self.pro and kind not in ("story", "title", "stat", "hook"):
             # a dashboard panel with depth behind charts, tables and lists (readable over photos)
             from .pro import glass
             glass(img, (self.W * 0.035, self.top - 30 * self.s, self.W * 0.965,
@@ -403,6 +403,11 @@ class Renderer:
             self.cue(0.2)
         caption_bar(img, story_text(v, scene), t, self.t, lambda size, bold: font(self.t, size, bold), wrap,
                     y_frac=0.44 if self.H > self.W else 0.62)
+
+    def _hook(self, img, d, v, t, p, idx):
+        """A Short's first frame: the big number or a striking photo with a punchy line (hook.py)."""
+        from .hook import draw
+        draw(self, img, v, t)
 
     def _title(self, img, d, v, t, p, idx):
         text = v.headline or ""

@@ -150,6 +150,11 @@ class Scene(BaseModel):
         "is said, e.g. 'retiree reading financial news', 'trader desk monitors night', 'calendar "
         "deadline'. Concrete people, places and objects; no tickers, brand names, logos or words."))
     visual: Visual
+    ticket: list[str] = Field(default_factory=list, description=(
+        "The worked example's numbers in play once this scene is said, as 'Label: value', max 4, short "
+        "labels: ['Stock: $100', 'Strike: $95', 'Premium: $0.57', 'DTE: 7']. Pinned top-right so viewers "
+        "don't have to remember them. Repeat numbers that still apply; change one when the voiceover "
+        "does. [] when the scene has no worked example."))
     camera: Literal["zoom", "pan", "parallax", "static"]
     transition: Literal["cut", "swipe", "glitch", "page_turn", "morph"]
     planned_seconds: float

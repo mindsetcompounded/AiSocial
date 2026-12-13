@@ -119,6 +119,11 @@ voice:
 # figures in dusk streets, skylines and rooms (aisocial/story.py); the writer picks them per scene.
 animation:
   enabled: true
+  # Andy 2026-12-13: options sellers expect a professional look, not a cartoon. pro = glass panels
+  # with depth, extruded 3D bars, light sweeps, real photo scenes with a caption bar instead of stick
+  # figures, no mascot/props/confetti, and the trade ticket (the example's numbers pinned top-right).
+  # cartoon = the 2D stick-figure style (Health Compounded keeps it). See docs/animation.md.
+  style: pro
   formats: [short]                # add long to use it in 16:9 videos too
   people: stick                   # stick (Andy's reference) | flat (rounder cartoon people)
   guide: false                    # true = the round mascot on the number scenes too

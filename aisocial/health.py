@@ -821,11 +821,12 @@ def sample_script(row: Row) -> HealthScript:
         HScene(voiceover="Nearly half of adults have high blood pressure, and most feel completely fine.",
                on_screen_text="Often no symptoms", visual=v(kind="stat", headline="Adults with high BP",
                                                              value="45.4%", band="red", items=["CDC"]),
-               music_mood="calm", chapter="Why it matters" if long else ""),
+               music_mood="calm", chapter="Why it matters" if long else "",
+               photo_query="older man checking blood pressure"),
         HScene(voiceover="Normal is under 120 over 80. 130 over 80 or more counts as high.",
                visual=v(kind="range", headline="Know your number",
                         items=["Normal: under 120/80", "Elevated: 120-129 top", "High: 130/80 or more"]),
-               chapter="The numbers" if long else ""),
+               chapter="The numbers" if long else "", photo_query="blood pressure monitor arm"),
         HScene(voiceover="Measure at home: sit quietly for 5 minutes, feet flat, arm at heart level.",
                on_screen_text="Sit quietly 5 minutes", footage_query="older woman blood pressure monitor home",
                visual=v(kind="footage", headline="Measure at home")),
@@ -836,10 +837,11 @@ def sample_script(row: Row) -> HealthScript:
                          "is, call your local emergency number.",
                visual=v(kind="alert", headline="If you think it's an emergency",
                         items=["Call your local", "emergency number"]),
-               chapter="When to get help" if long else ""),
+               chapter="When to get help" if long else "", photo_query="ambulance emergency night"),
         HScene(voiceover="Try one home reading this week, and write it down.",
                visual=v(kind="list", headline="Do this today",
-                        items=["Measure once at home", "Write it down", "Share it with your doctor"])),
+                        items=["Measure once at home", "Write it down", "Share it with your doctor"]),
+               photo_query="woman writing notebook kitchen table"),
     ]
     if not long:  # a 20-35 second Short: skip the footage and myth scenes
         scenes = [sc for i, sc in enumerate(scenes) if i not in (2, 3)]

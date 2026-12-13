@@ -84,3 +84,14 @@ def test_attach_offline_adds_nothing(tmp_path):
     r = SimpleNamespace(W=108, H=192, t={}, photos={})
     assert photos.attach(r, [(0, None, 3.0)], {}, "short", tmp_path, offline=True) == []
     assert r.photos == {}
+
+
+def test_trade_ticket_carries_numbers_in_place():
+    from aisocial.pro import tickets
+    out = tickets([["Stock: $100", "Strike: $95", "Premium: $0.57", "DTE: 7"], [],
+                   ["Premium: $0.60"], ["Breakeven: $94.40"], ["bad row"]], max_rows=4)
+    assert out[0][0] == [("Stock", "$100"), ("Strike", "$95"), ("Premium", "$0.57"), ("DTE", "7")]
+    assert out[1] == (out[0][0], set())
+    assert out[2][0][2] == ("Premium", "$0.60") and out[2][1] == {"Premium"}
+    assert [r[0] for r in out[3][0]] == ["Strike", "Premium", "DTE", "Breakeven"]  # oldest unmentioned drops
+    assert out[4][0] == out[3][0]

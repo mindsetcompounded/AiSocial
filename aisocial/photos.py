@@ -43,6 +43,7 @@ DEFAULTS: dict[str, Any] = {
     "story_scenes": False,      # story scenes keep their full cartoon (the 2D look Andy picked)
     "tint": 0.58,               # how much of the channel colour lies over a photo on dark looks
     "tint_light": 0.74,         # on light looks (Health's mint), so the deep teal text reads
+    "story_tint": 0.34,         # professional look: photo scenes, where the photo is the picture
     "fade": 0.35,               # crossfade between photos, seconds
     "zoom": 0.08,               # slow push-in over each photo (8%)
     "fallback_query": "",       # used when a scene has no photo query and its words give none
@@ -349,13 +350,16 @@ def attach(renderer: Any, scenes: list[tuple[Any, Any, float]], cfg: dict, fmt: 
     p = settings(cfg, fmt)
     if p is None or offline:
         return []
+    pro = bool(getattr(renderer, "pro", False))  # professional look: story scenes ARE photo scenes
     keep = [(k, s, secs) for k, s, secs in scenes
-            if p.get("story_scenes") or getattr(getattr(s, "visual", None), "kind", "") != "story"]
+            if pro or p.get("story_scenes") or getattr(getattr(s, "visual", None), "kind", "") != "story"]
     finder = Finder(p, "portrait" if renderer.H > renderer.W else "landscape", log=log)
     found = fetch_scene_photos(finder, keep, p, p.get("fallback_query", ""))
     for k, paths in found.items():
         try:
-            renderer.photos[k] = Backdrop(paths, renderer.W, renderer.H, renderer.t, p)
+            story = getattr(getattr(dict((a, b) for a, b, _ in keep).get(k), "visual", None), "kind", "") == "story"
+            bp = {**p, "tint": p.get("story_tint", 0.34)} if pro and story else p  # the photo is the hero
+            renderer.photos[k] = Backdrop(paths, renderer.W, renderer.H, renderer.t, bp)
         except Exception as e:  # noqa: BLE001  a broken file: that scene keeps its plain background
             log(f"   photos: scene {k}: {e}")
     write_credits(out_dir, finder.credits)

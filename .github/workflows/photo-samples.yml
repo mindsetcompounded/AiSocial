@@ -1,4 +1,4 @@
-# TEMPORARY (removed before merge, run 4): renders sample videos with topic photos for review and attaches
+# TEMPORARY (removed before merge, run 5: pro look, scripts from samples/, no API): renders sample videos with topic photos for review and attaches
 # them to a draft release (visible only to repo admins). Nothing is uploaded to YouTube or Instagram.
 name: Photo samples
 
@@ -56,9 +56,9 @@ jobs:
           { echo "Pexels key set: $([ -n "$PEXELS_API_KEY" ] && echo yes || echo NO)";
             echo "Pixabay key set: $([ -n "$PIXABAY_API_KEY" ] && echo yes || echo NO)"; } | tee keys.log
           if [ "${{ matrix.channel }}" = "health" ]; then
-            python -m aisocial --channel health health --test --format short 2>&1 | tee render.log
+            python -c "from aisocial.config import load_config; from aisocial import health as h; cfg = load_config(channel='health'); row = next(r for r in h.load_calendar() if r.format == 'SHORT'); h.make_health_video(cfg, row, [], test=True, script=h.sample_script(row))" 2>&1 | tee render.log
           else
-            python -m aisocial options 2>&1 | tee render.log
+            python -m aisocial options --package samples/options-pro-demo.json 2>&1 | tee render.log
           fi
       - name: Attach to a draft release
         if: always()

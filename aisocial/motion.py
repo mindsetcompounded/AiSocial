@@ -111,7 +111,7 @@ HOOK_INDEX = 99  # scene index of a Short's hook card: shown in full on the very
 class Renderer:
     def __init__(self, style: str, width: int, height: int, seed: int = 7, watermark: str = "",
                  look: dict | None = None, editorial: bool = False, animation: dict | None = None,
-                 channel: str = "finance"):
+                 channel: str = "finance", pro: bool = False):
         """look: a theme from looks.theme() (background + palette). Overrides `style`.
 
         editorial: the options channel's design system (viewer feedback, 2026-12-11): three text
@@ -135,12 +135,17 @@ class Renderer:
         self.bottom = int(height * 0.68) if height > width else int(height * 0.78)
         if editorial and height > width:  # captions sit at ~64-70% of the height, the app's UI below
             self.top, self.bottom = int(height * 0.115), int(height * 0.585)
+        self.base_top, self.base_bottom = self.top, self.bottom
         self.cast = None
         self.anim = animation or {}
         self.progress: dict[int, tuple[int, int]] = {}  # scene index -> (n, of) for the progress pill
         self.no_fade: set[int] = {HOOK_INDEX}  # scenes shown from frame one (hook card, a long video's cold open)
         self.stage = None  # story scenes (aisocial/story.py), made on first use
         self.photos: dict = {}  # scene index -> photos.Backdrop: topic photos behind the scene
+        # Professional look (aisocial/pro.py): glass panels, 3D bars, photo scenes instead of stick
+        # figures, no cartoon cast; plus the trade ticket pinned top-right
+        self.pro = pro
+        self.tickets: dict = {}  # scene index -> (rows, new labels, first appearance?)
         if animation:
             from .cartoon import Cast
             self.cast = Cast(width, height, self.t, channel=channel)
@@ -148,6 +153,7 @@ class Renderer:
                 self.bottom = int(height * 0.47)
         # Type scale: headline, support, footnote (100 / 65 / 40)
         self.TH, self.TS, self.TF = int(100 * self.s), int(65 * self.s), int(40 * self.s)
+        self.base_TH = self.TH
         self.cues: dict[int, set[float]] = {}  # scene index -> times something new appears (for SFX)
         self._idx = 0
         self.particles = [(self.rng.random(), self.rng.random(), self.rng.uniform(2, 5),
@@ -266,13 +272,45 @@ class Renderer:
         if self.cast is not None and self.H > self.W:
             # Busy visuals (decision trees, tables) keep more height; the guide shrinks for them
             self.bottom = int(self.H * (0.545 if kind in DENSE else 0.47))
-        getattr(self, f"_{kind}")(img, d, v, t, p, index)
+        ticket = self.tickets.get(index)
+        self.top = self.base_top
+        self.TH = self.base_TH
+        if self.cast is None:
+            self.bottom = self.base_bottom
+        if ticket and ticket[0] and kind != "story":  # visuals start below the trade ticket
+            from .pro import ticket_box
+            self.top = max(self.base_top, ticket_box(self.W, self.H, len(ticket[0]))[3] + int(60 * self.s))
+            if self.H > self.W:  # a phone: a smaller headline and a little more height keep the visual big
+                self.TH = int(self.base_TH * 0.78)
+                if self.cast is None:
+                    self.bottom = int(self.H * 0.605)
+        if self.pro and kind not in ("story", "title", "stat"):
+            # a dashboard panel with depth behind charts, tables and lists (readable over photos)
+            from .pro import glass
+            glass(img, (self.W * 0.035, self.top - 30 * self.s, self.W * 0.965,
+                        self.bottom + (80 if v.note else 30) * self.s),
+                  self.t, self.s, 1.0 if index in self.no_fade else ease(t / 0.35))
+            d = ImageDraw.Draw(img)
+        if self.pro and kind == "story":
+            self._photo_story(img, d, v, t, p, index, scene)
+        else:
+            getattr(self, f"_{kind}")(img, d, v, t, p, index)
+        d = ImageDraw.Draw(img)
         if self.watermark:
             fw = font(self.t, int(30 * self.s), bold=True)
             brand.tag(img, d, self.watermark, fw, self.t["accent"] if self.style == "motion" else self.t["muted"],
                       self.W // 2, int(self.H * 0.045))
         self._overlays(img, d, scene, t)
-        if self.cast is not None and index in self.progress:
+        if ticket and ticket[0]:
+            from .pro import draw_ticket
+            draw_ticket(img, ticket[0], ticket[1], t, self.t, lambda size, bold: font(self.t, size, bold),
+                        first=ticket[2])
+            d = ImageDraw.Draw(img)
+        if self.pro:
+            from .pro import light_sweep
+            light_sweep(img, t + index * 1.7)
+            d = ImageDraw.Draw(img)
+        if (self.cast is not None or self.pro) and index in self.progress:
             from .cartoon import progress_pill
             progress_pill(img, *self.progress[index], self.t, self.s, int(self.H * 0.083), t)
             d = ImageDraw.Draw(img)
@@ -286,7 +324,8 @@ class Renderer:
             d = ImageDraw.Draw(img)
         if v.note:
             f = font(self.t, self.TF if self.editorial else int(30 * self.s), bold=False)
-            ny = self.bottom + int((70 if self.cast is not None and v.kind == "stat" else 10) * self.s)
+            ny = self.bottom + int((70 if self.cast is not None and v.kind == "stat" else 34 if self.pro else 10)
+                                   * self.s)
             self.text(img, d, (self.W // 2, ny), v.note, f, self.t["muted"],
                       reveal=(t - 0.8) / 0.6, anchor="mt")
         # scene fade in (motion) to soften cuts
@@ -356,6 +395,15 @@ class Renderer:
                                     banner=bool(self.anim.get("story_banner", False)))
         img.paste(self.stage.frame(spec, v.headline or "", t, self.dur, idx, cue=self.cue))
 
+    def _photo_story(self, img, d, v, t, p, idx, scene):
+        """Professional look: the story scene is a real photo of the moment (its photos sit behind
+        it) with the line's key words on a glass caption bar, instead of stick figures."""
+        from .pro import caption_bar, story_text
+        if self.editorial:
+            self.cue(0.2)
+        caption_bar(img, story_text(v, scene), t, self.t, lambda size, bold: font(self.t, size, bold), wrap,
+                    y_frac=0.44 if self.H > self.W else 0.62)
+
     def _title(self, img, d, v, t, p, idx):
         text = v.headline or ""
         hook = self.editorial and idx == HOOK_INDEX
@@ -390,7 +438,13 @@ class Renderer:
         f = fit_font(d, self.t, v.value + "0", int(self.W * 0.85), 1, int(300 * self.s))
         cy = (y + self.bottom) // 2 - int(40 * self.s)
         band = getattr(v, "band", "")
-        if self.cast is not None:  # a glowing outlined card behind the number (reference style)
+        if self.pro:  # a glass panel with depth behind the number
+            from .pro import glass
+            nw = d.textlength(v.value, font=f)
+            glass(img, (self.W / 2 - nw / 2 - 80 * self.s, cy - f.size * 0.72, self.W / 2 + nw / 2 + 80 * self.s,
+                        cy + f.size * 0.62), self.t, self.s, ease((t - 0.1) / 0.4))
+            d = ImageDraw.Draw(img)
+        elif self.cast is not None:  # a glowing outlined card behind the number (reference style)
             from .cartoon import glow_card
             k_card = ease((t - 0.1) / 0.4)
             nw = d.textlength(v.value, font=f)
@@ -518,6 +572,10 @@ class Renderer:
                     from PIL import ImageChops
                     img.paste(Image.new("RGB", img.size, col), (0, 0), ImageChops.multiply(hatch, clip))
                     self.stroke(d, [(bx, y1), (bx, y1 - h), (bx + bw, y1 - h), (bx + bw, y1)], self.t["ink"], 4 * self.s, 1, seed=i)
+                elif self.pro:
+                    from .pro import bar3d
+                    bar3d(img, (bx, y1 - h, bx + bw_i, y1), col, self.s)
+                    d = ImageDraw.Draw(img)
                 else:
                     d.rounded_rectangle([bx, y1 - h, bx + bw_i, y1], radius=int(14 * self.s), fill=col)
             pct = "%" if top <= 100 and sum(v.numbers) in (100, 100.0) else ""

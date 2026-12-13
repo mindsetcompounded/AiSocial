@@ -84,6 +84,9 @@ captions:                     # deep teal words, white outline: reads on the lig
   margin_bottom: 30           # a little lower, clear of the on-screen text pill
 
 # Added to every video's tags (YouTube) and hashtags (Instagram) after its own topic tags. GUESS.
+animation:
+  style: cartoon                  # stick-figure 2D story scenes (the parent uses the professional look)
+
 photos:                         # the rest is inherited from config/channel.yaml
   fallback_query: "healthy lifestyle adults over 40"
 

@@ -392,6 +392,16 @@ class LongResult:
     srt: Path
 
 
+def _set_tickets(r: Renderer, pkg: VideoPackage, idxs: list[int], max_rows: int) -> None:
+    """The trade ticket per scene (aisocial/pro.py): the example's numbers so far, pinned top-right."""
+    from .pro import tickets
+    prev = None
+    for i, (rows, new) in zip(idxs, tickets([getattr(pkg.scenes[i], "ticket", []) for i in idxs], max_rows)):
+        if rows:
+            r.tickets[i] = (rows, new, not prev)
+        prev = rows
+
+
 def render_long(pkg: VideoPackage, look: dict, cfg: dict, out_dir: Path, offline: bool = False,
                 log=print) -> LongResult:
     W, H = 1920, 1080
@@ -401,7 +411,9 @@ def render_long(pkg: VideoPackage, look: dict, cfg: dict, out_dir: Path, offline
     watermark = ch.get("watermark", "MINDSET COMPOUNDED")
     cards = BrandCards(W, H, watermark, ch.get("tagline", ""))
     th = look_theme(look["theme"], look["palette"])
-    r = Renderer("motion", W, H, watermark=watermark, look=th, editorial=True)
+    from . import pro
+    r = Renderer("motion", W, H, watermark=watermark, look=th, editorial=True, pro=pro.enabled(cfg))
+    _set_tickets(r, pkg, list(range(len(pkg.scenes))), max_rows=5)
     r.no_fade.add(0)  # cold open: the first scene is on screen from frame one
 
     log("   voicing narration...")
@@ -498,11 +510,17 @@ def render_short(pkg: VideoPackage, clip_idx: int, look: dict, cfg: dict, out_di
     from .cartoon import Cast, settings as anim_settings
     anim = anim_settings(cfg, "short")
     channel = "health" if cfg.get("_channel_key") == "health" else "finance"
-    r = Renderer("motion", W, H, watermark=watermark, look=th, editorial=True, animation=anim, channel=channel)
+    from . import pro
+    is_pro = pro.enabled(cfg)
+    if is_pro:  # professional look: no cartoon cast, confetti or stick figures (Andy 2026-12-13)
+        anim = None
+    r = Renderer("motion", W, H, watermark=watermark, look=th, editorial=True, animation=anim, channel=channel,
+                 pro=is_pro)
     gap = float(sc_cfg["scene_gap"])
     hook = voice_part(clip.hook_line, work / "p_hook", vcfg, offline)
     idxs = list(range(clip.first_scene, clip.last_scene + 1))
     r.progress = {i: (j + 1, len(idxs)) for j, i in enumerate(idxs)}  # "2 / 4" pill (2D style)
+    _set_tickets(r, pkg, idxs, max_rows=4)
     if parts is not None and offline:
         scene_parts = [parts[i] for i in idxs]
     else:

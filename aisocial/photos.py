@@ -29,6 +29,9 @@ PEXELS = "https://api.pexels.com/v1/search"
 PIXABAY = "https://pixabay.com/api/"
 COMMONS = "https://commons.wikimedia.org/w/api.php"
 # Commons files we may use without asking: public domain, CC0, CC BY, CC BY-SA (no NC/ND)
+NOT_PHOTO = re.compile(r"painting|print|engraving|etching|lithograph|manuscript|letter|drawing|illustration|"
+                       r"map|document|scan|book|newspaper|poster|logo|diagram|chart|sculpture|museum|"
+                       r"artwork|portrait|coin|stamp|text|screenshot|x-ray|surgery|wound|nude", re.I)
 OK_LICENCE = re.compile(r"^(cc0|public domain|pd\b|pd-|cc[- ]by(-sa)?[- ]\d)", re.I)
 
 DEFAULTS: dict[str, Any] = {
@@ -182,7 +185,7 @@ def parse_pixabay(data: dict) -> list[dict]:
 def search_wikimedia(query: str, orientation: str) -> list[dict]:
     r = requests.get(COMMONS, headers={"User-Agent": UA}, timeout=30, params={
         "action": "query", "format": "json", "generator": "search", "gsrnamespace": 6,
-        "gsrsearch": f"{query} filetype:bitmap", "gsrlimit": 20, "prop": "imageinfo",
+        "gsrsearch": f"{query} filetype:bitmap filemime:image/jpeg -painting -engraving -drawing", "gsrlimit": 20, "prop": "imageinfo",
         "iiprop": "url|size|mime|extmetadata", "iiurlwidth": 1600})
     r.raise_for_status()
     return parse_wikimedia(r.json(), orientation)
@@ -201,6 +204,12 @@ def parse_wikimedia(data: dict, orientation: str) -> list[dict]:
         lic = _plain((meta.get("LicenseShortName") or {}).get("value", ""))
         if info.get("mime") != "image/jpeg" or not OK_LICENCE.match(lic):
             continue  # photos only (no diagrams/logos), and only licences we may reuse
+        cats = _plain((meta.get("Categories") or {}).get("value", "")).lower()
+        artist = _plain((meta.get("Artist") or {}).get("value", ""))
+        when = re.search(r"\b(1[5-9]\d\d|20\d\d)\b", _plain((meta.get("DateTimeOriginal") or {}).get("value", "")))
+        if (NOT_PHOTO.search(cats) or re.search(r"\b1[5-9]\d\d\s*[-\u2013]\s*1[5-9]\d\d\b", artist)
+                or (when and int(when.group(1)) < 1990)):
+            continue  # old artworks, prints, letters, maps, diagrams: not the modern photos we want
         w, h = info.get("width", 0), info.get("height", 0)
         if min(w, h) < 900 or (orientation == "portrait" and w > 2.2 * h):
             continue

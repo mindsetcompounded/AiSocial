@@ -1,4 +1,4 @@
-# TEMPORARY (removed before merge): renders sample videos with topic photos for review and attaches
+# TEMPORARY (removed before merge, run 2): renders sample videos with topic photos for review and attaches
 # them to a draft release (visible only to repo admins). Nothing is uploaded to YouTube or Instagram.
 name: Photo samples
 
@@ -42,7 +42,8 @@ jobs:
           key: kokoro-v1.0
       - name: Render
         run: |
-          if [ -n "$PEXELS_API_KEY" ]; then echo "Pexels key: set"; else echo "::warning::No PEXELS_API_KEY"; fi
+          { echo "Pexels key set: $([ -n "$PEXELS_API_KEY" ] && echo yes || echo NO)";
+            echo "Pixabay key set: $([ -n "$PIXABAY_API_KEY" ] && echo yes || echo NO)"; } | tee keys.log
           if [ "${{ matrix.channel }}" = "health" ]; then
             python -m aisocial --channel health health --test --format short 2>&1 | tee render.log
           else
@@ -54,7 +55,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           mkdir -p dl
-          cp render.log "dl/${{ matrix.channel }}-render.log" || true
+          cat keys.log render.log > "dl/${{ matrix.channel }}-render.log" || true
           for f in $(find output -name video.mp4); do
             d=$(dirname "$f"); n=$(basename "$d")
             cp "$f" "dl/${{ matrix.channel }}-$n.mp4"

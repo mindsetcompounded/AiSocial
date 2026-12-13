@@ -20,10 +20,11 @@ def test_parse_sources():
     assert pb[0]["source"] == "pixabay" and pb[0]["image"] == "i"
 
 
-def _commons(lic, mime="image/jpeg", w=2000, h=1500):
+def _commons(lic, mime="image/jpeg", w=2000, h=1500, cats="Walking in parks", artist="Jo Doe", date="2019-05-01"):
     return {"pageid": 5, "index": 1, "imageinfo": [{
         "mime": mime, "width": w, "height": h, "thumburl": "t", "descriptionurl": "d",
-        "extmetadata": {"LicenseShortName": {"value": lic}, "Artist": {"value": "<a href='x'>Jo Doe</a>"}}}]}
+        "extmetadata": {"LicenseShortName": {"value": lic}, "Artist": {"value": f"<a href='x'>{artist}</a>"},
+                        "Categories": {"value": cats}, "DateTimeOriginal": {"value": date}}}]}
 
 
 def test_wikimedia_keeps_only_reusable_photos():
@@ -31,7 +32,8 @@ def test_wikimedia_keeps_only_reusable_photos():
     assert ok[0]["author"] == "Jo Doe" and ok[0]["licence"] == "CC BY-SA 4.0"
     assert photos.parse_wikimedia({"query": {"pages": {"5": _commons("Public domain")}}}, "portrait")
     for bad in [_commons("CC BY-NC 2.0"), _commons("Fair use"), _commons("CC0", mime="image/png"),
-                _commons("CC0", w=600, h=400)]:
+                _commons("CC0", w=600, h=400), _commons("CC0", cats="Engravings by Baron|Prints"),
+                _commons("CC0", artist="Gunn, Thomas Butler, 1826-1903"), _commons("CC0", date="1890")]:
         assert photos.parse_wikimedia({"query": {"pages": {"5": bad}}}, "portrait") == []
 
 

@@ -27,7 +27,7 @@ DEFAULTS = {
     "enabled": True,      # false = the old title card with the hook line
     "max_words": 7,       # a longer hook_text (or hook line) falls back to the hook line, fitted smaller
     "photo_tint": 0.30,   # dark looks: channel colour over the hook photo (scenes use photos.tint, 0.58)
-    "photo_tint_light": 0.42,  # light looks (Health's mint); scenes use photos.tint_light, 0.74
+    "photo_tint_light": 0.22,  # light looks (Health's mint); scenes use photos.tint_light, 0.74
 }
 
 # A number worth showing: money, a percentage, a multiple, a ratio or a plain number with 2+ digits

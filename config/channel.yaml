@@ -164,7 +164,7 @@ shorts:
     enabled: true                 # false = the old title card with the full hook line
     max_words: 7                  # longer on-screen text falls back to the hook line, fitted smaller
     photo_tint: 0.30              # navy over the hook photo (scenes use photos.tint 0.58): brighter photo
-    photo_tint_light: 0.42        # mint over the hook photo on Health (scenes use 0.74)
+    photo_tint_light: 0.22        # mint over the hook photo on Health (scenes use 0.74)
   bridge_line: "Follow for more options breakdowns like this."   # spoken over the end card, no silent ending.
                                   # Works on YouTube and Instagram alike (Reels have no link below).
   captions:                       # caption band at ~64-68% of the height, above the app's title and buttons

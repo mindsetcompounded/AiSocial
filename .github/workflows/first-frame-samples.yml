@@ -15,7 +15,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        channel: [mindset, health]
+        channel: [health]
     runs-on: ubuntu-latest
     timeout-minutes: 120
     env:

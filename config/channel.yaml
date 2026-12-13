@@ -124,6 +124,22 @@ animation:
   guide: false                    # true = the round mascot on the number scenes too
   story_banner: false             # true = a headline banner on story scenes (the reference has none)
 
+# Topic photos (Andy 2026-12-13): real photos of what the narrator is talking about, switching about
+# every 2.5 seconds with a slow zoom, behind the graphics and captions, tinted with the channel's
+# colours so text stays readable. Free-licence sources only: Pexels (PEXELS_API_KEY), Pixabay (optional
+# PIXABAY_API_KEY), Wikimedia Commons (public domain / CC0 / CC BY / CC BY-SA, credited in the
+# description). Never random search-engine images. Health Compounded inherits this. See docs/photos.md.
+photos:
+  enabled: true
+  formats: [short, long]
+  providers: [pexels, pixabay, wikimedia]   # tried in this order; a source without its key is skipped
+  seconds_per_photo: 2.5
+  max_per_scene: 3
+  story_scenes: false             # true = photos behind the stick-figure story scenes too
+  tint: 0.58                      # navy over the photo on dark looks (higher = calmer, more readable)
+  tint_light: 0.74                # mint over the photo on light looks (Health)
+  fallback_query: "stock market trading screen"   # when a scene gives nothing better to search
+
 shorts:
   # Retention tweaks (Andy 2026-12-12, after week 1: Shorts 6-12 views, best one 52.5% viewed).
   # Shorter Shorts lift the share of each video people watch, which YouTube rewards most.

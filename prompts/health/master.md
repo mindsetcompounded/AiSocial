@@ -238,6 +238,11 @@ SCENE VISUAL KINDS (pick one per scene)
              speech bubble, max 6 words), props = 0-2 of: heart, apple, salad, dumbbell, water, scale, bp_monitor, coffee, shoe, clipboard, moon, clock, calendar, phone, warning, lightbulb, trophy.
              The same look in the same slot is the same person across scenes, so keep one
              main character and follow them through a small story. headline is not shown.
+  Every scene also gets a photo_query: a 2-5 word free stock photo search for real photos of
+  what that line is about (adults 40+, foods, everyday objects: "woman 50s checking blood
+  pressure", "oatmeal berries breakfast", "older man lifting dumbbells"). The photos switch
+  behind the scene every 2-3 seconds, so keep each query concrete and specific to that line. No
+  brand names, logos or words; nothing graphic or clinical-gory.
   In Shorts, make about half the scenes story scenes (a person living the habit or the
   problem), and keep numbers on stat/range cards. Story scenes replace most footage.
 

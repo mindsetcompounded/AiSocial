@@ -140,6 +140,7 @@ class Renderer:
         self.progress: dict[int, tuple[int, int]] = {}  # scene index -> (n, of) for the progress pill
         self.no_fade: set[int] = {HOOK_INDEX}  # scenes shown from frame one (hook card, a long video's cold open)
         self.stage = None  # story scenes (aisocial/story.py), made on first use
+        self.photos: dict = {}  # scene index -> photos.Backdrop: topic photos behind the scene
         if animation:
             from .cartoon import Cast
             self.cast = Cast(width, height, self.t, channel=channel)
@@ -250,7 +251,8 @@ class Renderer:
     # ---------- frame ----------
 
     def frame(self, scene: Scene, t: float, dur: float, index: int) -> Image.Image:
-        img = self.bg.copy()
+        backdrop = self.photos.get(index)
+        img = backdrop.frame(t, dur) if backdrop is not None else self.bg.copy()
         d = ImageDraw.Draw(img)
         if self.style == "motion":
             self._particles(d, t + index * 3)
@@ -950,7 +952,8 @@ def _point_at(pts, progress):
 def render_scenes(scenes: list[Scene], spans: list[float], out: Path, style: str,
                   width: int, height: int, watermark: str = "", look: dict | None = None,
                   editorial: bool = False, index: int | None = None, animation: dict | None = None,
-                  channel: str = "finance", progress: tuple[int, int] | None = None) -> dict[int, set[float]]:
+                  channel: str = "finance", progress: tuple[int, int] | None = None,
+                  photos: list | None = None, photo_settings: dict | None = None) -> dict[int, set[float]]:
     """Render all scenes into one silent MP4 (no captions, no audio). look: looks.theme() result.
     editorial: the design system (type scale, one-at-a-time reveals) with a new framing every few
     seconds; index: the scene number for a single scene (HOOK_INDEX shows it in full on frame one).
@@ -959,6 +962,9 @@ def render_scenes(scenes: list[Scene], spans: list[float], out: Path, style: str
                  animation=animation, channel=channel)
     if progress and index is not None:
         r.progress[index] = progress
+    if photos:  # topic photos (aisocial/photos.py) behind this scene
+        from .photos import Backdrop
+        r.photos[index if index is not None else 0] = Backdrop(photos, width, height, r.t, photo_settings)
     proc = subprocess.Popen(
         ["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24",
          "-s", f"{width}x{height}", "-r", str(FPS), "-i", "-",

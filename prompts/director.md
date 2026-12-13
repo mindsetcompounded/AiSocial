@@ -192,6 +192,7 @@ Copy the feel, never exact visuals, wording or layout from anywhere.
 ## Lengths
 - The long video is 16:9, at the target length in the run input, split into chapters (mark chapter starts on scenes; at least 4 chapters, each at least 30 seconds). The run input's target_words sets the length: write that many voiceover words in total (within 10%).
 - Scenes: 6-15 seconds each, one idea each. Every scene's visual must teach its point at a glance.
+- Photo searches: give every scene a photo_query, a 2-5 word free stock photo search for real photos of what that line is about (people, places, objects: "retiree reading statements", "trader desk monitors night", "calendar deadline circled"). Photos switch behind the scene every 2-3 seconds, so make each query concrete and specific to that line, not a generic "stock market". No tickers, brand names, logos or words in the photo.
 - Story scenes (visual kind "story"): animated explainer style. Stick-figure people act the line out in a place, for example a seller collecting premium on a dusk street, a worried trader at a desk as the price drops, a buyer counting money. In every Shorts clip, make about half the scenes story scenes that follow one main character, and keep the numbers on stat, table, payoff and chart scenes.
   a full-screen 2D cartoon scene that ACTS THE LINE OUT, like an animated
   explainer: stick-figure people in a place, doing something, with big props.

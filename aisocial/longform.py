@@ -450,6 +450,9 @@ def render_long(pkg: VideoPackage, look: dict, cfg: dict, out_dir: Path, offline
     if not chapters or chapters[0][0] > 0:
         chapters.insert(0, (0.0, "Intro"))
 
+    from . import photos
+    photos.attach(r, [(i, sc, secs) for i, (sc, secs) in enumerate(zip(pkg.scenes, scene_secs))],
+                  cfg, "long", out_dir, offline=offline, log=log)
     segs = []
     for i, (scene, secs) in enumerate(zip(pkg.scenes, scene_secs)):
         segs.append(Segment(secs, (lambda sc, idx: (lambda t, d: r.frame(sc, t, d, idx)))(scene, i),
@@ -478,7 +481,7 @@ def render_long(pkg: VideoPackage, look: dict, cfg: dict, out_dir: Path, offline
 
 
 def render_short(pkg: VideoPackage, clip_idx: int, look: dict, cfg: dict, out_dir: Path,
-                 parts: list[Part] | None = None, offline: bool = False) -> Path:
+                 parts: list[Part] | None = None, offline: bool = False, log=print) -> Path:
     """One Short (9:16). Re-voiced at Shorts pace with the dead air cut (`parts` from the long video
     is only used offline), the hook on screen from frame one, scenes that change every few seconds,
     and the voice running to the end over the "full breakdown" card. No silent ending."""
@@ -524,6 +527,13 @@ def render_short(pkg: VideoPackage, clip_idx: int, look: dict, cfg: dict, out_di
         audio_parts.append((p.audio, secs))
         words += [voice.Word(w.text, cursor + w.start, cursor + w.end) for w in p.words]
         cursor += secs
+    # Topic photos behind the hook and each scene (the hook borrows the first scene's search)
+    from . import photos
+    first = pkg.scenes[idxs[0]]
+    hook_like = first.model_copy(update={"visual": hook_scene.visual})
+    photos.attach(r, [(HOOK_INDEX, hook_like, hook_secs)]
+                  + [(i, pkg.scenes[i], p.seconds + gap) for i, p in zip(idxs, scene_parts)],
+                  cfg, "short", out_dir, offline=offline, log=log)
     end_secs = bridge.seconds + 0.35  # the voice runs to the last moment
     end_cast = Cast(W, H, th, channel=channel) if anim else None
 

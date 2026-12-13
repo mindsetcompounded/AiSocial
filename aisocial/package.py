@@ -145,6 +145,10 @@ class Scene(BaseModel):
                                        "no stage directions, no emojis, write numbers as spoken.")
     on_screen_text: str = Field(description="Short text overlay, max 8 words, or ''. Not shown on the options channel: leave ''.")
     background: str = Field(description="Background and visual description for this scene.")
+    photo_query: str = Field("", description=(
+        "2-5 word free stock photo search (Pexels) for real photos shown behind this scene while it "
+        "is said, e.g. 'retiree reading financial news', 'trader desk monitors night', 'calendar "
+        "deadline'. Concrete people, places and objects; no tickers, brand names, logos or words."))
     visual: Visual
     camera: Literal["zoom", "pan", "parallax", "static"]
     transition: Literal["cut", "swipe", "glitch", "page_turn", "morph"]

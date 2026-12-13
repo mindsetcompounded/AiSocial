@@ -56,6 +56,17 @@ def short_description(pkg: VideoPackage, hook: str, disclaimer: str, constant: l
             + " ".join("#" + t for t in tags))
 
 
+def with_photo_credits(desc: str, out_dir: Path) -> str:
+    """Adds where the topic photos came from (Wikimedia Commons licences ask for credit) before the
+    hashtags at the end."""
+    from .photos import credit_line, credits_for
+    line = credit_line(credits_for(out_dir))
+    if not line:
+        return desc
+    head, sep, tags = desc.rpartition("\n\n")
+    return f"{head}\n\n{line}\n\n{tags}" if sep and tags.lstrip().startswith("#") else f"{desc}\n\n{line}"
+
+
 def make_options_video(cfg: dict[str, Any], run: str = "morning", pillar: str | None = None,
                        package_file: str | None = None, offline: bool = False, shorts: bool = True,
                        idea: str | None = None, log=print) -> Path | None:
@@ -96,6 +107,7 @@ def make_options_video(cfg: dict[str, Any], run: str = "morning", pillar: str | 
         disclaimer += " General information, not tax advice. Check with a tax professional."
     constant = (cfg.get("director") or {}).get("constant_tags", DEFAULT_CONSTANT_TAGS)
     desc = youtube_description(pkg, long.chapters, disclaimer, constant)
+    desc = with_photo_credits(desc, out_dir)
     from .thumbnail import render_thumbnail
     render_thumbnail(pkg.thumbnail.text, plan.look, out_dir / "thumbnail.jpg",
                      ticker=pkg.fingerprint.ticker, brand=cfg["channel"]["name"])
@@ -131,7 +143,8 @@ def make_options_video(cfg: dict[str, Any], run: str = "morning", pillar: str | 
             sdir = out_root / sid
             sdir.mkdir(parents=True, exist_ok=True)
             try:
-                path = longform.render_short(pkg, i, plan.look, cfg, sdir, long.scene_parts, offline=offline)
+                path = longform.render_short(pkg, i, plan.look, cfg, sdir, long.scene_parts, offline=offline,
+                                             log=log)
             except Exception as e:  # one bad clip shouldn't lose the long video
                 log(f"   Short {i + 1} failed: {e}")
                 continue
@@ -143,7 +156,8 @@ def make_options_video(cfg: dict[str, Any], run: str = "morning", pillar: str | 
                 log(f"   Short {i + 1} cover failed: {e}")
             from .video import probe_duration
             smeta = {**meta, "format": "short", "title": _short_title(clip.hook_line, pkg),
-                     "description": short_description(pkg, clip.hook_line, disclaimer, constant),
+                     "description": with_photo_credits(short_description(pkg, clip.hook_line, disclaimer,
+                                                                         constant), sdir),
                      "hashtags": video_tags(pkg, constant, 7) + ["shorts"], "instagram": True,
                      "instagram_caption": with_tags(pkg.publishing.instagram_caption, video_tags(pkg, constant, 8)),
                      "duration_seconds": round(probe_duration(path), 2), "parent": item_id, "item_id": sid,

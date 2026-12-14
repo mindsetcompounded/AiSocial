@@ -212,5 +212,31 @@
       "20261213-050915-revenge-trading-in-options-the-trade-after-the-los-short3"
     ],
     "video_id": "YOwB61Mef-c"
+  },
+  {
+    "id": "20261214-105550-options-theta-over-the-holidays-3-myths-sellers-be",
+    "date": "2026-12-14",
+    "pillar": "market_conditions",
+    "format": "myth_vs_reality",
+    "ticker": "",
+    "theme": "blueprint grid",
+    "palette": "navy and gold",
+    "music": "minimal piano",
+    "camera": "parallax",
+    "transition": "page_turn",
+    "font": "Montserrat",
+    "hook_type": "contrarian_claim",
+    "title": "Options Theta Over the Holidays: 3 Myths Sellers Believe",
+    "title_skeleton": "theta over the holidays: nmyths sellers believe",
+    "opening_line": "Holiday theta is mostly paid out before the holiday.",
+    "outro_line": "Plan the closed days before they arrive. Talk soon.",
+    "original": "A new angle for the channel: three holiday-week myths tested against the math (where long-weekend theta actually shows up, what a half-day bid-ask spread costs, how holiday Fridays move weekly expiries to Thursday). It uses a fresh $200 / $190 put worked example and a December 2018 Christmas Eve case study.",
+    "summary": "2026-12-14 market_conditions / myth_vs_reality / contrarian_claim / no headline ticker. Three holiday-week myths (closed days pay extra theta, quiet means safe, Friday expiry as usual), tied to Christmas and New Year's Day both falling on a Friday with the Dec 24 half day. Uses an example $200 stock / $190 put at $1.20 for 14 DTE and a December 2018 Christmas Eve case study. Closes with a three-step plan: regime, hold or close, size for the gap. Look: blueprint grid, navy and gold, minimal piano. Title skeleton: 'options theta over the : n myths sellers believe'. Opening: 'Holiday theta is mostly paid out before the holiday.' Outro: 'Plan the closed days before they arrive. Talk soon.' Clips: scenes 10-11, 24-25, 20-21. Revision: removed hype wording from viewer text and reworked clip 2 and clip 3 so each Short stands on its own.",
+    "analytics_change": "none (no analytics provided)",
+    "shorts": [
+      "20261214-105550-options-theta-over-the-holidays-3-myths-sellers-be-short1",
+      "20261214-105550-options-theta-over-the-holidays-3-myths-sellers-be-short2",
+      "20261214-105550-options-theta-over-the-holidays-3-myths-sellers-be-short3"
+    ]
   }
 ]

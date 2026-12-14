@@ -1,5 +1,5 @@
 {
-  "next_short": 8,
+  "next_short": 11,
   "next_long": 2,
   "titles": [
     "Nearly half of adults have high blood pressure #shorts",
@@ -11,7 +11,10 @@
     "Prediabetes: common, quiet and worth a test #shorts #shorts",
     "What your A1c number really tells you #shorts #shorts",
     "Fasting glucose: what's normal? #shorts #shorts",
-    "Prediabetes can often be reversed: a complete guide"
+    "Prediabetes can often be reversed: a complete guide",
+    "Why a 10-minute walk after dinner helps blood sugar #shorts",
+    "Who should test blood sugar sooner? #shorts #shorts",
+    "5 simple swaps for steadier blood sugar #shorts #shorts"
   ],
   "made": [
     {
@@ -83,6 +86,27 @@
       "format": "LONG",
       "id": "20261212-114403-d14-prediabetes-can-often-be-reversed-a-complete-guide",
       "title": "Prediabetes can often be reversed: a complete guide"
+    },
+    {
+      "date": "2026-12-14",
+      "day": 10,
+      "format": "SHORT",
+      "id": "20261214-163308-d10-why-a-10-minute-walk-after-dinner-helps-blood-suga",
+      "title": "Why a 10-minute walk after dinner helps blood sugar #shorts"
+    },
+    {
+      "date": "2026-12-14",
+      "day": 11,
+      "format": "SHORT",
+      "id": "20261214-163656-d11-who-should-test-blood-sugar-sooner-shorts",
+      "title": "Who should test blood sugar sooner? #shorts #shorts"
+    },
+    {
+      "date": "2026-12-14",
+      "day": 12,
+      "format": "SHORT",
+      "id": "20261214-164042-d12-5-simple-swaps-for-steadier-blood-sugar-shorts",
+      "title": "5 simple swaps for steadier blood sugar #shorts #shorts"
     }
   ]
 }

@@ -76,8 +76,17 @@ playlists:
         - "How good leaders make decisions under uncertainty"
         - "Emotional intelligence: the skill that outlasts IQ"
 
-# Options channel director (selling options + LEAPs). When enabled, daily finance runs make one
-# long 16:9 video for the day's slot plus 3 Shorts, from prompts/director.md and the private
+# Weekly cadence for every channel (Andy 2026-12-15: "not burn the API token"): one Short a day for
+# six days, one long 16:9 video on the long day. Child channels (Health Compounded) inherit this.
+# On the options channel a Shorts day asks Claude for one Short only (a small, cheap request) and
+# makes no long video; the long day makes the slot's long video. See aisocial/cadence.py.
+cadence:
+  long_days: [sun]              # the 7th day. Any of mon tue wed thu fri sat sun
+  shorts_per_day: 1             # on the other six days
+  shorts_on_long_days: false    # true = also cut Shorts from the long video (no extra API cost, more render time)
+
+# Options channel director (selling options + LEAPs). When enabled, finance runs follow the cadence
+# above (a Short on Shorts days, the slot's long video on the long day), from prompts/director.md and the private
 # DIRECTOR_SETTINGS secret. Set enabled: false to go back to the old 2-Shorts-a-day finance videos.
 director:
   enabled: true
@@ -90,9 +99,12 @@ director:
   # Brand look (viewer feedback 2026-12-11): always navy and gold (70% navy, 20% white, 10% gold) on a
   # few clean dark backgrounds that still rotate. false = the old rotation over every theme and palette.
   brand_look: true
-  llm:
+  llm:                            # the weekly long video: full thinking
     model: claude-opus-5-5
     effort: high
+  short_llm:                      # Shorts days: a short script needs less thinking (cheaper)
+    model: claude-opus-5-5
+    effort: medium
 
 llm:
   model: claude-opus-5-5

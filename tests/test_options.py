@@ -386,3 +386,38 @@ def test_cut_off_reply_retries_at_lower_effort(monkeypatch):
     import pytest
     with pytest.raises(director.CutOff):
         director._call_fitting(None, "m", "high", "s", [], logf=lambda m: None)
+
+
+def test_weekly_cadence_six_shorts_one_long():
+    from aisocial import cadence
+    from aisocial.config import load_config
+    for channel in (None, "health"):
+        cfg = load_config(channel=channel)
+        week = [cadence.todays_plan(cfg, dt.date(2026, 12, 14) + dt.timedelta(days=i)) for i in range(7)]
+        assert week.count({"SHORT": 1}) == 6 and week[-1] == {"LONG": 1}   # Mon-Sat Shorts, Sunday long
+    cfg = {"cadence": {"long_days": ["Sun"], "shorts_on_long_days": True}}
+    assert cadence.todays_plan(cfg, dt.date(2026, 12, 20)) == {"LONG": 1, "SHORT": 1}
+
+
+def test_shorts_day_plan_and_checks(monkeypatch, tmp_path):
+    monkeypatch.setattr(rules, "LOG_PATH", tmp_path / "log.json")
+    cfg = {"director": {"live_data": False}, "voice": {"kokoro_speed": 1.14}}
+    plan = director.make_plan(SETTINGS, when=dt.datetime(2026, 12, 15, 4), offline=True, cfg=cfg, short_only=True)
+    assert plan.short_only and plan.clips == (1, 1)
+    msg = director.user_message(plan)
+    assert "SHORTS DAY" in msg and '"short_only": true' in msg
+    assert director.target_words(plan) < 200
+    p = pkg()
+    p.clips = p.clips[:1]
+    problems, _ = rules.check_package(p, _plan(short_only=True, clips=(1, 1)))
+    assert not any("chapters" in x or "clips" in x for x in problems), problems
+    long_only = director.make_plan(SETTINGS, when=dt.datetime(2026, 12, 20, 4), offline=True, cfg=cfg,
+                                   long_shorts=False)
+    assert long_only.clips == (0, 0) and "leave clips empty" in director.user_message(long_only)
+
+
+def test_shorts_day_uses_short_llm():
+    from aisocial.config import load_config
+    for channel, key in ((None, "director"), ("health", "health")):
+        sec = load_config(channel=channel)[key]
+        assert sec["short_llm"]["effort"] == "medium" and sec["llm"]["effort"] == "high"

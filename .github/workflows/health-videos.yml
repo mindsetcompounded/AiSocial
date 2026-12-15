@@ -1,6 +1,6 @@
 # Health Compounded (child channel of Mindset Compounded): makes the day's videos from Andy's kit
 # (config/health-calendar.csv + prompts/health/) and sends them to the Health Compounded YouTube
-# channel as private drafts. 2 Shorts a day, plus a long video on the health.long_days.
+# channel as private drafts. 1 Short a day, and 1 long video on the long day (cadence in config/channel.yaml).
 # Scheduled runs make nothing until health.start_date is set in config/channels/health.yaml.
 # Run it by hand with "test" ticked to make one video without moving the calendar on.
 # Needs the YOUTUBE_REFRESH_TOKEN_HEALTH secret: a sign-in where you picked the Health Compounded

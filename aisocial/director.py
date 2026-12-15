@@ -46,6 +46,7 @@ class Plan:
     idea: str | None = None
     clip_words: tuple[int, int] = (49, 93)   # hook + scenes of one Short (20-35 s at Shorts pace)
     clips: tuple[int, int] = (3, 3)          # Shorts cut from the long video
+    short_only: bool = False                 # a Shorts day: one Short, no long video (weekly cadence)
     notes: list[str] = field(default_factory=list)   # for the reviewer (data gaps etc.)
 
 
@@ -94,7 +95,10 @@ def words_per_minute(cfg: dict | None) -> int:
 
 def make_plan(settings: dict | None = None, when: dt.datetime | None = None, run: str = "morning",
               pillar: str | None = None, offline: bool = False, idea: str | None = None,
-              rng: random.Random | None = None, cfg: dict | None = None) -> Plan:
+              rng: random.Random | None = None, cfg: dict | None = None, short_only: bool = False,
+              long_shorts: bool = True) -> Plan:
+    """short_only: a Shorts day (one Short, no long video). long_shorts=False: the long video
+    comes without Shorts cut from it."""
     settings = settings or load_settings()
     now = when or dt.datetime.now(CENTRAL)
     today = now.date()
@@ -113,6 +117,10 @@ def make_plan(settings: dict | None = None, when: dt.datetime | None = None, run
                 hooks=rules.allowed_hooks(vlog), tickers=[], has_live_data=False, idea=idea)
     from .longform import clips_range, short_word_range
     plan.clip_words, plan.clips = short_word_range(cfg), clips_range(cfg)
+    if short_only:
+        plan.short_only, plan.clips = True, (1, 1)
+    elif not long_shorts:
+        plan.clips = (0, 0)
     plan.market = {**rules.market_week(today), "macro_events": macro_events(today)}
     if not live and not offline:
         # No live data: universe + rotation only; numbers must be example or historical.
@@ -173,6 +181,20 @@ def system_prompt(settings: dict) -> str:
             .replace("{style_reference}", settings.get("style_reference", "").strip()))
 
 
+def target_words(plan: Plan) -> int:
+    """Spoken words for the whole package: the long video, or on a Shorts day one Short plus the
+    short opening, call to action and outro lines."""
+    return plan.clip_words[1] + 40 if plan.short_only else plan.minutes * plan.wpm
+
+
+SHORT_ONLY_NOTE = (
+    "SHORTS DAY: no long video is made today, only ONE Short. Write a compact package: the opening "
+    "line, 2-4 scenes for that one Short (at least 1 chapter), the call to action and outro each one "
+    "short sentence, and exactly 1 clip covering those scenes (clip_words). Keep every other field "
+    "brief. Ignore the long-video length, chapter-count and 3-clip instructions for today; all other "
+    "rules still apply.")
+
+
 def user_message(plan: Plan) -> str:
     def slim(e):
         keep = ("date", "pillar", "format", "ticker", "theme", "palette", "music", "hook_type",
@@ -180,7 +202,8 @@ def user_message(plan: Plan) -> str:
         return {k: e.get(k) for k in keep}
     data = {
         "run": {"now": plan.now.strftime("%A %Y-%m-%d %H:%M CT"), "slot": plan.pillar, "playlist": plan.playlist,
-                "target_minutes": plan.minutes, "target_words": plan.minutes * plan.wpm,
+                "target_minutes": None if plan.short_only else plan.minutes, "target_words": target_words(plan),
+                "short_only": plan.short_only,
                 "clip_words": list(plan.clip_words), "clips": list(plan.clips), "live_data": plan.has_live_data},
         "log": [slim(e) for e in plan.log[-10:]],
         "look": plan.look,
@@ -197,7 +220,12 @@ def user_message(plan: Plan) -> str:
         data["idea"] = plan.idea
     if plan.notes:
         data["data_gaps"] = plan.notes
-    return ("Make today's video package from these inputs.\n\n```json\n"
+    head = "Make today's video package from these inputs.\n\n"
+    if plan.short_only:
+        head += SHORT_ONLY_NOTE + "\n\n"
+    elif plan.clips == (0, 0):
+        head += "No Shorts are cut from today's long video: leave clips empty.\n\n"
+    return (head + "```json\n"
             + json.dumps(data, indent=1, default=str) + "\n```")
 
 
@@ -246,8 +274,10 @@ def _call_fitting(client, model, effort, system, messages, logf=print) -> str:
 def _call(client, model, effort, system, messages) -> str:
     # Long output (a 6-12 minute script): stream so the request never hits the HTTP timeout.
     # Server-side fallback re-runs a declined request on another model instead of failing.
+    # cache_control: a fix-up retry resends the same long system prompt, which is then read from cache.
     with client.beta.messages.stream(
         model=model, max_tokens=64000, system=system, messages=messages,
+        cache_control={"type": "ephemeral"},
         output_config={"effort": effort},
         betas=["server-side-fallback-2026-07-01"], fallbacks="default",
     ) as stream:
@@ -273,7 +303,8 @@ def write_package(plan: Plan, cfg: dict, settings: dict | None = None, logf=prin
 
     settings = settings or load_settings()
     client = anthropic.Anthropic()
-    llm = cfg.get("director", {}).get("llm", cfg["llm"])
+    d = cfg.get("director", {})
+    llm = (d.get("short_llm") if plan.short_only else None) or d.get("llm", cfg["llm"])
     model, effort = llm.get("model", "claude-opus-5-5"), llm.get("effort", "high")
     system = (system_prompt(settings)
               + "\n\n# Reply format\nReply with one JSON object and nothing else (no prose, no code fence). "

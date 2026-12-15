@@ -97,12 +97,15 @@ constant_tags: [HealthCompounded, HealthOver40, HealthAfter40]
 # in order; progress is kept in state/health-progress.json.
 health:
   start_date: "2026-12-09"    # calendar day 1 (Andy approved the test videos 2026-12-08). Empty = pause
-  shorts_per_day: 3           # Andy 2026-12-12: weight toward Shorts (was 2 a day)...
-  long_days: [wed, sat]       # ...and 2 long (16:9, 5-8 min) videos a week
+  # How many videos a day: the parent's cadence block (1 Short a day, 1 long on Sunday, Andy 2026-12-15).
+  # Was 3 Shorts a day + long on Wed and Sat.
   music_volume: 0.35          # soft generated pad under the voice; 0 = no music
-  llm:
+  llm:                        # the weekly long video
     model: claude-opus-5-5
     effort: high
+  short_llm:                  # Shorts: less thinking for a ~1 minute script (cheaper)
+    model: claude-opus-5-5
+    effort: medium
 
 # The options director is a Mindset Compounded (finance) feature only.
 director:

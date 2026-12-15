@@ -50,10 +50,12 @@ def youtube_description(pkg: VideoPackage, chapters: list[tuple[float, str]], di
     return "\n".join(lines).strip()
 
 
-def short_description(pkg: VideoPackage, hook: str, disclaimer: str, constant: list[str] | None = None) -> str:
+def short_description(pkg: VideoPackage, hook: str, disclaimer: str, constant: list[str] | None = None,
+                      standalone: bool = False) -> str:
+    """standalone: a Shorts-day Short with no long video to link to."""
     tags = video_tags(pkg, constant, 7) + ["shorts"]
-    return (f"{hook}\n\nFull video: {{full_video_url}}\n\n{disclaimer}\n\n"
-            + " ".join("#" + t for t in tags))
+    link = "" if standalone else "Full video: {full_video_url}\n\n"
+    return f"{hook}\n\n{link}{disclaimer}\n\n" + " ".join("#" + t for t in tags)
 
 
 def with_photo_credits(desc: str, out_dir: Path) -> str:
@@ -69,14 +71,17 @@ def with_photo_credits(desc: str, out_dir: Path) -> str:
 
 def make_options_video(cfg: dict[str, Any], run: str = "morning", pillar: str | None = None,
                        package_file: str | None = None, offline: bool = False, shorts: bool = True,
-                       idea: str | None = None, log=print) -> Path | None:
+                       idea: str | None = None, short_only: bool = False, log=print) -> Path | None:
+    """One long video for the slot plus its Shorts. short_only: a Shorts day of the weekly cadence,
+    one Short and no long video (a much smaller script request). shorts=False: the long video only."""
     if run == "evening" and not cfg.get("director", {}).get("live_data", True) and not pillar:
         log("Evening run skipped: the Earnings Recap needs live data (director.live_data is false).")
         return None
     settings = load_settings()
     if is_example(settings) and not offline:
         log("   WARNING: using example director settings; add the DIRECTOR_SETTINGS secret.")
-    plan = director.make_plan(settings, run=run, pillar=pillar, offline=offline or bool(package_file), idea=idea, cfg=cfg)
+    plan = director.make_plan(settings, run=run, pillar=pillar, offline=offline or bool(package_file), idea=idea, cfg=cfg,
+                             short_only=short_only, long_shorts=shorts)
     log(f"Slot: {plan.pillar} ({plan.playlist}) | look: {plan.look['theme']} / {plan.look['palette']} | "
         f"{len(plan.tickers)} ticker(s) allowed | live data: {plan.has_live_data}")
     for n in plan.notes:
@@ -100,17 +105,22 @@ def make_options_video(cfg: dict[str, Any], run: str = "morning", pillar: str | 
     out_dir.mkdir(parents=True, exist_ok=True)
     (out_dir / "package.json").write_text(pkg.model_dump_json(indent=2), encoding="utf-8")
 
-    log("2/4 Making the long video...")
-    long = longform.render_long(pkg, plan.look, cfg, out_dir, offline=offline, log=log)
     disclaimer = longform.DISCLAIMER
     if plan.pillar == "taxes_accounts":
         disclaimer += " General information, not tax advice. Check with a tax professional."
     constant = (cfg.get("director") or {}).get("constant_tags", DEFAULT_CONSTANT_TAGS)
-    desc = youtube_description(pkg, long.chapters, disclaimer, constant)
-    desc = with_photo_credits(desc, out_dir)
-    from .thumbnail import render_thumbnail
-    render_thumbnail(pkg.thumbnail.text, plan.look, out_dir / "thumbnail.jpg",
-                     ticker=pkg.fingerprint.ticker, brand=cfg["channel"]["name"])
+    long = None
+    if short_only:
+        log("2/4 Shorts day: no long video")
+        desc = pkg.publishing.description.strip()
+    else:
+        log("2/4 Making the long video...")
+        long = longform.render_long(pkg, plan.look, cfg, out_dir, offline=offline, log=log)
+        desc = youtube_description(pkg, long.chapters, disclaimer, constant)
+        desc = with_photo_credits(desc, out_dir)
+        from .thumbnail import render_thumbnail
+        render_thumbnail(pkg.thumbnail.text, plan.look, out_dir / "thumbnail.jpg",
+                         ticker=pkg.fingerprint.ticker, brand=cfg["channel"]["name"])
 
     internal = {  # never uploaded: sections 1, 2, 5 (earnings checks), 13, 14 and the rule checks
         "status": STATUS, "fingerprint": pkg.fingerprint.model_dump(), "originality": pkg.originality.model_dump(),
@@ -127,8 +137,8 @@ def make_options_video(cfg: dict[str, Any], run: str = "morning", pillar: str | 
         "title": pkg.titles.title, "alternate_titles": pkg.titles.alternates,
         "thumbnail": pkg.thumbnail.model_dump(), "description": desc,
         "pinned_comment": pkg.publishing.pinned_comment, "hashtags": video_tags(pkg, constant, 15),
-        "chapters": [[longform.fmt_ts(t), n] for t, n in long.chapters],
-        "duration_seconds": round(long.duration, 2), "style": f"{plan.look['theme']} / {plan.look['palette']}",
+        "chapters": [[longform.fmt_ts(t), n] for t, n in long.chapters] if long else [],
+        "duration_seconds": round(long.duration, 2) if long else 0, "style": f"{plan.look['theme']} / {plan.look['palette']}",
         "voice": cfg["voice"].get("provider"), "contains_synthetic_media": True,
         "script_source": "file" if package_file else ("offline" if offline else "claude-api"),
         "instagram": False, "offline_test": offline, "item_id": item_id,
@@ -143,7 +153,8 @@ def make_options_video(cfg: dict[str, Any], run: str = "morning", pillar: str | 
             sdir = out_root / sid
             sdir.mkdir(parents=True, exist_ok=True)
             try:
-                path = longform.render_short(pkg, i, plan.look, cfg, sdir, long.scene_parts, offline=offline,
+                path = longform.render_short(pkg, i, plan.look, cfg, sdir, long.scene_parts if long else None,
+                                             offline=offline,
                                              log=log)
             except Exception as e:  # one bad clip shouldn't lose the long video
                 log(f"   Short {i + 1} failed: {e}")
@@ -157,10 +168,11 @@ def make_options_video(cfg: dict[str, Any], run: str = "morning", pillar: str | 
             from .video import probe_duration
             smeta = {**meta, "format": "short", "title": _short_title(clip.hook_line, pkg),
                      "description": with_photo_credits(short_description(pkg, clip.hook_line, disclaimer,
-                                                                         constant), sdir),
+                                                                         constant, standalone=short_only), sdir),
                      "hashtags": video_tags(pkg, constant, 7) + ["shorts"], "instagram": True,
                      "instagram_caption": with_tags(pkg.publishing.instagram_caption, video_tags(pkg, constant, 8)),
-                     "duration_seconds": round(probe_duration(path), 2), "parent": item_id, "item_id": sid,
+                     "duration_seconds": round(probe_duration(path), 2),
+                     "parent": None if short_only else item_id, "item_id": sid,
                      "chapters": [], "clip": clip.model_dump()}
             (sdir / "metadata.json").write_text(json.dumps(smeta, indent=2), encoding="utf-8")
             short_ids.append(sid)
@@ -168,7 +180,7 @@ def make_options_video(cfg: dict[str, Any], run: str = "morning", pillar: str | 
     log("4/4 Queueing for review and updating the log...")
     queue_dir = cfg.get("review_queue_dir")
     if queue_dir and not offline:
-        for d in [item_id, *short_ids]:
+        for d in ([] if short_only else [item_id]) + short_ids:
             enqueue(out_root / d, Path(queue_dir), pkg)
     if not offline:
         entry = rules.log_entry(pkg, plan, item_id)
@@ -178,7 +190,8 @@ def make_options_video(cfg: dict[str, Any], run: str = "morning", pillar: str | 
         vlog = rules.load_log()
         vlog.append(entry)
         rules.save_log(vlog)
-    log(f"Done: {out_dir}  ({long.duration:.0f}s) + {len(short_ids)} Short(s) - {STATUS}")
+    long_txt = f"({long.duration:.0f}s) + " if long else "(Shorts day, no long video) "
+    log(f"Done: {out_dir}  {long_txt}{len(short_ids)} Short(s) - {STATUS}")
     return out_dir
 
 

@@ -32,8 +32,8 @@ def test_schedule_waits_for_start_date():
     assert health.todays_plan(cfg, dt.date(2026, 12, 9)) == {}
     cfg["health"]["start_date"] = "2026-12-09"
     assert health.todays_plan(cfg, dt.date(2026, 12, 8)) == {}
-    assert health.todays_plan(cfg, dt.date(2026, 12, 9)) == {"SHORT": 3, "LONG": 1}   # Wednesday
-    assert health.todays_plan(cfg, dt.date(2026, 12, 10)) == {"SHORT": 3}              # Thursday
+    assert health.todays_plan(cfg, dt.date(2026, 12, 9)) == {"SHORT": 1}    # Wednesday: a Shorts day
+    assert health.todays_plan(cfg, dt.date(2026, 12, 13)) == {"LONG": 1}    # Sunday: the long video only
 
 
 def test_sample_script_passes_checks():

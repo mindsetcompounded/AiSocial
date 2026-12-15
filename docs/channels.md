@@ -26,8 +26,8 @@ A child inherits everything it doesn't set (LLM, voice, captions, footage). `top
   background in emerald/navy, green/amber/red number cards, myth/fact and emergency cards,
   Pexels clips for people, food and exercise (needs `PEXELS_API_KEY`), the on-screen disclaimer
   (Shorts: on the end card while spoken; long: 4 seconds right after the hook, never the first frame), navy captions and a soft generated music bed.
-- Schedule (`health:` in `config/channels/health.yaml`): 3 Shorts a day (20-35 seconds), a long video on Wed and
-  Sat. Nothing is made on a schedule until `start_date` is set. Test by hand: Actions >
+- Schedule: the parent's weekly cadence (`cadence:` in `config/channel.yaml`): 1 Short a day (20-35 seconds),
+  1 long video on Sunday. Shorts scripts use `health.short_llm` (effort medium), long ones `health.llm`. Nothing is made on a schedule until `start_date` is set. Test by hand: Actions >
   Health Compounded videos > Run workflow, "test" ticked (calendar not moved, never on Instagram).
 
 ## How the channels are kept apart

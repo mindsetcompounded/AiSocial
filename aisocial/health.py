@@ -189,11 +189,8 @@ def todays_plan(cfg: dict, today: dt.date) -> dict:
     start = str(h.get("start_date") or "").strip()
     if not start or today < dt.date.fromisoformat(start):
         return {}
-    long_days = [d.lower()[:3] for d in h.get("long_days", ["wed", "sat"])]
-    plan = {"SHORT": int(h.get("shorts_per_day", 2))}
-    if today.strftime("%a").lower() in long_days:
-        plan["LONG"] = 1
-    return plan
+    from . import cadence
+    return cadence.todays_plan(cfg, today)
 
 
 # ---------------- prompt, generation, checks ----------------
@@ -346,7 +343,8 @@ def write_script(row: Row, cfg: dict, titles: list[str], log=print) -> HealthScr
     from .director import _call, _extract_json
 
     client = anthropic.Anthropic()
-    llm = (cfg.get("health") or {}).get("llm") or cfg["llm"]
+    h = cfg.get("health") or {}
+    llm = (h.get("short_llm") if row.format == "SHORT" else None) or h.get("llm") or cfg["llm"]
     model, effort = llm.get("model", "claude-opus-5-5"), llm.get("effort", "high")
     system = system_prompt()
     messages = [{"role": "user", "content": daily_request(row, titles)}]

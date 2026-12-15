@@ -235,7 +235,7 @@ class VideoPackage(BaseModel):
                                             "catchy line, under 2 seconds. Never a caveat.")
     scenes: list[Scene]
     key_numbers: KeyNumbers
-    clips: list[Clip] = Field(description="3 Shorts clips, each 20-35 seconds (clip_words in the run input).")
+    clips: list[Clip] = Field(description="Shorts clips, each 20-35 seconds: as many as 'clips' and 'clip_words' in the run input say (usually 3).")
     call_to_action: CallToAction
     outro_line: str = Field(description="Last spoken line after the call to action.")
     publishing: Publishing

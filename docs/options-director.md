@@ -1,6 +1,8 @@
 # Options channel director
 
-Daily finance runs now make **one long 16:9 video for the day's slot plus 3 Shorts of 20-35 seconds** about
+Finance runs follow the weekly cadence (`cadence:` in `config/channel.yaml`, since 2026-12-15): **one Short
+a day for six days** (a small "Shorts day" package: one clip, no long video, Claude at effort medium) and
+**one long 16:9 video for the slot on Sunday** (effort high). Before that, every day made a long video plus 3 Shorts. About
 selling options (cash-secured puts, covered calls, the Wheel) and LEAPs. Claude writes a
 14-section video package; the code enforces the rules it shouldn't be trusted with, recalculates
 the numbers, and draws the video locally.

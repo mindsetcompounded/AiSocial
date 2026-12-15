@@ -402,15 +402,22 @@ def check_package(pkg, plan) -> tuple[list[str], list[str]]:
         problems.append("the package says a line reveals selection; remove it")
     if not pkg.scenes or not pkg.scenes[0].chapter:
         problems.append("the first scene must start a chapter")
+    short_only = getattr(plan, "short_only", False)
     chapters = sum(1 for s in pkg.scenes if s.chapter)
-    if chapters < 4:
+    if chapters < 4 and not short_only:
         problems.append(f"only {chapters} chapters; need at least 4")
     words = sum(len(p.split()) for p in pkg.narration_parts())
     wpm = getattr(plan, "wpm", 150)
-    lo, hi = plan.minutes * wpm * 0.75, plan.minutes * wpm * 1.3
-    if not lo <= words <= hi:
-        problems.append(f"voiceover is {words} words; aim for about {plan.minutes * wpm} "
-                        f"({plan.minutes} minutes at {wpm} wpm)")
+    if short_only:  # a Shorts day: the clip's own word check below does the real work
+        hi = (getattr(plan, "clip_words", (49, 93))[1] + 40) * 1.5
+        if words > hi:
+            problems.append(f"voiceover is {words} words; today is a Shorts day, keep the whole "
+                            f"package under {int(hi)} words")
+    else:
+        lo, hi = plan.minutes * wpm * 0.75, plan.minutes * wpm * 1.3
+        if not lo <= words <= hi:
+            problems.append(f"voiceover is {words} words; aim for about {plan.minutes * wpm} "
+                            f"({plan.minutes} minutes at {wpm} wpm)")
     lo_c, hi_c = getattr(plan, "clips", (3, 3))
     if not lo_c <= len(pkg.clips) <= hi_c:
         problems.append(f"mark {lo_c} clips" if lo_c == hi_c else f"mark {lo_c}-{hi_c} clips")

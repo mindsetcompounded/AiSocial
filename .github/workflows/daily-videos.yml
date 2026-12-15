@@ -1,4 +1,5 @@
 # Makes the day's videos and sends them to YouTube Studio as private drafts.
+# Options channel cadence (config/channel.yaml cadence): 1 Short a day, the long video on Sunday.
 # Review = watch each draft in YouTube Studio, then schedule or publish it there.
 # Nothing goes public from here.
 name: Daily videos

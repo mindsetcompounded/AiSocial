@@ -30,16 +30,25 @@ def run_daily(cfg, count=None, topic=None, run="morning") -> int:
             logf.write(line + "\n")
             logf.flush()
         if topic == "trading" and (cfg.get("director") or {}).get("enabled"):
-            # Options channel: one long video for today's slot, plus its Shorts.
+            # Options channel, weekly cadence (aisocial/cadence.py): a Short on Shorts days, the
+            # long video for the slot on the long day.
+            from zoneinfo import ZoneInfo
+
+            from . import cadence
             from .options_pipeline import make_options_video
-            log(f"daily run: options director, {run} slot")
-            try:
-                make_options_video(cfg, run=run, log=log)
-                return 0
-            except Exception as e:
-                log(f"FAILED options video: {e}")
-                logf.write(traceback.format_exc())
-                return 1
+            today = dt.datetime.now(ZoneInfo(cfg["channel"].get("timezone", "America/Chicago"))).date()
+            plan = cadence.todays_plan(cfg, today)
+            jobs = ([{"short_only": False, "shorts": "SHORT" in plan}] if "LONG" in plan
+                    else [{"short_only": True}] * plan.get("SHORT", 0))
+            log(f"daily run: options director, {run} slot, today {today:%a}: {plan}")
+            for job in jobs:
+                try:
+                    make_options_video(cfg, run=run, log=log, **job)
+                except Exception as e:
+                    failures += 1
+                    log(f"FAILED options video: {e}")
+                    logf.write(traceback.format_exc())
+            return 1 if jobs and failures == len(jobs) else 0
         log(f"daily run: {n} video(s), topic {topic}")
         planner = Planner(cfg, topic=None if topic == "mix" else topic, log=log)
         for i in range(n):

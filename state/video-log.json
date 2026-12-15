@@ -238,5 +238,29 @@
       "20261214-105550-options-theta-over-the-holidays-3-myths-sellers-be-short2",
       "20261214-105550-options-theta-over-the-holidays-3-myths-sellers-be-short3"
     ]
+  },
+  {
+    "id": "20261215-052954-cash-secured-puts-half-the-premium-more-per-day",
+    "date": "2026-12-15",
+    "pillar": "csp",
+    "format": "side_by_side",
+    "ticker": "",
+    "theme": "abstract gradient motion",
+    "palette": "navy and gold",
+    "music": "upbeat electronic",
+    "camera": "static",
+    "transition": "glitch",
+    "font": "Montserrat",
+    "hook_type": "bold_number",
+    "title": "Cash Secured Puts: Half the Premium, More Per Day",
+    "title_skeleton": ": half the premium more per day",
+    "opening_line": "Half the premium, but more income per day.",
+    "outro_line": "Divide by the days, then respect the gamma.",
+    "original": "New worked example: same 95 strike at 7 vs 21 DTE, premium per day vs gamma risk, with the assignment obligation shown.",
+    "summary": "Short only, CSP slot: side_by_side, 7 vs 21 DTE at the same 95 strike. The weekly earns more per day (8.6c vs 5.7c) but carries gamma and assignment risk. Generic example stock, navy/gold gradient look.",
+    "analytics_change": "none (no analytics provided)",
+    "shorts": [
+      "20261215-052954-cash-secured-puts-half-the-premium-more-per-day-short1"
+    ]
   }
 ]

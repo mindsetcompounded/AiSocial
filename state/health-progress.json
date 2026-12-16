@@ -1,5 +1,5 @@
 {
-  "next_short": 12,
+  "next_short": 13,
   "next_long": 2,
   "titles": [
     "Nearly half of adults have high blood pressure #shorts",
@@ -15,7 +15,8 @@
     "Why a 10-minute walk after dinner helps blood sugar #shorts",
     "Who should test blood sugar sooner? #shorts #shorts",
     "5 simple swaps for steadier blood sugar #shorts #shorts",
-    "Thirsty, tired, tingling feet? Quiet signs of high sugar #shorts"
+    "Thirsty, tired, tingling feet? Quiet signs of high sugar #shorts",
+    "What counts as one drink? It's not the glass #shorts #shorts"
   ],
   "made": [
     {
@@ -115,6 +116,13 @@
       "format": "SHORT",
       "id": "20261215-115939-d13-thirsty-tired-tingling-feet-quiet-signs-of-high-su",
       "title": "Thirsty, tired, tingling feet? Quiet signs of high sugar #shorts"
+    },
+    {
+      "date": "2026-12-16",
+      "day": 15,
+      "format": "SHORT",
+      "id": "20261216-111345-d15-what-counts-as-one-drink-it-s-not-the-glass-shorts",
+      "title": "What counts as one drink? It's not the glass #shorts #shorts"
     }
   ]
 }

@@ -262,5 +262,29 @@
     "shorts": [
       "20261215-052954-cash-secured-puts-half-the-premium-more-per-day-short1"
     ]
+  },
+  {
+    "id": "20261216-044033-options-backtest-mistake-the-crash-it-skipped",
+    "date": "2026-12-16",
+    "pillar": "backtest",
+    "format": "concept_deep_dive",
+    "ticker": "",
+    "theme": "glass dashboard",
+    "palette": "navy and gold",
+    "music": "ambient",
+    "camera": "parallax",
+    "transition": "page_turn",
+    "font": "Montserrat",
+    "hook_type": "mistake_warning",
+    "title": "Options Backtest Mistake: The Crash It Skipped",
+    "title_skeleton": "mistake: the crash it skipped",
+    "opening_line": "A put-selling backtest that skips the crash will lie to you.",
+    "outro_line": "Check the dates before you trust the curve.",
+    "original": "A new angle: how the choice of test period hides drawdowns. Two example equity curves follow the same rule, one with a crash and one without.",
+    "summary": "Shorts-only backtest slot. concept_deep_dive on how a calm test window hides drawdowns, using example equity curves (+30% calm, -35% drawdown with a selloff). mistake_warning hook, no ticker.",
+    "analytics_change": "none (no analytics provided)",
+    "shorts": [
+      "20261216-044033-options-backtest-mistake-the-crash-it-skipped-short1"
+    ]
   }
 ]

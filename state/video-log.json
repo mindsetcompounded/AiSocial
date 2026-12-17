@@ -286,5 +286,29 @@
     "shorts": [
       "20261216-044033-options-backtest-mistake-the-crash-it-skipped-short1"
     ]
+  },
+  {
+    "id": "20261217-043334-wheel-strategy-on-qqq-two-premiums-one-lower-basis",
+    "date": "2026-12-17",
+    "pillar": "wheel",
+    "format": "strategy_breakdown",
+    "ticker": "QQQ",
+    "theme": "starfield",
+    "palette": "navy and gold",
+    "music": "minimal piano",
+    "camera": "static",
+    "transition": "swipe",
+    "font": "Montserrat",
+    "hook_type": "watch_this_trade",
+    "title": "Wheel Strategy on QQQ: Two Premiums, One Lower Basis",
+    "title_skeleton": "on t: two premiums one lower basis",
+    "opening_line": "Two premiums dropped this QQQ basis to four eighty one.",
+    "outro_line": "Track the basis and size for the drop.",
+    "original": "A new worked Wheel cycle that tracks adjusted cost basis step by step (490 to 485 to 481), with the called-away case shown next to a drop to 440.",
+    "summary": "Wheel Short, strategy_breakdown with a watch_this_trade hook on QQQ using example numbers. Tracks the adjusted basis from 490 to 485 to 481, then shows called away at 495 next to a drop to 440. Title skeleton: 'wheel strategy on t: two premiums, one lower basis'.",
+    "analytics_change": "none (no analytics provided)",
+    "shorts": [
+      "20261217-043334-wheel-strategy-on-qqq-two-premiums-one-lower-basis-short1"
+    ]
   }
 ]

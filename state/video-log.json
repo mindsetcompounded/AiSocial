@@ -310,5 +310,28 @@
     "shorts": [
       "20261217-043334-wheel-strategy-on-qqq-two-premiums-one-lower-basis-short1"
     ]
+  },
+  {
+    "id": "20261220-042457-options-assignment-explained-5-questions-sellers-a",
+    "date": "2026-12-20",
+    "pillar": "basics",
+    "format": "rapid_fire_qa",
+    "ticker": "",
+    "theme": "dark trading terminal",
+    "palette": "navy and gold",
+    "music": "minimal piano",
+    "camera": "pan",
+    "transition": "glitch",
+    "font": "Montserrat",
+    "hook_type": "quick_quiz",
+    "title": "Options Assignment Explained: 5 Questions Sellers Ask",
+    "title_skeleton": "assignment explained: nquestions sellers ask",
+    "opening_line": "One cent in the money. Assigned or not?",
+    "outro_line": "Watch the strike, the time value and the calendar. See you on the next chart.",
+    "original": "A new rapid-fire Q&A on assignment mechanics. One new $80 put example runs through the penny auto-exercise rule, early assignment and extrinsic value, the assignment math with good, bad and gap outcomes, and after-hours exercise with pin risk. It adds a new dividend early-exercise worked example for covered calls and a timely Christmas-week expiry calendar note.",
+    "summary": "Basics slot, rapid_fire_qa, quick_quiz hook, no ticker. Covers five options assignment questions: the penny auto-exercise rule, early assignment and extrinsic value, dividend early exercise on covered calls, the account impact of CSP assignment with good, bad and gap cases, and after-hours exercise and pin risk. Includes a Christmas-week Thursday expiry and half-day note. Uses the example $80 put on an $82 stock for $0.80 with 10 DTE, plus a new $50 call and $0.40 dividend example. Look: dark trading terminal, navy and gold, minimal piano.",
+    "analytics_change": "none (no analytics provided)",
+    "shorts": [],
+    "video_id": "gNfsTbJwQAg"
   }
 ]

@@ -1,6 +1,6 @@
 {
   "next_short": 13,
-  "next_long": 2,
+  "next_long": 3,
   "titles": [
     "Nearly half of adults have high blood pressure #shorts",
     "What 120/80 actually means #shorts",
@@ -16,7 +16,8 @@
     "Who should test blood sugar sooner? #shorts #shorts",
     "5 simple swaps for steadier blood sugar #shorts #shorts",
     "Thirsty, tired, tingling feet? Quiet signs of high sugar #shorts",
-    "What counts as one drink? It's not the glass #shorts #shorts"
+    "What counts as one drink? It's not the glass #shorts #shorts",
+    "What alcohol does after 40: liver, heart, sugar, sleep"
   ],
   "made": [
     {
@@ -123,6 +124,13 @@
       "format": "SHORT",
       "id": "20261216-111345-d15-what-counts-as-one-drink-it-s-not-the-glass-shorts",
       "title": "What counts as one drink? It's not the glass #shorts #shorts"
+    },
+    {
+      "date": "2026-12-20",
+      "day": 21,
+      "format": "LONG",
+      "id": "20261220-105942-d21-what-alcohol-does-after-40-liver-heart-sugar-sleep",
+      "title": "What alcohol does after 40: liver, heart, sugar, sleep"
     }
   ]
 }

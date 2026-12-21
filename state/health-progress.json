@@ -1,5 +1,5 @@
 {
-  "next_short": 13,
+  "next_short": 14,
   "next_long": 3,
   "titles": [
     "Nearly half of adults have high blood pressure #shorts",
@@ -17,7 +17,8 @@
     "5 simple swaps for steadier blood sugar #shorts #shorts",
     "Thirsty, tired, tingling feet? Quiet signs of high sugar #shorts",
     "What counts as one drink? It's not the glass #shorts #shorts",
-    "What alcohol does after 40: liver, heart, sugar, sleep"
+    "What alcohol does after 40: liver, heart, sugar, sleep",
+    "The new alcohol advice fits in three words #shorts #shorts"
   ],
   "made": [
     {
@@ -131,6 +132,13 @@
       "format": "LONG",
       "id": "20261220-105942-d21-what-alcohol-does-after-40-liver-heart-sugar-sleep",
       "title": "What alcohol does after 40: liver, heart, sugar, sleep"
+    },
+    {
+      "date": "2026-12-21",
+      "day": 16,
+      "format": "SHORT",
+      "id": "20261221-111250-d16-the-new-alcohol-advice-fits-in-three-words-shorts",
+      "title": "The new alcohol advice fits in three words #shorts #shorts"
     }
   ]
 }

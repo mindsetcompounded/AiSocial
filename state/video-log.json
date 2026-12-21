@@ -333,5 +333,29 @@
     "analytics_change": "none (no analytics provided)",
     "shorts": [],
     "video_id": "gNfsTbJwQAg"
+  },
+  {
+    "id": "20261221-044308-options-market-regimes-match-the-strategy-to-the-t",
+    "date": "2026-12-21",
+    "pillar": "market_conditions",
+    "format": "market_regime_map",
+    "ticker": "",
+    "theme": "blueprint grid",
+    "palette": "navy and gold",
+    "music": "ambient",
+    "camera": "parallax",
+    "transition": "swipe",
+    "font": "Montserrat",
+    "hook_type": "mistake_warning",
+    "title": "Options Market Regimes: Match the Strategy to the Tape",
+    "title_skeleton": "market regimes: match the strategy to the tape",
+    "opening_line": "Same put, every market? That's how good months get erased.",
+    "outro_line": "Map first, then the trade.",
+    "original": "A new angle for the channel: a compact regime map that pairs choppy range, fear spike, low-IV pullback and sharp selloff with the strategy that tends to fit each.",
+    "summary": "Shorts day, market conditions slot: a market_regime_map Short pairing four regimes with the strategy that tends to fit each. Mistake-warning hook, no ticker, no numbers. Two photo scenes and one table scene.",
+    "analytics_change": "none (no analytics provided)",
+    "shorts": [
+      "20261221-044308-options-market-regimes-match-the-strategy-to-the-t-short1"
+    ]
   }
 ]

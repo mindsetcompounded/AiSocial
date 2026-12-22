@@ -357,5 +357,29 @@
     "shorts": [
       "20261221-044308-options-market-regimes-match-the-strategy-to-the-t-short1"
     ]
+  },
+  {
+    "id": "20261222-043903-cash-secured-puts-tested-3-moves-before-expiry",
+    "date": "2026-12-22",
+    "pillar": "csp",
+    "format": "decision_tree",
+    "ticker": "",
+    "theme": "abstract gradient motion",
+    "palette": "navy and gold",
+    "music": "minimal piano",
+    "camera": "pan",
+    "transition": "glitch",
+    "font": "Montserrat",
+    "hook_type": "question",
+    "title": "Cash Secured Puts Tested: 3 Moves Before Expiry",
+    "title_skeleton": "tested: nmoves before expiry",
+    "opening_line": "Your put is two dollars in the money. Here are three moves.",
+    "outro_line": "Pick your branch before the clock picks it for you.",
+    "original": "A new decision tree for a tested CSP. It uses a fresh worked example and puts the numbers for rolling, taking assignment and closing side by side.",
+    "summary": "Shorts day, CSP slot. A decision_tree Short on a tested cash secured put with Example numbers ($95 strike, $1.50 premium, stock at $93). It compares a roll down and out for a $0.30 credit, assignment at a $93.50 basis and closing for a $90 loss. Hook type: question.",
+    "analytics_change": "none (no analytics provided)",
+    "shorts": [
+      "20261222-043903-cash-secured-puts-tested-3-moves-before-expiry-short1"
+    ]
   }
 ]

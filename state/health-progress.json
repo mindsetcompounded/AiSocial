@@ -1,5 +1,5 @@
 {
-  "next_short": 14,
+  "next_short": 15,
   "next_long": 3,
   "titles": [
     "Nearly half of adults have high blood pressure #shorts",
@@ -18,7 +18,8 @@
     "Thirsty, tired, tingling feet? Quiet signs of high sugar #shorts",
     "What counts as one drink? It's not the glass #shorts #shorts",
     "What alcohol does after 40: liver, heart, sugar, sleep",
-    "The new alcohol advice fits in three words #shorts #shorts"
+    "The new alcohol advice fits in three words #shorts #shorts",
+    "How your evening drink nudges blood pressure up #shorts #shorts"
   ],
   "made": [
     {
@@ -139,6 +140,13 @@
       "format": "SHORT",
       "id": "20261221-111250-d16-the-new-alcohol-advice-fits-in-three-words-shorts",
       "title": "The new alcohol advice fits in three words #shorts #shorts"
+    },
+    {
+      "date": "2026-12-22",
+      "day": 17,
+      "format": "SHORT",
+      "id": "20261222-110838-d17-how-your-evening-drink-nudges-blood-pressure-up-sh",
+      "title": "How your evening drink nudges blood pressure up #shorts #shorts"
     }
   ]
 }

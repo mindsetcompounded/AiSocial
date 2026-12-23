@@ -1,5 +1,5 @@
 {
-  "next_short": 15,
+  "next_short": 16,
   "next_long": 3,
   "titles": [
     "Nearly half of adults have high blood pressure #shorts",
@@ -19,7 +19,8 @@
     "What counts as one drink? It's not the glass #shorts #shorts",
     "What alcohol does after 40: liver, heart, sugar, sleep",
     "The new alcohol advice fits in three words #shorts #shorts",
-    "How your evening drink nudges blood pressure up #shorts #shorts"
+    "How your evening drink nudges blood pressure up #shorts #shorts",
+    "Why a nightcap can leave you waking up tired #shorts #shorts"
   ],
   "made": [
     {
@@ -147,6 +148,13 @@
       "format": "SHORT",
       "id": "20261222-110838-d17-how-your-evening-drink-nudges-blood-pressure-up-sh",
       "title": "How your evening drink nudges blood pressure up #shorts #shorts"
+    },
+    {
+      "date": "2026-12-23",
+      "day": 18,
+      "format": "SHORT",
+      "id": "20261223-110907-d18-why-a-nightcap-can-leave-you-waking-up-tired-short",
+      "title": "Why a nightcap can leave you waking up tired #shorts #shorts"
     }
   ]
 }

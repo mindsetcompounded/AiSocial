@@ -381,5 +381,29 @@
     "shorts": [
       "20261222-043903-cash-secured-puts-tested-3-moves-before-expiry-short1"
     ]
+  },
+  {
+    "id": "20261223-044003-cash-secured-puts-backtest-90-win-rate-still-red",
+    "date": "2026-12-23",
+    "pillar": "backtest",
+    "format": "backtest_reveal",
+    "ticker": "SPY",
+    "theme": "glass dashboard",
+    "palette": "navy and gold",
+    "music": "upbeat electronic",
+    "camera": "parallax",
+    "transition": "page_turn",
+    "font": "Montserrat",
+    "hook_type": "contrarian_claim",
+    "title": "Cash Secured Puts Backtest: 90% Win Rate, Still Red",
+    "title_skeleton": ": n win rate still red",
+    "opening_line": "Nine wins out of ten, and still down three hundred.",
+    "outro_line": "Look at the worst week first.",
+    "original": "A new ten-trade simplified illustration showing a 90 percent win rate that still nets a loss, with the bad week's math walked step by step.",
+    "summary": "Short only, backtest slot: a simplified ten-trade SPY put illustration in which a 90 percent win rate still nets -$300 after one $1,200 gap-week loss. Lesson: judge a put rule by its worst week. Contrarian hook, backtest_reveal format, voiceover tightened to 89 clip words, outro 'Look at the worst week first.'",
+    "analytics_change": "none (no analytics provided)",
+    "shorts": [
+      "20261223-044003-cash-secured-puts-backtest-90-win-rate-still-red-short1"
+    ]
   }
 ]

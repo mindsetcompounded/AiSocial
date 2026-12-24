@@ -1,5 +1,5 @@
 {
-  "next_short": 16,
+  "next_short": 17,
   "next_long": 3,
   "titles": [
     "Nearly half of adults have high blood pressure #shorts",
@@ -20,7 +20,8 @@
     "What alcohol does after 40: liver, heart, sugar, sleep",
     "The new alcohol advice fits in three words #shorts #shorts",
     "How your evening drink nudges blood pressure up #shorts #shorts",
-    "Why a nightcap can leave you waking up tired #shorts #shorts"
+    "Why a nightcap can leave you waking up tired #shorts #shorts",
+    "Why the same drink hits women harder #shorts #shorts"
   ],
   "made": [
     {
@@ -155,6 +156,13 @@
       "format": "SHORT",
       "id": "20261223-110907-d18-why-a-nightcap-can-leave-you-waking-up-tired-short",
       "title": "Why a nightcap can leave you waking up tired #shorts #shorts"
+    },
+    {
+      "date": "2026-12-24",
+      "day": 19,
+      "format": "SHORT",
+      "id": "20261224-111615-d19-why-the-same-drink-hits-women-harder-shorts",
+      "title": "Why the same drink hits women harder #shorts #shorts"
     }
   ]
 }

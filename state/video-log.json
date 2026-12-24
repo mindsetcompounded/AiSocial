@@ -405,5 +405,29 @@
     "shorts": [
       "20261223-044003-cash-secured-puts-backtest-90-win-rate-still-red-short1"
     ]
+  },
+  {
+    "id": "20261224-044404-covered-calls-after-a-drop-the-1-call-that-cost-17",
+    "date": "2026-12-24",
+    "pillar": "covered_calls",
+    "format": "mistake_autopsy",
+    "ticker": "",
+    "theme": "starfield",
+    "palette": "navy and gold",
+    "music": "ambient",
+    "camera": "pan",
+    "transition": "glitch",
+    "font": "Montserrat",
+    "hook_type": "mistake_warning",
+    "title": "Covered Calls After a Drop: The $1 Call That Cost $17",
+    "title_skeleton": "after a drop: the ncall that cost n",
+    "opening_line": "A one dollar call locked in a seventeen dollar loss.",
+    "outro_line": "Pick the strike before the premium.",
+    "original": "A new mistake autopsy: selling a covered call after a 20 percent drop and getting called away on the rebound. It uses fresh example numbers: basis 100, stock 80, strike 82, rebound to 95.",
+    "summary": "Covered calls Short (mistake_autopsy, mistake_warning hook): selling a call after a 20 percent drop and getting called away on the rebound, with example numbers 100 to 80 to 95, an 82 strike and a 1 dollar premium. The fix is to sell only a strike you'd accept, or skip the call.",
+    "analytics_change": "none (no analytics provided)",
+    "shorts": [
+      "20261224-044404-covered-calls-after-a-drop-the-1-call-that-cost-17-short1"
+    ]
   }
 ]

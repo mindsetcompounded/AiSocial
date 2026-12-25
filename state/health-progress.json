@@ -1,5 +1,5 @@
 {
-  "next_short": 17,
+  "next_short": 18,
   "next_long": 3,
   "titles": [
     "Nearly half of adults have high blood pressure #shorts",
@@ -21,7 +21,8 @@
     "The new alcohol advice fits in three words #shorts #shorts",
     "How your evening drink nudges blood pressure up #shorts #shorts",
     "Why a nightcap can leave you waking up tired #shorts #shorts",
-    "Why the same drink hits women harder #shorts #shorts"
+    "Why the same drink hits women harder #shorts #shorts",
+    "Cutting back on alcohol? The one thing to know first #shorts"
   ],
   "made": [
     {
@@ -163,6 +164,13 @@
       "format": "SHORT",
       "id": "20261224-111615-d19-why-the-same-drink-hits-women-harder-shorts",
       "title": "Why the same drink hits women harder #shorts #shorts"
+    },
+    {
+      "date": "2026-12-25",
+      "day": 20,
+      "format": "SHORT",
+      "id": "20261225-110621-d20-cutting-back-on-alcohol-the-one-thing-to-know-firs",
+      "title": "Cutting back on alcohol? The one thing to know first #shorts"
     }
   ]
 }

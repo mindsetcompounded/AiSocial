@@ -429,5 +429,29 @@
     "shorts": [
       "20261224-044404-covered-calls-after-a-drop-the-1-call-that-cost-17-short1"
     ]
+  },
+  {
+    "id": "20261225-043721-leaps-strategy-pay-for-the-stock-not-the-clock",
+    "date": "2026-12-25",
+    "pillar": "leaps",
+    "format": "side_by_side",
+    "ticker": "",
+    "theme": "dark trading terminal",
+    "palette": "navy and gold",
+    "music": "ambient",
+    "camera": "parallax",
+    "transition": "cut",
+    "font": "Montserrat",
+    "hook_type": "bold_number",
+    "title": "LEAPs Strategy: Pay for the Stock, Not the Clock",
+    "title_skeleton": "strategy: pay for the stock not the clock",
+    "opening_line": "Two LEAPs, same stock. One is pure time value.",
+    "outro_line": "Buy the stock, not the clock.",
+    "original": "A new worked example splitting two 12-month LEAPs into intrinsic and extrinsic value: an ATM call that is 100% time value vs a deep ITM call that is 20% time value.",
+    "summary": "Shorts day, LEAPs: side_by_side, bold_number hook. Intrinsic vs extrinsic split on ATM vs deep ITM 12-month calls, $100 example stock, $2,500 risk shown.",
+    "analytics_change": "none (no analytics provided)",
+    "shorts": [
+      "20261225-043721-leaps-strategy-pay-for-the-stock-not-the-clock-short1"
+    ]
   }
 ]

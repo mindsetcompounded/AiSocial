@@ -1,5 +1,5 @@
 {
-  "next_short": 18,
+  "next_short": 19,
   "next_long": 3,
   "titles": [
     "Nearly half of adults have high blood pressure #shorts",
@@ -22,7 +22,8 @@
     "How your evening drink nudges blood pressure up #shorts #shorts",
     "Why a nightcap can leave you waking up tired #shorts #shorts",
     "Why the same drink hits women harder #shorts #shorts",
-    "Cutting back on alcohol? The one thing to know first #shorts"
+    "Cutting back on alcohol? The one thing to know first #shorts",
+    "The silent liver problem a normal test can miss #shorts #shorts"
   ],
   "made": [
     {
@@ -171,6 +172,13 @@
       "format": "SHORT",
       "id": "20261225-110621-d20-cutting-back-on-alcohol-the-one-thing-to-know-firs",
       "title": "Cutting back on alcohol? The one thing to know first #shorts"
+    },
+    {
+      "date": "2026-12-26",
+      "day": 22,
+      "format": "SHORT",
+      "id": "20261226-105803-d22-the-silent-liver-problem-a-normal-test-can-miss-sh",
+      "title": "The silent liver problem a normal test can miss #shorts #shorts"
     }
   ]
 }

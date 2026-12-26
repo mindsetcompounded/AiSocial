@@ -453,5 +453,29 @@
     "shorts": [
       "20261225-043721-leaps-strategy-pay-for-the-stock-not-the-clock-short1"
     ]
+  },
+  {
+    "id": "20261226-042516-leaps-and-iv-crush-same-stock-600-cheaper",
+    "date": "2026-12-26",
+    "pillar": "basics",
+    "format": "concept_deep_dive",
+    "ticker": "",
+    "theme": "blueprint grid",
+    "palette": "navy and gold",
+    "music": "lofi",
+    "camera": "static",
+    "transition": "page_turn",
+    "font": "Montserrat",
+    "hook_type": "before_after",
+    "title": "LEAPs and IV Crush: Same Stock, $600 Cheaper",
+    "title_skeleton": "and t crush: same stock ncheaper",
+    "opening_line": "Same stock price. This LEAP got $600 cheaper overnight.",
+    "outro_line": "Check the calendar before you pay for time.",
+    "original": "A new before/after worked example: the same LEAP repriced across an earnings report with the stock flat, isolating the IV drop in dollars per contract.",
+    "summary": "Shorts-only basics video: a concept_deep_dive with a before_after hook showing a LEAP losing $600 per contract to the post-earnings IV drop with the stock flat, plus the gap-up risk of waiting. Example numbers only, no ticker.",
+    "analytics_change": "none (no analytics provided)",
+    "shorts": [
+      "20261226-042516-leaps-and-iv-crush-same-stock-600-cheaper-short1"
+    ]
   }
 ]

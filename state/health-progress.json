@@ -1,6 +1,6 @@
 {
   "next_short": 19,
-  "next_long": 3,
+  "next_long": 4,
   "titles": [
     "Nearly half of adults have high blood pressure #shorts",
     "What 120/80 actually means #shorts",
@@ -23,7 +23,8 @@
     "Why a nightcap can leave you waking up tired #shorts #shorts",
     "Why the same drink hits women harder #shorts #shorts",
     "Cutting back on alcohol? The one thing to know first #shorts",
-    "The silent liver problem a normal test can miss #shorts #shorts"
+    "The silent liver problem a normal test can miss #shorts #shorts",
+    "Fatty liver: why it's so common and how to turn it around"
   ],
   "made": [
     {
@@ -179,6 +180,13 @@
       "format": "SHORT",
       "id": "20261226-105803-d22-the-silent-liver-problem-a-normal-test-can-miss-sh",
       "title": "The silent liver problem a normal test can miss #shorts #shorts"
+    },
+    {
+      "date": "2026-12-27",
+      "day": 26,
+      "format": "LONG",
+      "id": "20261227-110142-d26-fatty-liver-why-it-s-so-common-and-how-to-turn-it-",
+      "title": "Fatty liver: why it's so common and how to turn it around"
     }
   ]
 }

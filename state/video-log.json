@@ -477,5 +477,28 @@
     "shorts": [
       "20261226-042516-leaps-and-iv-crush-same-stock-600-cheaper-short1"
     ]
+  },
+  {
+    "id": "20261227-042610-wash-sale-rule-sold-at-a-loss-then-sold-a-put",
+    "date": "2026-12-27",
+    "pillar": "taxes_accounts",
+    "format": "mistake_autopsy",
+    "ticker": "",
+    "theme": "abstract gradient motion",
+    "palette": "navy and gold",
+    "music": "cinematic tension",
+    "camera": "pan",
+    "transition": "morph",
+    "font": "Montserrat",
+    "hook_type": "contrarian_claim",
+    "title": "Wash Sale Rule: Sold at a Loss, Then Sold a Put",
+    "title_skeleton": "wash sale rule: sold at a loss then sold a",
+    "opening_line": "One put froze a twenty-five hundred dollar tax loss.",
+    "outro_line": "Count thirty-one days, in every account.",
+    "original": "First tax video in the log. It is a new worked example of a wash sale triggered by cash-secured put assignment after a December loss sale. It rebuilds the cost basis step by step, proves the total is the same and only the timing differs, shows the holding period carryover, adds the IRA variant where the loss is lost permanently, and ends with a one-question pre-trade decision tree.",
+    "summary": "2026-12-27 taxes_accounts (Basics playlist), mistake_autopsy, contrarian_claim hook, no ticker. Wash sale triggered by cash-secured put assignment after a December loss sale: $2,500 loss deferred into a $98 per-share basis, same total but different timing, holding period carryover, IRA version where the loss is lost permanently, and a one-question pre-trade tree. Example numbers only, no live data, no clips. Opening: 'One put froze a twenty-five hundred dollar tax loss.' Outro: 'Count thirty-one days, in every account.'",
+    "analytics_change": "none (no analytics provided)",
+    "shorts": [],
+    "video_id": "VRqwmiTfWR0"
   }
 ]

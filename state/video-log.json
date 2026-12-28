@@ -500,5 +500,29 @@
     "analytics_change": "none (no analytics provided)",
     "shorts": [],
     "video_id": "VRqwmiTfWR0"
+  },
+  {
+    "id": "20261228-044442-jobs-report-options-thursday-expiry-vs-friday",
+    "date": "2026-12-28",
+    "pillar": "market_conditions",
+    "format": "side_by_side",
+    "ticker": "",
+    "theme": "glass dashboard",
+    "palette": "navy and gold",
+    "music": "minimal piano",
+    "camera": "parallax",
+    "transition": "swipe",
+    "font": "Montserrat",
+    "hook_type": "bold_number",
+    "title": "Jobs Report Options: Thursday Expiry vs Friday",
+    "title_skeleton": "jobs report : thursday expiry vs friday",
+    "opening_line": "That extra fifteen cents comes with the jobs report attached.",
+    "outro_line": "Calendar first, premium second.",
+    "original": "A new angle tied to this week's real calendar. The holiday moves weekly expirations to Thursday, and the Jan 8 jobs report arrives before the open. A side-by-side compares a Thursday and a Friday put to show what the extra day pays for event risk.",
+    "summary": "Short only. Market conditions side_by_side with a bold_number hook. The holiday-shortened week moves weeklies to Thursday. An example Thursday vs Friday $95 put ($0.60 vs $0.75) shows the extra $15 per contract that comes with holding through the Jan 8 jobs report.",
+    "analytics_change": "none (no analytics provided)",
+    "shorts": [
+      "20261228-044442-jobs-report-options-thursday-expiry-vs-friday-short1"
+    ]
   }
 ]

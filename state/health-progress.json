@@ -1,5 +1,5 @@
 {
-  "next_short": 19,
+  "next_short": 20,
   "next_long": 4,
   "titles": [
     "Nearly half of adults have high blood pressure #shorts",
@@ -24,7 +24,8 @@
     "Why the same drink hits women harder #shorts #shorts",
     "Cutting back on alcohol? The one thing to know first #shorts",
     "The silent liver problem a normal test can miss #shorts #shorts",
-    "Fatty liver: why it's so common and how to turn it around"
+    "Fatty liver: why it's so common and how to turn it around",
+    "Your ALT is normal. Here's what it can't see #shorts"
   ],
   "made": [
     {
@@ -187,6 +188,13 @@
       "format": "LONG",
       "id": "20261227-110142-d26-fatty-liver-why-it-s-so-common-and-how-to-turn-it-",
       "title": "Fatty liver: why it's so common and how to turn it around"
+    },
+    {
+      "date": "2026-12-28",
+      "day": 23,
+      "format": "SHORT",
+      "id": "20261228-111524-d23-your-alt-is-normal-here-s-what-it-can-t-see",
+      "title": "Your ALT is normal. Here's what it can't see #shorts"
     }
   ]
 }

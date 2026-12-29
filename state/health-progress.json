@@ -1,5 +1,5 @@
 {
-  "next_short": 20,
+  "next_short": 21,
   "next_long": 4,
   "titles": [
     "Nearly half of adults have high blood pressure #shorts",
@@ -25,7 +25,8 @@
     "Cutting back on alcohol? The one thing to know first #shorts",
     "The silent liver problem a normal test can miss #shorts #shorts",
     "Fatty liver: why it's so common and how to turn it around",
-    "Your ALT is normal. Here's what it can't see #shorts"
+    "Your ALT is normal. Here's what it can't see #shorts",
+    "Can a fatty liver bounce back? What research found #shorts"
   ],
   "made": [
     {
@@ -195,6 +196,13 @@
       "format": "SHORT",
       "id": "20261228-111524-d23-your-alt-is-normal-here-s-what-it-can-t-see",
       "title": "Your ALT is normal. Here's what it can't see #shorts"
+    },
+    {
+      "date": "2026-12-29",
+      "day": 24,
+      "format": "SHORT",
+      "id": "20261229-111351-d24-can-a-fatty-liver-bounce-back-what-research-found",
+      "title": "Can a fatty liver bounce back? What research found #shorts"
     }
   ]
 }

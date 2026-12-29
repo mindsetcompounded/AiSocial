@@ -524,5 +524,29 @@
     "shorts": [
       "20261228-044442-jobs-report-options-thursday-expiry-vs-friday-short1"
     ]
+  },
+  {
+    "id": "20261229-044258-cash-secured-puts-same-premium-farther-strike",
+    "date": "2026-12-29",
+    "pillar": "csp",
+    "format": "payoff_animation",
+    "ticker": "",
+    "theme": "starfield",
+    "palette": "navy and gold",
+    "music": "upbeat electronic",
+    "camera": "zoom",
+    "transition": "morph",
+    "font": "Montserrat",
+    "hook_type": "before_after",
+    "title": "Cash Secured Puts: Same Premium, Farther Strike",
+    "title_skeleton": ": same premium farther strike",
+    "opening_line": "Same fifty cents, five dollars more cushion.",
+    "outro_line": "Let IV set the strike, not the premium.",
+    "original": "A new worked example shows how a rise in IV moves the same 50-cent premium five dollars farther out of the money. It pairs that with the catch: the stock is expected to swing more. It ends with a real loss case.",
+    "summary": "CSP Short (payoff_animation, before_after). Example stock at $100 with a 14 DTE put. A jump in IV moves the same $0.50 premium from the $95 strike to the $90 strike. Shows the catch of bigger swings and a $450 loss case at $85.",
+    "analytics_change": "none (no analytics provided)",
+    "shorts": [
+      "20261229-044258-cash-secured-puts-same-premium-farther-strike-short1"
+    ]
   }
 ]

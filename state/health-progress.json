@@ -1,5 +1,5 @@
 {
-  "next_short": 21,
+  "next_short": 22,
   "next_long": 4,
   "titles": [
     "Nearly half of adults have high blood pressure #shorts",
@@ -26,7 +26,8 @@
     "The silent liver problem a normal test can miss #shorts #shorts",
     "Fatty liver: why it's so common and how to turn it around",
     "Your ALT is normal. Here's what it can't see #shorts",
-    "Can a fatty liver bounce back? What research found #shorts"
+    "Can a fatty liver bounce back? What research found #shorts",
+    "Cleanse teas and your liver: what's actually true #shorts"
   ],
   "made": [
     {
@@ -203,6 +204,13 @@
       "format": "SHORT",
       "id": "20261229-111351-d24-can-a-fatty-liver-bounce-back-what-research-found",
       "title": "Can a fatty liver bounce back? What research found #shorts"
+    },
+    {
+      "date": "2026-12-30",
+      "day": 25,
+      "format": "SHORT",
+      "id": "20261230-110804-d25-cleanse-teas-and-your-liver-what-s-actually-true",
+      "title": "Cleanse teas and your liver: what's actually true #shorts"
     }
   ]
 }

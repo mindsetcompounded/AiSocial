@@ -548,5 +548,29 @@
     "shorts": [
       "20261229-044258-cash-secured-puts-same-premium-farther-strike-short1"
     ]
+  },
+  {
+    "id": "20261230-043856-backtest-idea-cash-secured-puts-at-50-profit",
+    "date": "2026-12-30",
+    "pillar": "backtest",
+    "format": "concept_deep_dive",
+    "ticker": "QQQ",
+    "theme": "dark trading terminal",
+    "palette": "navy and gold",
+    "music": "upbeat electronic",
+    "camera": "static",
+    "transition": "page_turn",
+    "font": "Montserrat",
+    "hook_type": "contrarian_claim",
+    "title": "Backtest Idea: Cash Secured Puts at 50% Profit",
+    "title_skeleton": "idea: at n profit",
+    "opening_line": "The last dollar of premium is the most expensive one.",
+    "outro_line": "Bank the half, skip the hangover.",
+    "original": "A new worked example with round example numbers: a 480 strike, $2.00 credit, worth $1.00 by day 10. It weighs the last $100 of premium against an $800 bad case. It is framed as a backtest idea (taking profit at 50 percent vs holding) shown as a simplified illustration, because the backtest feed failed.",
+    "summary": "Short only, backtest slot, framed as a backtest idea (take profit at 50 percent vs hold to expiry). The backtest feed failed, so it uses a simplified illustration with example numbers: a QQQ 480 put sold for $2.00 at 21 DTE and worth $1.00 by day 10. Holding for the last $100 is compared with an $800 bad case at 470.",
+    "analytics_change": "none (no analytics provided)",
+    "shorts": [
+      "20261230-043856-backtest-idea-cash-secured-puts-at-50-profit-short1"
+    ]
   }
 ]

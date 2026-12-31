@@ -572,5 +572,29 @@
     "shorts": [
       "20261230-043856-backtest-idea-cash-secured-puts-at-50-profit-short1"
     ]
+  },
+  {
+    "id": "20261231-044147-wheel-strategy-two-premiums-one-lower-cost-basis",
+    "date": "2026-12-31",
+    "pillar": "wheel",
+    "format": "strategy_breakdown",
+    "ticker": "",
+    "theme": "blueprint grid",
+    "palette": "navy and gold",
+    "music": "upbeat electronic",
+    "camera": "pan",
+    "transition": "morph",
+    "font": "Montserrat",
+    "hook_type": "bold_number",
+    "title": "Wheel Strategy: Two Premiums, One Lower Cost Basis",
+    "title_skeleton": ": two premiums one lower cost basis",
+    "opening_line": "Two premiums cut a $48 assignment to a $46.20 cost basis.",
+    "outro_line": "Track the basis, not just the premium.",
+    "original": "New worked Wheel cycle on a $50 example stock: $48 put, assignment, $50 call, adjusted basis $46.20 and a $380 call-away. The $40 bad case sits next to it. None of these numbers appear in earlier videos.",
+    "summary": "Shorts-only Wheel strategy_breakdown with a bold_number hook. A $50 example stock runs through a $48 put, assignment, a $50 call and a $46.20 basis. The good case is a $380 call-away and the bad case is a $700 paper loss at $40. Look: blueprint grid, navy and gold, upbeat electronic.",
+    "analytics_change": "none (no analytics provided)",
+    "shorts": [
+      "20261231-044147-wheel-strategy-two-premiums-one-lower-cost-basis-short1"
+    ]
   }
 ]

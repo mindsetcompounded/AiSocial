@@ -1,5 +1,5 @@
 {
-  "next_short": 23,
+  "next_short": 24,
   "next_long": 4,
   "titles": [
     "Nearly half of adults have high blood pressure #shorts",
@@ -28,7 +28,8 @@
     "Your ALT is normal. Here's what it can't see #shorts",
     "Can a fatty liver bounce back? What research found #shorts",
     "Cleanse teas and your liver: what's actually true #shorts",
-    "Heart attack vs cardiac arrest: the key difference #shorts #shorts"
+    "Heart attack vs cardiac arrest: the key difference #shorts #shorts",
+    "Heart attack signs beyond chest pain #shorts #shorts"
   ],
   "made": [
     {
@@ -219,6 +220,13 @@
       "format": "SHORT",
       "id": "20261231-110939-d27-heart-attack-vs-cardiac-arrest-the-key-difference-",
       "title": "Heart attack vs cardiac arrest: the key difference #shorts #shorts"
+    },
+    {
+      "date": "2027-01-01",
+      "day": 28,
+      "format": "SHORT",
+      "id": "20270101-110849-d28-heart-attack-signs-beyond-chest-pain-shorts",
+      "title": "Heart attack signs beyond chest pain #shorts #shorts"
     }
   ]
 }

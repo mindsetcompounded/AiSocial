@@ -596,5 +596,29 @@
     "shorts": [
       "20261231-044147-wheel-strategy-two-premiums-one-lower-cost-basis-short1"
     ]
+  },
+  {
+    "id": "20270101-044033-leap-options-stock-flat-still-down-500",
+    "date": "2027-01-01",
+    "pillar": "leaps",
+    "format": "scenario_simulator",
+    "ticker": "",
+    "theme": "abstract gradient motion",
+    "palette": "navy and gold",
+    "music": "ambient",
+    "camera": "static",
+    "transition": "cut",
+    "font": "Montserrat",
+    "hook_type": "watch_this_trade",
+    "title": "LEAP Options: Stock Flat, Still Down $500",
+    "title_skeleton": "t : stock flat still down n",
+    "opening_line": "The stock went nowhere. This LEAP still lost $500.",
+    "outro_line": "Pay for the move, not the wait.",
+    "original": "New worked example: a $75-strike, 14-month LEAP on a $100 stock, with three expiry outcomes set against 100 shares. It shows a flat stock losing the time value and a 25 percent drop wiping out the LEAP.",
+    "summary": "Shorts day, LEAPs slot: a scenario_simulator with a watch_this_trade hook. It shows a 14-month $75 LEAP on a $100 example stock versus 100 shares at +10%, flat and -25%. Outro: 'Pay for the move, not the wait.'",
+    "analytics_change": "none (no analytics provided)",
+    "shorts": [
+      "20270101-044033-leap-options-stock-flat-still-down-500-short1"
+    ]
   }
 ]

@@ -620,5 +620,29 @@
     "shorts": [
       "20270101-044033-leap-options-stock-flat-still-down-500-short1"
     ]
+  },
+  {
+    "id": "20270102-042552-wheel-strategy-after-an-earnings-gap-stop-or-keep",
+    "date": "2027-01-02",
+    "pillar": "basics",
+    "format": "decision_tree",
+    "ticker": "",
+    "theme": "glass dashboard",
+    "palette": "navy and gold",
+    "music": "cinematic tension",
+    "camera": "parallax",
+    "transition": "page_turn",
+    "font": "Montserrat",
+    "hook_type": "mistake_warning",
+    "title": "Wheel Strategy After an Earnings Gap: Stop or Keep?",
+    "title_skeleton": "after an gap: stop or keep?",
+    "opening_line": "One earnings gap turned $100 of premium into a $1,400 hole.",
+    "outro_line": "Judge the stock, not the basis.",
+    "original": "New worked example: a Wheel assigned at $50 that gaps to $35 on earnings. It covers the covered-call trap below cost basis and a one-question decision tree for when to stop wheeling.",
+    "summary": "Short only, Basics: decision_tree format with a mistake_warning hook. An example Wheel assigned at $50 ($49 basis) gaps to $35 on earnings, showing the low covered call trap and a one-question stop-or-keep tree. No ticker. Opening: 'One earnings gap turned $100 of premium into a $1,400 hole.' Outro: 'Judge the stock, not the basis.'",
+    "analytics_change": "none (no analytics provided)",
+    "shorts": [
+      "20270102-042552-wheel-strategy-after-an-earnings-gap-stop-or-keep-short1"
+    ]
   }
 ]

@@ -1,5 +1,5 @@
 {
-  "next_short": 24,
+  "next_short": 25,
   "next_long": 4,
   "titles": [
     "Nearly half of adults have high blood pressure #shorts",
@@ -29,7 +29,8 @@
     "Can a fatty liver bounce back? What research found #shorts",
     "Cleanse teas and your liver: what's actually true #shorts",
     "Heart attack vs cardiac arrest: the key difference #shorts #shorts",
-    "Heart attack signs beyond chest pain #shorts #shorts"
+    "Heart attack signs beyond chest pain #shorts #shorts",
+    "Why women's heart attacks can feel different #shorts #shorts"
   ],
   "made": [
     {
@@ -227,6 +228,13 @@
       "format": "SHORT",
       "id": "20270101-110849-d28-heart-attack-signs-beyond-chest-pain-shorts",
       "title": "Heart attack signs beyond chest pain #shorts #shorts"
+    },
+    {
+      "date": "2027-01-02",
+      "day": 29,
+      "format": "SHORT",
+      "id": "20270102-105842-d29-why-women-s-heart-attacks-can-feel-different-short",
+      "title": "Why women's heart attacks can feel different #shorts #shorts"
     }
   ]
 }
